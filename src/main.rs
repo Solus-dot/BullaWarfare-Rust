@@ -61,13 +61,18 @@ impl Ui {
         );
     }
 
-    fn centered(&self, text: &str, rect: Rect, font: &Font, size: u16, color: Color) {
+    /// The font `text` is drawn in when `font` is asked for.
+    fn face<'a>(&'a self, text: &str, font: &'a Font) -> &'a Font {
         // Pixelify Sans draws '*' as a single dot, which reads as an apostrophe.
-        let font = if text.contains('*') {
+        if text.contains('*') {
             &self.menu_font
         } else {
             font
-        };
+        }
+    }
+
+    fn centered(&self, text: &str, rect: Rect, font: &Font, size: u16, color: Color) {
+        let font = self.face(text, font);
         let mut size = size;
         while size > 8 && measure_text(text, Some(font), size, 1.).width > rect.w - 24. {
             size -= 1;

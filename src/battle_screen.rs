@@ -978,7 +978,7 @@ impl BattleScreen {
         icon(symbol, at.x + 3., at.y + 4., 6., INK);
         icon(symbol, at.x, at.y, 6., CREAM);
 
-        let name_width = measure_text(&m.name, Some(&ui.font), 31, 1.).width;
+        let name_width = measure_text(&m.name, Some(ui.face(&m.name, &ui.font)), 31, 1.).width;
         ui.centered(
             &m.name,
             Rect::new(
