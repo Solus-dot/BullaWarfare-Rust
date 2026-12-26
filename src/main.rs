@@ -30,6 +30,44 @@ const TEXT_ACCENT: Color = Color::from_rgba(125, 73, 28, 255);
 const MINT: Color = Color::from_rgba(128, 224, 177, 255);
 const CORAL: Color = Color::from_rgba(255, 143, 143, 255);
 const MUTED: Color = Color::from_rgba(81, 91, 111, 255);
+const KEY_FACE: Color = Color::from_rgba(255, 250, 235, 255);
+/// Light enough to show the key's depth on dark backgrounds too.
+const KEY_SIDE: Color = Color::from_rgba(146, 160, 190, 255);
+/// Space between a keycap and what follows it.
+const CAP_GAP: f32 = 2.;
+/// An arrow key's symbol, pointing left.
+const ARROW: [&str; 7] = [
+    "...#...", "..##...", ".######", "#######", ".######", "..##...", "...#...",
+];
+
+/// What is printed on the keycap of a key the game listens to.
+fn key_name(key: KeyCode) -> &'static str {
+    match key {
+        KeyCode::Enter => "Enter",
+        KeyCode::Space => "Space",
+        KeyCode::Escape => "Esc",
+        KeyCode::Key1 => "1",
+        KeyCode::Key2 => "2",
+        KeyCode::Key3 => "3",
+        KeyCode::Key4 => "4",
+        KeyCode::Key5 => "5",
+        KeyCode::A => "A",
+        KeyCode::C => "C",
+        KeyCode::D => "D",
+        KeyCode::F => "F",
+        KeyCode::J => "J",
+        KeyCode::L => "L",
+        KeyCode::N => "N",
+        KeyCode::O => "O",
+        KeyCode::P => "P",
+        KeyCode::Q => "Q",
+        KeyCode::R => "R",
+        KeyCode::V => "V",
+        KeyCode::X => "X",
+        KeyCode::Z => "Z",
+        _ => "?",
+    }
+}
 
 fn config() -> Conf {
     Conf {
@@ -149,7 +187,8 @@ impl Ui {
         } else {
             16
         };
-        self.body_centered(label, face, size, INK);
+        let inner = Rect::new(face.x + 6., face.y, face.w - 12., face.h);
+        self.labelled(Some(key), label, inner, size, INK, true);
         if (primary || hovered) && face.w >= 250. {
             let step = if ((get_time() * 4.) as u64).is_multiple_of(2) {
                 0.
@@ -195,6 +234,134 @@ impl Ui {
 
     fn panel(&self, rect: Rect) {
         self.frame(rect, PANEL, EDGE);
+    }
+
+    /// Keys as tall as a move card's carry larger lettering.
+    fn keycap_text(height: f32) -> u16 {
+        if height >= 28. { 16 } else { 8 }
+    }
+
+    fn keycap_width(&self, name: &str, height: f32) -> f32 {
+        if matches!(name, "Left" | "Right" | "Up" | "Down") {
+            height
+        } else {
+            (self.body_width(name, Self::keycap_text(height)) + 12.).max(height)
+        }
+    }
+
+    /// A keyboard key with `name` on its raised face; the four arrows are drawn.
+    fn keycap(&self, name: &str, x: f32, y: f32, height: f32, enabled: bool) {
+        let width = self.keycap_width(name, height);
+        let (x, y) = (x.round(), y.round());
+        // Outline with clipped corners, the key's sides, then its face sitting high.
+        draw_rectangle(x + 2., y, width - 4., height, INK);
+        draw_rectangle(x, y + 2., width, height - 4., INK);
+        draw_rectangle(x + 2., y + 2., width - 4., height - 4., KEY_SIDE);
+        let face = Rect::new(x + 4., y + 2., width - 8., height - 8.);
+        let fill = if enabled { KEY_FACE } else { PANEL };
+        draw_rectangle(face.x, face.y, face.w, face.h, fill);
+        let ink = if enabled { INK } else { MUTED };
+        if matches!(name, "Left" | "Right" | "Up" | "Down") {
+            let left = (x + (width - 7.) / 2.).round();
+            let top = (face.y + (face.h - 7.) / 2.).round();
+            for (row, line) in ARROW.iter().enumerate() {
+                for (column, cell) in line.bytes().enumerate() {
+                    if cell == b'#' {
+                        let (column, row) = (column as f32, row as f32);
+                        let (dx, dy) = match name {
+                            "Left" => (column, row),
+                            "Right" => (6. - column, row),
+                            "Up" => (row, column),
+                            _ => (row, 6. - column),
+                        };
+                        draw_rectangle(left + dx, top + dy, 1., 1., ink);
+                    }
+                }
+            }
+        } else {
+            let size = Self::keycap_text(height);
+            self.body(
+                name,
+                x + (width - self.body_width(name, size)) / 2.,
+                face.y + (face.h + f32::from(size) * 0.875) / 2.,
+                size,
+                ink,
+            );
+        }
+    }
+
+    /// Text with keys in brackets, such as "[Esc] Back", centred in `rect`.
+    fn keyline(
+        &self,
+        line: &str,
+        rect: Rect,
+        font: &Font,
+        size: u16,
+        color: Color,
+        key_height: f32,
+    ) {
+        // Every second part was inside brackets.
+        let parts = || line.split(['[', ']']).enumerate();
+        let advance = |(i, part): (usize, &str)| {
+            if i % 2 == 1 {
+                self.keycap_width(part, key_height) + CAP_GAP
+            } else {
+                measure_text(part, Some(font), size, 1.).width
+            }
+        };
+        let width: f32 = parts().map(advance).sum();
+        let cap = measure_text("H", Some(font), size, 1.).offset_y;
+        let baseline = (rect.y + (rect.h + cap) / 2.).round();
+        let mut x = (rect.x + (rect.w - width) / 2.).round();
+        for (i, part) in parts() {
+            if i % 2 == 1 {
+                let y = rect.y + (rect.h - key_height) / 2.;
+                self.keycap(part, x, y, key_height, true);
+            } else {
+                draw_text_ex(
+                    part,
+                    x,
+                    baseline,
+                    TextParams {
+                        font: Some(font),
+                        font_size: size,
+                        color,
+                        ..Default::default()
+                    },
+                );
+            }
+            x += advance((i, part));
+        }
+    }
+
+    /// A label centred in `rect`, shrinking to fit, behind the keycap that triggers it.
+    fn labelled(
+        &self,
+        key: Option<KeyCode>,
+        label: &str,
+        rect: Rect,
+        size: u16,
+        color: Color,
+        enabled: bool,
+    ) {
+        let Some(key) = key else {
+            self.body_centered(label, rect, size, color);
+            return;
+        };
+        let name = key_name(key);
+        let cap = self.keycap_width(name, 24.);
+        let gap = 10.;
+        let size = self.body_size(label, rect.w - cap - gap, size);
+        let width = cap + gap + self.body_width(label, size);
+        let x = (rect.x + (rect.w - width) / 2.).round();
+        self.keycap(name, x, rect.y + (rect.h - 24.) / 2., 24., enabled);
+        self.body(
+            label,
+            x + cap + gap,
+            rect.y + (rect.h + f32::from(size) * 0.875) / 2.,
+            size,
+            color,
+        );
     }
 
     /// 8-bit text from its left edge and baseline.
@@ -479,11 +646,13 @@ impl Ui {
         if selected {
             draw_rectangle(face.x + 3., face.y + 5., 4., face.h - 10., ACCENT);
         }
-        self.body_centered(
+        self.labelled(
+            key,
             label,
-            Rect::new(face.x + 12., face.y, face.w - 24., face.h),
+            Rect::new(face.x + 6., face.y, face.w - 12., face.h),
             16,
             if enabled { INK } else { MUTED },
+            enabled,
         );
         enabled
             && ((hovered && is_mouse_button_pressed(MouseButton::Left))
@@ -609,11 +778,11 @@ impl Selection {
                 if self.confirmed[p] {
                     "Confirmed"
                 } else {
-                    "Confirm / Enter"
+                    "Confirm"
                 },
                 self.confirmed[p],
                 !self.confirmed[p] && p == player,
-                Some(if p == 0 { KeyCode::Q } else { KeyCode::P }),
+                (!self.confirmed[p]).then_some(if p == 0 { KeyCode::Q } else { KeyCode::P }),
             ) {
                 self.confirmed[p] = true;
             }
@@ -630,7 +799,7 @@ impl Selection {
         }
         if ui.button(
             Rect::new(40., 710., 320., 46.),
-            "F Reset Selections",
+            "Reset Selections",
             false,
             true,
             Some(KeyCode::F),
@@ -639,7 +808,7 @@ impl Selection {
         }
         ui.button(
             Rect::new(650., 710., 410., 46.),
-            "Space Start Battle",
+            "Start Battle",
             false,
             self.confirmed.iter().all(|c| *c),
             Some(KeyCode::Space),
@@ -797,7 +966,7 @@ impl Online {
         );
         if ui.button(
             Rect::new(370., 540., 360., 52.),
-            "Enter Try Again",
+            "Try Again",
             false,
             true,
             Some(KeyCode::Enter),
@@ -904,7 +1073,7 @@ impl Online {
                 if self.connection.is_some() {
                     "Connecting..."
                 } else {
-                    "Enter Connect"
+                    "Connect"
                 },
                 false,
                 self.connection.is_none(),
@@ -952,7 +1121,7 @@ impl Online {
                     }
                     if ui.button(
                         Rect::new(370., 350., 360., 52.),
-                        "Enter Start Game",
+                        "Start Game",
                         false,
                         self.seat == 0 && room.players[1].is_some(),
                         Some(KeyCode::Enter),
@@ -1039,9 +1208,9 @@ impl Online {
                     } else if ui.button(
                         Rect::new(370., 704., 360., 48.),
                         if room.ready[self.seat] {
-                            "Space Not Ready"
+                            "Not Ready"
                         } else {
-                            "Space Ready"
+                            "Ready"
                         },
                         false,
                         room.selected[self.seat].is_some(),
@@ -1055,7 +1224,7 @@ impl Online {
                 _ => {}
             }
             if ui.button(
-                Rect::new(860., 20., 200., 40.),
+                Rect::new(830., 20., 230., 40.),
                 "Leave Room",
                 false,
                 true,
@@ -1076,12 +1245,8 @@ impl Online {
                 15,
             );
             if ui.button(
-                Rect::new(40., 205., 225., 45.),
-                if self.private {
-                    "Private room"
-                } else {
-                    "Public room"
-                },
+                Rect::new(40., 205., 180., 45.),
+                if self.private { "Private" } else { "Public" },
                 self.private,
                 true,
                 None,
@@ -1089,7 +1254,7 @@ impl Online {
                 self.private = !self.private;
             }
             if ui.button(
-                Rect::new(285., 205., 225., 45.),
+                Rect::new(230., 205., 280., 45.),
                 "Create Room",
                 false,
                 true,
@@ -1111,7 +1276,7 @@ impl Online {
             );
             if ui.button(
                 Rect::new(560., 205., 500., 45.),
-                "Enter Join Room",
+                "Join Room",
                 false,
                 self.code.len() == 6,
                 (self.focus == 4).then_some(KeyCode::Enter),
@@ -1257,11 +1422,13 @@ fn volume_control(ui: &Ui, volume: &mut u8, rect: Rect) {
     if is_key_pressed(KeyCode::Right) {
         *volume = (*volume + 10).min(100);
     }
-    ui.body_centered(
-        "Left / Right: Adjust Volume",
+    ui.keyline(
+        "[Left][Right] Adjust Volume",
         Rect::new(rect.x, rect.y + 140., rect.w, 35.),
+        &ui.font,
         16,
         MUTED,
+        24.,
     );
     if *volume != previous {
         storage::save("volume.txt", &volume.to_string());
@@ -1585,11 +1752,13 @@ async fn main() {
                         false,
                         WHITE,
                     );
-                    ui.body_centered(
+                    ui.labelled(
+                        Some(key),
                         label,
                         Rect::new(x - 100., 510. + offset, 360., 45.),
                         24,
                         INK,
+                        true,
                     );
                     ui.body_centered(note, Rect::new(x - 100., 562. + offset, 360., 35.), 16, INK);
                     if (hovered && is_mouse_button_pressed(MouseButton::Left))
@@ -1734,7 +1903,7 @@ async fn main() {
                 ui.menu_button(Rect::new(430., 722., 240., 48.), "Back", KeyCode::Escape)
             } else {
                 ui.button(
-                    Rect::new(950., 20., 110., 40.),
+                    Rect::new(920., 20., 140., 40.),
                     "Back",
                     false,
                     true,
@@ -1752,26 +1921,27 @@ async fn main() {
             Page::Battle => battle.as_ref().map_or("", BattleScreen::hint),
             Page::Disconnected => "Returning to the lobby...",
             Page::Online if online.room.is_some() => {
-                "Arrows: choose fighter / Enter: select or start / Space: ready / Esc: leave room"
+                "[Left][Up][Down][Right] Choose fighter   [Enter] Select or start   [Space] Ready   [Esc] Leave room"
             }
-            Page::Online if online.down.is_some() => "Enter: try again / Esc: back",
-            Page::Online if !online.connected => "Enter: connect / Esc: back",
+            Page::Online if online.down.is_some() => "[Enter] Try again   [Esc] Back",
+            Page::Online if !online.connected => "[Enter] Connect   [Esc] Back",
             Page::Online => {
-                "Tab: change input / Enter: create or join / 1-5: public room / Esc: back"
+                "[Tab] Change input   [Enter] Create or join   [1]-[5] Public room   [Esc] Back"
             }
             Page::Selection => {
-                "Arrows: preview / Enter: confirm / Space: start / F: reset / Or click a fighter twice"
+                "[Left][Up][Down][Right] Preview   [Enter] Confirm   [Space] Start   [F] Reset   Or click a fighter twice"
             }
-            Page::Menu => "Enter: Play / V: Options / C: Credits / N: Lobby",
-            Page::Play => "O: Offline Play / N: Online Play / Esc: Back",
-            Page::Options | Page::Credits => "Esc: Back",
+            Page::Menu => "[Enter] Play   [V] Options   [C] Credits   [N] Lobby",
+            Page::Play => "[O] Offline play   [N] Online play   [Esc] Back",
+            Page::Options | Page::Credits => "[Esc] Back",
         };
-        ui.centered(
+        ui.keyline(
             hint,
             Rect::new(16., 776., W - 32., 24.),
             &ui.menu_font,
             16,
             WHITE,
+            20.,
         );
         while get_char_pressed().is_some() {}
         next_frame().await;

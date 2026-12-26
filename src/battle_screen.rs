@@ -368,17 +368,17 @@ impl BattleScreen {
 
     pub fn hint(&self) -> &'static str {
         if self.paused {
-            "Space / Esc: resume / R: restart offline battle / Z: main menu"
+            "[Space][Esc] Resume   [R] Restart offline battle   [Z] Main menu"
         } else if self.finished_at.is_some() {
             if self.networked {
-                "Space: return to lobby"
+                "[Space] Return to lobby"
             } else {
-                "R: rematch / X: character select / Z: main menu"
+                "[R] Rematch   [X] Character select   [Z] Main menu"
             }
         } else if self.networked {
-            "Moves: 1-4 or click / Results advance automatically / Pause: Esc"
+            "[1][2][3][4] or click a move   Results advance automatically   [Esc] Pause"
         } else {
-            "Moves: 1-4 or click / Space: reveal move text / Pause: Esc"
+            "[1][2][3][4] or click a move   [Space] Reveal move text   [Esc] Pause"
         }
     }
 
@@ -1047,10 +1047,8 @@ impl BattleScreen {
             name_size,
             CREAM,
         );
-        let key = Rect::new(rect.right() - 40., rect.y + 52., 28., 28.);
-        draw_rectangle(key.x, key.y + 4., key.w, key.h, INK);
-        draw_rectangle(key.x, key.y, key.w, key.h, CREAM);
-        ui.body_centered(&(index + 1).to_string(), key, 16, INK);
+        let number = ["1", "2", "3", "4"][index];
+        ui.keycap(number, rect.right() - 40., rect.y + 52., 28., true);
 
         let tags = move_tags(m);
         let room = rect.w - 130.;
@@ -1211,7 +1209,7 @@ impl BattleScreen {
             return ui
                 .button(
                     Rect::new(370., 682., 360., 52.),
-                    "Space Return to Lobby",
+                    "Return to Lobby",
                     false,
                     true,
                     Some(KeyCode::Space),
@@ -1220,14 +1218,14 @@ impl BattleScreen {
         }
         let mut action = None;
         for (x, label, key, result) in [
-            (50., "R Rematch", KeyCode::R, Action::Rematch),
+            (50., "Rematch", KeyCode::R, Action::Rematch),
             (
                 390.,
-                "X Character Select",
+                "Character Select",
                 KeyCode::X,
                 Action::CharacterSelect,
             ),
-            (730., "Z Main Menu", KeyCode::Z, Action::Menu),
+            (730., "Main Menu", KeyCode::Z, Action::Menu),
         ] {
             if ui.button(Rect::new(x, 682., 320., 52.), label, false, true, Some(key)) {
                 action = Some(result);
@@ -1243,7 +1241,7 @@ impl BattleScreen {
         volume_control(ui, volume, Rect::new(220., 235., 660., 155.));
         if ui.button(
             Rect::new(370., 432., 360., 48.),
-            "Space Resume",
+            "Resume",
             false,
             true,
             Some(KeyCode::Space),
@@ -1253,7 +1251,7 @@ impl BattleScreen {
         let mut action = None;
         if ui.button(
             Rect::new(370., 496., 360., 48.),
-            "R Restart Battle",
+            "Restart Battle",
             false,
             !self.networked,
             Some(KeyCode::R),
@@ -1262,7 +1260,7 @@ impl BattleScreen {
         }
         if ui.button(
             Rect::new(370., 560., 360., 48.),
-            "Z Main Menu",
+            "Main Menu",
             false,
             true,
             Some(KeyCode::Z),
