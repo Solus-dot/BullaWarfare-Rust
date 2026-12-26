@@ -23,6 +23,8 @@ const INK: Color = Color::from_rgba(15, 23, 42, 255);
 const PANEL: Color = CREAM;
 const EDGE: Color = Color::from_rgba(65, 83, 111, 255);
 const CREAM: Color = Color::from_rgba(255, 240, 205, 255);
+/// Line height of text box copy, as a multiple of its size.
+const LEADING: f32 = 1.25;
 const ACCENT: Color = Color::from_rgba(255, 200, 87, 255);
 const TEXT_ACCENT: Color = Color::from_rgba(125, 73, 28, 255);
 const MINT: Color = Color::from_rgba(128, 224, 177, 255);
@@ -43,7 +45,10 @@ struct Ui {
     textures: HashMap<&'static str, Texture2D>,
     font: Font,
     menu_font: Font,
-    title_font: Font,
+    /// The title.
+    jersey: Font,
+    /// 8-bit lettering for move names, narration and battle text. Crisp at multiples of 8.
+    pixel: Font,
 }
 
 impl Ui {
@@ -61,18 +66,7 @@ impl Ui {
         );
     }
 
-    /// The font `text` is drawn in when `font` is asked for.
-    fn face<'a>(&'a self, text: &str, font: &'a Font) -> &'a Font {
-        // Pixelify Sans draws '*' as a single dot, which reads as an apostrophe.
-        if text.contains('*') {
-            &self.menu_font
-        } else {
-            font
-        }
-    }
-
     fn centered(&self, text: &str, rect: Rect, font: &Font, size: u16, color: Color) {
-        let font = self.face(text, font);
         let mut size = size;
         while size > 8 && measure_text(text, Some(font), size, 1.).width > rect.w - 24. {
             size -= 1;
@@ -110,12 +104,12 @@ impl Ui {
         let letter = |c: char, buffer: &mut [u8; 4]| {
             let letter_size = if c.is_uppercase() { size } else { small };
             let text: &str = c.to_ascii_uppercase().encode_utf8(buffer);
-            let advance = measure_text(text, Some(&self.title_font), letter_size, 1.).width;
+            let advance = measure_text(text, Some(&self.jersey), letter_size, 1.).width;
             (letter_size, advance * stretch + bold)
         };
         let mut buffer = [0; 4];
         let width: f32 = NAME.chars().map(|c| letter(c, &mut buffer).1).sum();
-        let cap = measure_text("B", Some(&self.title_font), size, 1.).offset_y;
+        let cap = measure_text("B", Some(&self.jersey), size, 1.).offset_y;
         let baseline = (rect.y + (rect.h + cap) / 2.).round();
         let mut x = rect.x + (rect.w - width) / 2.;
         for c in NAME.chars() {
@@ -127,7 +121,7 @@ impl Ui {
                     (x + dx).round(),
                     baseline + dy.round(),
                     TextParams {
-                        font: Some(&self.title_font),
+                        font: Some(&self.jersey),
                         font_size: letter_size,
                         font_scale_aspect: stretch,
                         color,
@@ -212,6 +206,46 @@ impl Ui {
         self.frame(rect, PANEL, EDGE);
     }
 
+    /// 8-bit text from its left edge and baseline.
+    fn body(&self, s: &str, x: f32, y: f32, size: u16, color: Color) {
+        draw_text_ex(
+            s,
+            x.round(),
+            y.round(),
+            TextParams {
+                font: Some(&self.pixel),
+                font_size: size,
+                color,
+                ..Default::default()
+            },
+        );
+    }
+
+    fn body_width(&self, s: &str, size: u16) -> f32 {
+        measure_text(s, Some(&self.pixel), size, 1.).width
+    }
+
+    /// The largest size, stepping down from `size` by 8, at which `s` fits `width`.
+    fn body_size(&self, s: &str, width: f32, mut size: u16) -> u16 {
+        while size > 8 && self.body_width(s, size) > width {
+            size -= 8;
+        }
+        size
+    }
+
+    /// 8-bit text centred in `rect`.
+    fn body_centered(&self, s: &str, rect: Rect, size: u16, color: Color) {
+        let size = self.body_size(s, rect.w, size);
+        self.body(
+            s,
+            rect.x + (rect.w - self.body_width(s, size)) / 2.,
+            // Capitals stand seven eighths of the size above the baseline.
+            rect.y + (rect.h + f32::from(size) * 0.875) / 2.,
+            size,
+            color,
+        );
+    }
+
     fn wrapped_lines(&self, s: &str, width: f32, size: u16) -> Vec<String> {
         let mut lines = Vec::new();
         for paragraph in s.split('\n') {
@@ -222,8 +256,7 @@ impl Ui {
                 } else {
                     format!("{line} {word}")
                 };
-                if measure_text(&next, Some(&self.font), size, 1.).width > width && !line.is_empty()
-                {
+                if self.body_width(&next, size) > width && !line.is_empty() {
                     lines.push(line);
                     line = word.to_owned();
                 } else {
@@ -239,21 +272,21 @@ impl Ui {
     fn fit(&self, s: &str, area: Vec2, mut size: u16) -> (u16, Vec<String>) {
         loop {
             let lines = self.wrapped_lines(s, area.x, size);
-            if lines.len() as f32 * f32::from(size) * 1.15 <= area.y || size <= 16 {
+            if lines.len() as f32 * f32::from(size) * LEADING <= area.y || size <= 12 {
                 return (size, lines);
             }
-            size -= 1;
+            size = if size > 16 { 16 } else { 12 };
         }
     }
 
     fn wrap(&self, s: &str, rect: Rect, size: u16) {
         let (size, lines) = self.fit(s, rect.size(), size);
         for (row, line) in lines.iter().enumerate() {
-            let y = rect.y + f32::from(size) + row as f32 * f32::from(size) * 1.15;
+            let y = rect.y + f32::from(size) + row as f32 * f32::from(size) * LEADING;
             if y > rect.bottom() {
                 break;
             }
-            self.text(line, rect.x, y, size, INK);
+            self.body(line, rect.x, y, size, INK);
         }
     }
 
@@ -392,14 +425,13 @@ impl Ui {
             *index = (*index + 1) % 4;
         }
         let m = &c.moves[*index];
-        self.centered(
+        self.body_centered(
             &m.name,
-            Rect::new(controls.x + 88., controls.y, 276., controls.h),
-            &self.font,
-            23,
+            Rect::new(controls.x + 82., controls.y, 288., controls.h),
+            16,
             INK,
         );
-        self.wrap(&m.description, description, 21);
+        self.wrap(&m.description, description, 16);
     }
 
     fn image(&self, path: &str, rect: Rect, flip: bool, color: Color) {
@@ -603,7 +635,7 @@ impl Selection {
                 c,
                 &mut self.moves[p],
                 Rect::new(x + 16., 491., 468., 42.),
-                Rect::new(x + 16., 544., 465., 110.),
+                Rect::new(x + 16., 544., 468., 116.),
                 [
                     Some(if p == 0 { KeyCode::A } else { KeyCode::J }),
                     Some(if p == 0 { KeyCode::D } else { KeyCode::L }),
@@ -920,7 +952,7 @@ impl Online {
                                 c,
                                 &mut self.move_index[p],
                                 Rect::new(x + 16., 515., 468., 40.),
-                                Rect::new(x + 16., 562., 468., 100.),
+                                Rect::new(x + 16., 562., 468., 106.),
                                 [None; 2],
                             );
                         }
@@ -1218,23 +1250,34 @@ async fn main() {
                 return;
             }
         };
-    let title_font =
+    let jersey =
         match load_ttf_font_from_bytes(include_bytes!("../assets/fonts/Jersey25-Regular.ttf")) {
             Ok(font) => font,
             Err(error) => {
-                eprintln!("Cannot load title font: {error}");
+                eprintln!("Cannot load Jersey font: {error}");
                 return;
             }
         };
+    let pixel = match load_ttf_font_from_bytes(include_bytes!(
+        "../assets/fonts/PressStart2P-Regular.ttf"
+    )) {
+        Ok(font) => font,
+        Err(error) => {
+            eprintln!("Cannot load pixel font: {error}");
+            return;
+        }
+    };
     let mut ui = Ui {
         textures,
         font,
         menu_font,
-        title_font,
+        jersey,
+        pixel,
     };
     ui.font.set_filter(FilterMode::Nearest);
     ui.menu_font.set_filter(FilterMode::Nearest);
-    ui.title_font.set_filter(FilterMode::Nearest);
+    ui.jersey.set_filter(FilterMode::Nearest);
+    ui.pixel.set_filter(FilterMode::Nearest);
     let mut music: Vec<Option<Sound>> = Vec::new();
     for bytes in [
         include_bytes!("../assets/menu.wav").as_slice(),

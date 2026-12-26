@@ -1,14 +1,24 @@
 //! The battle page: arena, fighters, health plates, move cards, dialogue and effects.
 //! Combat rules live in battle.rs; this only plays back what they report.
 
-use crate::{ACCENT, CORAL, CREAM, H, INK, MINT, TEXT_ACCENT, Ui, W, volume_control};
+use crate::{ACCENT, CORAL, CREAM, H, INK, LEADING, MINT, TEXT_ACCENT, Ui, W, volume_control};
 use bulla_warfare::battle::{Battle, Character, Fighter, Move};
 use macroquad::prelude::*;
 use std::f32::consts::PI;
 
 const FLOOR: f32 = 500.;
-const FIGHTER: f32 = 270.;
+/// Sprites are 32 x 32 art, so at this size one art pixel is `PIXEL` screen pixels.
+const FIGHTER: f32 = 256.;
+const PIXEL: f32 = 8.;
+/// Fighters animate in steps, like an 8-bit game.
+const FRAMES: f64 = 12.;
 const CENTRES: [f32; 2] = [250., 850.];
+const SPEECH: Rect = Rect {
+    x: 16.,
+    y: 558.,
+    w: 1068.,
+    h: 210.,
+};
 /// Seconds between a move starting and it landing.
 const IMPACT: f64 = 0.22;
 const TEAM: [Color; 2] = [MINT, CORAL];
@@ -162,6 +172,36 @@ fn approach(value: f32, target: f32, step: f32) -> f32 {
     value + (target - value).clamp(-step, step)
 }
 
+/// Moves a position onto the art's pixel grid.
+fn snap(value: f32) -> f32 {
+    (value / PIXEL).round() * PIXEL
+}
+
+/// An ellipse built from pixel rows.
+fn pixel_ellipse(x: f32, y: f32, radius: Vec2, color: Color) {
+    let rows = (radius.y / PIXEL) as i32;
+    for row in -rows..rows {
+        let top = row as f32 * PIXEL;
+        let across = (top + PIXEL / 2.) / radius.y;
+        let half = snap(radius.x * (1. - across * across).max(0.).sqrt());
+        draw_rectangle(x - half, y + top, half * 2., PIXEL, color);
+    }
+}
+
+/// A downward arrowhead seven blocks wide, `grow` pixels of outline around each row.
+fn pixel_arrow(x: f32, y: f32, block: f32, grow: f32, color: Color) {
+    for row in 0..4 {
+        let width = (7 - row * 2) as f32 * block;
+        draw_rectangle(
+            x - width / 2. - grow,
+            y + row as f32 * block - grow,
+            width + grow * 2.,
+            block + grow * 2.,
+            color,
+        );
+    }
+}
+
 fn ease_out(t: f32) -> f32 {
     1. - (1. - t.clamp(0., 1.)).powi(3)
 }
@@ -172,22 +212,12 @@ fn fade(color: Color, alpha: f32) -> Color {
 
 /// Text with a hard drop shadow, centred on `x` with its baseline at `y`.
 fn banner(ui: &Ui, text: &str, x: f32, y: f32, size: u16, color: Color) {
-    let width = measure_text(text, Some(&ui.font), size, 1.).width;
-    let left = (x - width / 2.).round();
-    let depth = (f32::from(size) / 14.).max(2.);
-    for (offset, shade) in [(depth, fade(INK, color.a)), (0., color)] {
-        draw_text_ex(
-            text,
-            left + offset,
-            y.round() + offset,
-            TextParams {
-                font: Some(&ui.font),
-                font_size: size,
-                color: shade,
-                ..Default::default()
-            },
-        );
-    }
+    // Whole multiples of the font's 8-pixel grid keep every block square.
+    let size = ((f32::from(size) / 8.).round().max(1.) * 8.) as u16;
+    let left = x - ui.body_width(text, size) / 2.;
+    let depth = (f32::from(size) / 8.).max(2.);
+    ui.body(text, left + depth, y + depth, size, fade(INK, color.a));
+    ui.body(text, left, y, size, color);
 }
 
 /// A coloured tag. Returns its width.
@@ -393,7 +423,11 @@ impl BattleScreen {
                 velocity: vec2(angle.cos(), angle.sin()) * speed,
                 gravity,
                 color,
-                size: rand::gen_range(5., 11.),
+                size: if rand::gen_range(0, 2) == 0 {
+                    4.
+                } else {
+                    PIXEL
+                },
                 dies: self.clock + rand::gen_range(0.35, 0.75),
             });
         }
@@ -411,10 +445,10 @@ impl BattleScreen {
             let change = new.hp - old.hp;
             let mut row = 0;
             if change < 0 {
-                self.popup(seat, row, change.to_string(), BAD, 64);
+                self.popup(seat, row, change.to_string(), BAD, 48);
                 row += 1;
                 if critical {
-                    self.popup(seat, row, "CRITICAL!".into(), ACCENT, 40);
+                    self.popup(seat, row, "CRITICAL!".into(), ACCENT, 24);
                     row += 1;
                 }
                 self.burst(body, WHITE, 14, 500.);
@@ -428,7 +462,7 @@ impl BattleScreen {
                 } else {
                     "FULL HP".into()
                 };
-                self.popup(seat, row, text, GOOD, 52);
+                self.popup(seat, row, text, GOOD, 40);
                 row += 1;
                 self.burst(body, GOOD, 22, -260.);
                 self.sides[seat].healed_at = self.clock;
@@ -445,12 +479,12 @@ impl BattleScreen {
                     } else {
                         ("DOWN", BAD)
                     };
-                    self.popup(seat, row, format!("{label} {word}"), color, 38);
+                    self.popup(seat, row, format!("{label} {word}"), color, 24);
                     row += 1;
                 }
             }
             if new.flinching && !old.flinching {
-                self.popup(seat, row, "FLINCH!".into(), ACCENT, 40);
+                self.popup(seat, row, "FLINCH!".into(), ACCENT, 24);
             }
             if new.hp == 0 && old.hp > 0 {
                 self.sides[seat].ko_at = Some(self.clock);
@@ -515,7 +549,7 @@ impl BattleScreen {
                     velocity: vec2(rand::gen_range(-40., 40.), rand::gen_range(90., 190.)),
                     gravity: 20.,
                     color,
-                    size: rand::gen_range(6., 12.),
+                    size: PIXEL,
                     dies: self.clock + 5.,
                 });
             }
@@ -580,9 +614,9 @@ impl BattleScreen {
 
     fn arena(&self, ui: &Ui) {
         let jolt = vec2(
-            (self.clock as f32 * 90.).sin(),
-            (self.clock as f32 * 117.).cos(),
-        ) * self.shake;
+            snap((self.clock as f32 * 90.).sin() * self.shake),
+            snap((self.clock as f32 * 117.).cos() * self.shake),
+        );
         // Oversized so a shake never uncovers an edge.
         ui.image(
             "assets/ui/BattleScene/BGs/Corvid.png",
@@ -608,9 +642,10 @@ impl BattleScreen {
             );
         }
         for centre in CENTRES {
+            // Three screen pixels per art pixel.
             ui.image(
                 "assets/ui/BattleScene/BattleStation.png",
-                Rect::new(centre - 150. + jolt.x, FLOOR - 36. + jolt.y, 300., 72.),
+                Rect::new(centre - 132. + jolt.x, FLOOR - 40. + jolt.y, 264., 81.),
                 false,
                 WHITE,
             );
@@ -619,51 +654,60 @@ impl BattleScreen {
 
     fn fighter(&self, ui: &Ui, roster: &[Character], seat: usize, choosing: bool) {
         let side = &self.sides[seat];
-        let clock = self.clock as f32;
+        // Every pose is picked from this stepped time, never from the smooth clock.
+        let time = (self.clock * FRAMES).floor() / FRAMES;
+        let since = |moment: f64| (time - moment).max(0.) as f32;
         let toward = if seat == 0 { 1. } else { -1. };
-        let breath = (clock * 2.6 + seat as f32 * 1.9).sin();
-        let size = vec2(
-            FIGHTER * (1. - breath * 0.008),
-            FIGHTER * (1. + breath * 0.012),
+        // Entrance from the side, then a two-frame idle.
+        let mut offset = vec2(
+            (1. - ease_out(time as f32 / 0.9)) * -520. * toward,
+            if (time * 2.4 + seat as f64 * 0.5) as u64 % 2 == 0 {
+                0.
+            } else {
+                -PIXEL
+            },
         );
-        // Entrance from the side.
-        let mut offset = vec2((1. - ease_out(clock / 0.9)) * -520. * toward, breath * 4.);
         let mut rotation = 0.;
         let mut tint = WHITE;
-        let attacking = (self.clock - self.message_started) as f32 / 0.44;
+        let attacking = since(self.message_started) / 0.44;
         if self.actor() == Some(seat) && attacking < 1. {
             let swing = (attacking * PI).sin();
-            offset.x += swing * 110. * toward;
-            offset.y -= swing * 26.;
-            rotation = swing * 0.14 * toward;
+            offset.x += swing * 112. * toward;
+            offset.y -= swing * 32.;
         }
-        let hurt = (self.clock - side.hurt_at) as f32;
+        let hurt = since(side.hurt_at);
         if hurt < 0.5 {
-            offset.x += (hurt * 70.).sin() * 16. * (1. - hurt / 0.5);
+            let knock = if (hurt * 12.) as u32 % 2 == 0 {
+                1.
+            } else {
+                -1.
+            };
+            offset.x += knock * 24. * (1. - hurt / 0.5);
             if (hurt / 0.12) as u32 % 2 == 0 {
                 tint = RED;
             }
         }
-        let healed = (self.clock - side.healed_at) as f32;
+        let healed = since(side.healed_at);
         if healed < 0.6 && (healed / 0.2) as u32 % 2 == 0 {
             tint = GREEN;
         }
         if let Some(at) = side.ko_at {
-            let fall = ease_out((self.clock - at) as f32 / 0.8);
-            rotation = -1.4 * fall * toward;
-            offset.y += 80. * fall;
-            tint.a = 1. - 0.45 * fall;
-        } else if self.finished_at.is_some() {
-            offset.y -= (clock * 6.).sin().abs() * 30.;
+            // Three frames: upright, tipping, flat. Quarter turns keep pixels square.
+            let frame = (since(at) / 0.25).min(2.).floor();
+            rotation = -frame * PI / 4. * toward;
+            offset.y += frame * 40.;
+            let dim = 1. - 0.22 * frame;
+            tint = Color::new(tint.r * dim, tint.g * dim, tint.b * dim, 1.);
+        } else if self.finished_at.is_some() && (time * 4.) as u64 % 2 == 0 {
+            offset.y -= 32.;
         }
+        let x = snap(CENTRES[seat] - FIGHTER / 2. + offset.x);
         let height = (-offset.y).max(0.);
-        draw_ellipse(
-            CENTRES[seat] + offset.x,
+        pixel_ellipse(
+            x + FIGHTER / 2.,
             FLOOR - 4.,
-            (100. - height * 0.6).max(50.),
-            15.,
-            0.,
-            fade(INK, 0.32),
+            vec2(snap(104. - height * 0.6).max(56.), 16.),
+            fade(INK, 0.35),
         );
         if let Some(texture) = ui
             .textures
@@ -671,46 +715,54 @@ impl BattleScreen {
         {
             draw_texture_ex(
                 texture,
-                CENTRES[seat] - size.x / 2. + offset.x,
-                FLOOR - size.y + 22. + offset.y,
+                x,
+                FLOOR - FIGHTER + 22. + snap(offset.y),
                 tint,
                 DrawTextureParams {
-                    dest_size: Some(size),
+                    dest_size: Some(vec2(FIGHTER, FIGHTER)),
                     rotation,
                     ..Default::default()
                 },
             );
         }
         if choosing {
-            let x = CENTRES[seat];
-            let y = FLOOR - FIGHTER - 12. + (clock * 6.).sin() * 7.;
-            for (grow, color) in [(5., INK), (0., ACCENT)] {
-                draw_triangle(
-                    vec2(x - 22. - grow, y - grow * 0.6),
-                    vec2(x + 22. + grow, y - grow * 0.6),
-                    vec2(x, y + 26. + grow),
-                    color,
-                );
-            }
+            let y = FLOOR - FIGHTER - 24.
+                + if (time * 4.) as u64 % 2 == 0 {
+                    0.
+                } else {
+                    PIXEL
+                };
+            pixel_arrow(CENTRES[seat], y, PIXEL, 4., INK);
+            pixel_arrow(CENTRES[seat], y, PIXEL, 0., ACCENT);
         }
     }
 
     fn effects(&self, ui: &Ui) {
         for p in &self.particles {
-            draw_rectangle(p.at.x, p.at.y, p.size, p.size, p.color);
+            // Half-pixel grid, so sparks stay blocky without bunching up.
+            let at = (p.at / (PIXEL / 2.)).round() * (PIXEL / 2.);
+            draw_rectangle(at.x, at.y, p.size, p.size, p.color);
         }
         for p in &self.popups {
             let age = (self.clock - p.born) as f32;
-            // Pop in large, settle, drift up and fade.
-            let size = f32::from(p.size) * (1. + (0.16 - age).max(0.) * 3.);
-            let alpha = ((1.3 - age) / 0.4).min(1.);
+            // Pop in large, settle, then climb in steps and blink out.
+            let grow = if age < 0.08 {
+                1.4
+            } else if age < 0.16 {
+                1.2
+            } else {
+                1.
+            };
+            if age > 1. && (age * 12.) as u32 % 2 == 0 {
+                continue;
+            }
             banner(
                 ui,
                 &p.text,
                 p.at.x,
-                p.at.y - ease_out(age / 1.3) * 60.,
-                size as u16,
-                fade(p.color, alpha),
+                p.at.y - snap(ease_out(age / 1.3) * 60.),
+                (f32::from(p.size) * grow) as u16,
+                p.color,
             );
         }
     }
@@ -761,10 +813,17 @@ impl BattleScreen {
 
         const TEXT_X: f32 = 110.;
         const TEXT_W: f32 = 326.;
-        let name_width = measure_text(&c.name, Some(&ui.font), 30, 1.).width;
-        ui.text(&c.name, place(TEXT_X, name_width), rect.y + 34., 30, CREAM);
         let tag = owner.map_or_else(|| format!("P{}", seat + 1), str::to_uppercase);
         let tag_width = chip_width(ui, &tag, 14);
+        let name_size = ui.body_size(&c.name, TEXT_W - tag_width - 8., 24);
+        let name_width = ui.body_width(&c.name, name_size);
+        ui.body(
+            &c.name,
+            place(TEXT_X, name_width),
+            rect.y + 35.,
+            name_size,
+            CREAM,
+        );
         chip(
             ui,
             &tag,
@@ -826,11 +885,11 @@ impl BattleScreen {
                 ..Default::default()
             },
         );
-        ui.text(
+        ui.body(
             "HP",
-            place(TEXT_X + TEXT_W - 30., 30.),
+            place(TEXT_X + TEXT_W - 32., 32.),
             rect.y + 93.,
-            22,
+            16,
             TEAM[seat],
         );
 
@@ -865,7 +924,7 @@ impl BattleScreen {
         draw_poly(554., 60., 4, 52., 0., fade(INK, 0.6));
         draw_poly(550., 54., 4, 52., 0., ACCENT);
         draw_poly(550., 54., 4, 45., 0., NIGHT);
-        banner(ui, "VS", 550., 64., 34, ACCENT);
+        banner(ui, "VS", 552., 66., 24, ACCENT);
         let label = format!(
             "{} {}",
             if self.networked { "ROUND" } else { "TURN" },
@@ -884,13 +943,13 @@ impl BattleScreen {
     fn splashes(&self, ui: &Ui) {
         let clock = self.clock as f32;
         if self.turn == 0 && clock < 1.9 {
-            let size = 130. + (0.35 - clock).max(0.) * 500.;
+            let size = 88. + (0.35 - clock).max(0.) * 300.;
             let alpha = ((1.9 - clock) / 0.4).min(1.);
             banner(ui, "FIGHT!", 550., 330., size as u16, fade(ACCENT, alpha));
         }
         if let Some(at) = self.finished_at {
             let age = (self.clock - at) as f32;
-            let size = 150. + (0.25 - age).max(0.) * 600.;
+            let size = 112. + (0.25 - age).max(0.) * 400.;
             banner(ui, "K.O.!", 550., 320., size as u16, ATTACK);
         }
     }
@@ -904,11 +963,11 @@ impl BattleScreen {
     ) -> Option<Action> {
         let c = &roster[self.sides[chooser].shown.character];
         let title = format!("{}, pick your move!", c.name);
-        let width = measure_text(&title, Some(&ui.font), 28, 1.).width + 56.;
+        let width = ui.body_width(&title, 16) + 48.;
         let ribbon = Rect::new(550. - width / 2., 524., width, 38.);
         draw_rectangle(ribbon.x + 4., ribbon.y + 5., ribbon.w, ribbon.h, INK);
         draw_rectangle(ribbon.x, ribbon.y, ribbon.w, ribbon.h, TEAM[chooser]);
-        ui.centered(&title, ribbon, &ui.font, 28, INK);
+        ui.body_centered(&title, ribbon, 16, INK);
 
         let since = self.choosing_since.unwrap_or(self.clock);
         let mut chosen = None;
@@ -967,44 +1026,33 @@ impl BattleScreen {
             rect.h - 8.,
             if hovered { NIGHT_LIGHT } else { NIGHT },
         );
-        draw_rectangle(rect.x + 4., rect.y + 4., 80., rect.h - 8., color);
+        draw_rectangle(rect.x + 4., rect.y + 4., 70., rect.h - 8., color);
         draw_rectangle(rect.x + 4., rect.y + 4., rect.w - 8., 3., fade(WHITE, 0.2));
         let bounce = if hovered {
             (self.clock as f32 * 11.).sin() * 4.
         } else {
             0.
         };
-        let at = vec2(rect.x + 17., rect.y + 19. + bounce);
+        let at = vec2(rect.x + 12., rect.y + 19. + bounce);
         icon(symbol, at.x + 3., at.y + 4., 6., INK);
         icon(symbol, at.x, at.y, 6., CREAM);
 
-        let name_width = measure_text(&m.name, Some(ui.face(&m.name, &ui.font)), 31, 1.).width;
-        ui.centered(
+        // Wide enough for the longest move name at full size.
+        let name_size = ui.body_size(&m.name, rect.w - 90., 24);
+        ui.body(
             &m.name,
-            Rect::new(
-                rect.x + 86.,
-                rect.y + 9.,
-                (name_width + 24.).min(rect.w - 140.),
-                40.,
-            ),
-            &ui.font,
-            31,
+            rect.x + 84.,
+            rect.y + 29. + f32::from(name_size) * 0.44,
+            name_size,
             CREAM,
         );
-        let key = Rect::new(rect.right() - 42., rect.y + 11., 30., 30.);
+        let key = Rect::new(rect.right() - 40., rect.y + 52., 28., 28.);
         draw_rectangle(key.x, key.y + 4., key.w, key.h, INK);
         draw_rectangle(key.x, key.y, key.w, key.h, CREAM);
-        // `centered` keeps a side margin, so give it a wider box than the key.
-        ui.centered(
-            &(index + 1).to_string(),
-            Rect::new(key.x - 12., key.y, key.w + 24., key.h),
-            &ui.font,
-            28,
-            INK,
-        );
+        ui.body_centered(&(index + 1).to_string(), key, 16, INK);
 
         let tags = move_tags(m);
-        let room = rect.w - 108.;
+        let room = rect.w - 130.;
         let mut size = 17;
         while size > 11
             && tags
@@ -1015,7 +1063,7 @@ impl BattleScreen {
         {
             size -= 1;
         }
-        let mut x = rect.x + 98.;
+        let mut x = rect.x + 84.;
         for (text, color) in &tags {
             x += chip(ui, text, x, rect.y + 55., size, *color) + 7.;
         }
@@ -1025,13 +1073,13 @@ impl BattleScreen {
 
     /// The box every narration sits in, with an optional name tab.
     fn speech_box(&self, ui: &Ui, speaker: Option<(&str, Color)>) {
-        ui.panel(Rect::new(16., 572., 1068., 194.));
+        ui.panel(SPEECH);
         if let Some((name, color)) = speaker {
-            let width = measure_text(name, Some(&ui.font), 28, 1.).width + 56.;
-            let tab = Rect::new(36., 546., width, 40.);
+            let width = ui.body_width(name, 16) + 40.;
+            let tab = Rect::new(36., SPEECH.y - 26., width, 40.);
             draw_rectangle(tab.x + 4., tab.y + 5., tab.w, tab.h, INK);
             draw_rectangle(tab.x, tab.y, tab.w, tab.h, color);
-            ui.centered(name, tab, &ui.font, 28, INK);
+            ui.body_centered(name, tab, 16, INK);
         }
     }
 
@@ -1054,17 +1102,17 @@ impl BattleScreen {
             (elapsed / 0.05) as usize + 1
         };
         // Laid out from the whole message so the text never resizes while typing.
-        let (size, lines) = ui.fit(text, vec2(1010., 138.), 30);
+        let (size, lines) = ui.fit(text, vec2(984., 180.), 24);
         let mut left = visible;
         for (row, line) in lines.iter().enumerate() {
             let shown = line
                 .char_indices()
                 .nth(left)
                 .map_or(line.as_str(), |(end, _)| &line[..end]);
-            ui.text(
+            ui.body(
                 shown,
                 44.,
-                602. + f32::from(size) * 0.4 + row as f32 * f32::from(size) * 1.15,
+                SPEECH.y + 22. + f32::from(size) + row as f32 * f32::from(size) * LEADING,
                 size,
                 INK,
             );
@@ -1075,26 +1123,30 @@ impl BattleScreen {
         }
         let count = self.battle.messages.len();
         if count > 1 {
+            // Progress pips sit above the box, clear of the text.
             for i in 0..count {
-                let x = 550. - count as f32 * 11. + i as f32 * 22.;
-                draw_rectangle(x, 744., 12., 12., INK);
-                if i > self.message {
-                    draw_rectangle(x + 2., 746., 8., 8., CREAM);
-                }
+                let x = SPEECH.right() - (count - i) as f32 * 22.;
+                draw_rectangle(x, SPEECH.y - 20., 14., 14., INK);
+                draw_rectangle(
+                    x + 3.,
+                    SPEECH.y - 17.,
+                    8.,
+                    8.,
+                    if i > self.message { MINT } else { CREAM },
+                );
             }
         }
         if visible >= length {
-            let y = 738. + (self.clock as f32 * 7.).sin() * 4.;
-            draw_triangle(
-                vec2(1034., y),
-                vec2(1062., y),
-                vec2(1048., y + 17.),
-                TEXT_ACCENT,
-            );
+            let y = 742.
+                + if (self.clock * 4.) as u64 % 2 == 0 {
+                    0.
+                } else {
+                    4.
+                };
+            pixel_arrow(1048., y, 4., 0., TEXT_ACCENT);
         }
         let skip = is_key_pressed(KeyCode::Space)
-            || (Ui::hovered(Rect::new(16., 572., 1068., 194.))
-                && is_mouse_button_pressed(MouseButton::Left));
+            || (Ui::hovered(SPEECH) && is_mouse_button_pressed(MouseButton::Left));
         if skip && !self.networked && !self.introduction() && visible < length {
             // Unity skips the reveal and its first wait, then waits one second.
             self.message_started = self.clock - length as f64 * 0.05 - 1.;
@@ -1108,8 +1160,8 @@ impl BattleScreen {
             ui,
             &format!("Waiting for opponent{dots:<3}"),
             550.,
-            680.,
-            40,
+            676.,
+            24,
             ACCENT,
         );
     }
@@ -1144,8 +1196,12 @@ impl BattleScreen {
             ui,
             shown,
             550.,
-            650. + (self.clock as f32 * 4.).sin() * 3.,
-            56,
+            648. + if (self.clock * 3.) as u64 % 2 == 0 {
+                0.
+            } else {
+                4.
+            },
+            40,
             ACCENT,
         );
         if self.networked {
@@ -1222,12 +1278,12 @@ impl BattleScreen {
 
 /// A move's description beside the pointer.
 fn tooltip(ui: &Ui, m: &Move) {
-    let lines = ui.wrapped_lines(&m.description, 328., 20);
-    let height = 55. + lines.len() as f32 * 23.;
+    let lines = ui.wrapped_lines(&m.description, 468., 16);
+    let height = 56. + lines.len() as f32 * 20.;
     let mouse = mouse_position();
     let pointer = vec2(mouse.0 * W / screen_width(), mouse.1 * H / screen_height());
-    let x = if pointer.x + 378. > W - 12. {
-        pointer.x - 378.
+    let x = if pointer.x + 518. > W - 12. {
+        pointer.x - 518.
     } else {
         pointer.x + 18.
     };
@@ -1237,21 +1293,20 @@ fn tooltip(ui: &Ui, m: &Move) {
         pointer.y + 18.
     };
     let rect = Rect::new(
-        x.clamp(12., W - 372.),
+        x.clamp(12., W - 512.),
         y.clamp(12., H - height - 32.),
-        360.,
+        500.,
         height,
     );
     ui.panel(rect);
     draw_rectangle(rect.x, rect.y, rect.w, 3., ACCENT);
-    ui.centered(
+    ui.body_centered(
         &m.name,
         Rect::new(rect.x + 8., rect.y + 10., rect.w - 16., 27.),
-        &ui.font,
-        22,
+        16,
         TEXT_ACCENT,
     );
     for (row, line) in lines.iter().enumerate() {
-        ui.text(line, rect.x + 16., rect.y + 55. + row as f32 * 23., 20, INK);
+        ui.body(line, rect.x + 16., rect.y + 60. + row as f32 * 20., 16, INK);
     }
 }
