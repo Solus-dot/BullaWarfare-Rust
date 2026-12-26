@@ -6,7 +6,8 @@ use bulla_warfare::battle::{Battle, Character, Fighter, Move};
 use macroquad::prelude::*;
 use std::f32::consts::PI;
 
-const FLOOR: f32 = 500.;
+/// Where fighters stand; high enough to leave the banner and boxes clear of the platforms.
+const FLOOR: f32 = 476.;
 /// Sprites are 32 x 32 art, so at this size one art pixel is `PIXEL` screen pixels.
 const FIGHTER: f32 = 256.;
 const PIXEL: f32 = 8.;
@@ -15,9 +16,9 @@ const FRAMES: f64 = 12.;
 const CENTRES: [f32; 2] = [250., 850.];
 const SPEECH: Rect = Rect {
     x: 16.,
-    y: 558.,
+    y: 564.,
     w: 1068.,
-    h: 210.,
+    h: 196.,
 };
 /// Seconds between a move starting and it landing.
 const IMPACT: f64 = 0.22;
@@ -936,7 +937,7 @@ impl BattleScreen {
             .max(1)
         );
         let width = chip_width(ui, &label, 15);
-        chip(ui, &label, 550. - width / 2., 106., 15, CREAM);
+        chip(ui, &label, 550. - width / 2., 120., 15, CREAM);
     }
 
     /// Full-width shouts at the start and end of a battle.
@@ -964,7 +965,7 @@ impl BattleScreen {
         let c = &roster[self.sides[chooser].shown.character];
         let title = format!("{}, pick your move!", c.name);
         let width = ui.body_width(&title, 16) + 48.;
-        let ribbon = Rect::new(550. - width / 2., 524., width, 38.);
+        let ribbon = Rect::new(550. - width / 2., 524., width, 32.);
         draw_rectangle(ribbon.x + 4., ribbon.y + 5., ribbon.w, ribbon.h, INK);
         draw_rectangle(ribbon.x, ribbon.y, ribbon.w, ribbon.h, TEAM[chooser]);
         ui.body_centered(&title, ribbon, 16, INK);
@@ -977,20 +978,20 @@ impl BattleScreen {
             let arrival = ease_out(((self.clock - since) as f32 - i as f32 * 0.05) / 0.22);
             let slot = Rect::new(
                 16. + (i % 2) as f32 * 538.,
-                572. + (i / 2) as f32 * 101. + (1. - arrival) * 260.,
+                570. + (i / 2) as f32 * 100. + (1. - arrival) * 260.,
                 530.,
-                92.,
+                88.,
             );
             if self.card(ui, m, i, slot) {
                 chosen = Some(i);
             }
             if Ui::hovered(slot) {
-                hovered = Some(m);
+                hovered = Some((m, slot.x));
             }
         }
         // Drawn last so every card stays behind the floating description.
-        if let Some(m) = hovered {
-            tooltip(ui, m);
+        if let Some((m, x)) = hovered {
+            tooltip(ui, m, x);
         }
         let index = chosen?;
         if networked {
@@ -1033,7 +1034,7 @@ impl BattleScreen {
         } else {
             0.
         };
-        let at = vec2(rect.x + 12., rect.y + 19. + bounce);
+        let at = vec2(rect.x + 12., rect.y + 17. + bounce);
         icon(symbol, at.x + 3., at.y + 4., 6., INK);
         icon(symbol, at.x, at.y, 6., CREAM);
 
@@ -1076,7 +1077,8 @@ impl BattleScreen {
         ui.panel(SPEECH);
         if let Some((name, color)) = speaker {
             let width = ui.body_width(name, 16) + 40.;
-            let tab = Rect::new(36., SPEECH.y - 26., width, 40.);
+            // Mostly above the box, so it never crowds the first line.
+            let tab = Rect::new(36., SPEECH.y - 30., width, 36.);
             draw_rectangle(tab.x + 4., tab.y + 5., tab.w, tab.h, INK);
             draw_rectangle(tab.x, tab.y, tab.w, tab.h, color);
             ui.body_centered(name, tab, 16, INK);
@@ -1102,7 +1104,7 @@ impl BattleScreen {
             (elapsed / 0.05) as usize + 1
         };
         // Laid out from the whole message so the text never resizes while typing.
-        let (size, lines) = ui.fit(text, vec2(984., 180.), 24);
+        let (size, lines) = ui.fit(text, vec2(984., 150.), 24);
         let mut left = visible;
         for (row, line) in lines.iter().enumerate() {
             let shown = line
@@ -1112,7 +1114,8 @@ impl BattleScreen {
             ui.body(
                 shown,
                 44.,
-                SPEECH.y + 22. + f32::from(size) + row as f32 * f32::from(size) * LEADING,
+                // The first line's capitals start 28 pixels inside the box.
+                SPEECH.y + 28. + f32::from(size) * 0.875 + row as f32 * f32::from(size) * LEADING,
                 size,
                 INK,
             );
@@ -1137,7 +1140,7 @@ impl BattleScreen {
             }
         }
         if visible >= length {
-            let y = 742.
+            let y = 732.
                 + if (self.clock * 4.) as u64 % 2 == 0 {
                     0.
                 } else {
@@ -1160,7 +1163,7 @@ impl BattleScreen {
             ui,
             &format!("Waiting for opponent{dots:<3}"),
             550.,
-            676.,
+            674.,
             24,
             ACCENT,
         );
@@ -1196,7 +1199,7 @@ impl BattleScreen {
             ui,
             shown,
             550.,
-            648. + if (self.clock * 3.) as u64 % 2 == 0 {
+            640. + if (self.clock * 3.) as u64 % 2 == 0 {
                 0.
             } else {
                 4.
@@ -1207,7 +1210,7 @@ impl BattleScreen {
         if self.networked {
             return ui
                 .button(
-                    Rect::new(370., 690., 360., 52.),
+                    Rect::new(370., 682., 360., 52.),
                     "Space  Return to Lobby",
                     false,
                     true,
@@ -1226,7 +1229,7 @@ impl BattleScreen {
             ),
             (730., "Z  Main Menu", KeyCode::Z, Action::Menu),
         ] {
-            if ui.button(Rect::new(x, 690., 320., 52.), label, false, true, Some(key)) {
+            if ui.button(Rect::new(x, 682., 320., 52.), label, false, true, Some(key)) {
                 action = Some(result);
             }
         }
@@ -1245,7 +1248,7 @@ impl BattleScreen {
         );
         volume_control(ui, volume, Rect::new(220., 235., 660., 155.));
         if ui.button(
-            Rect::new(370., 410., 360., 50.),
+            Rect::new(370., 432., 360., 48.),
             "Space  Resume",
             false,
             true,
@@ -1255,7 +1258,7 @@ impl BattleScreen {
         }
         let mut action = None;
         if ui.button(
-            Rect::new(370., 475., 360., 50.),
+            Rect::new(370., 496., 360., 48.),
             "R  Restart Battle",
             false,
             !self.networked,
@@ -1264,7 +1267,7 @@ impl BattleScreen {
             action = Some(Action::Rematch);
         }
         if ui.button(
-            Rect::new(370., 540., 360., 50.),
+            Rect::new(370., 560., 360., 48.),
             "Z  Main Menu",
             false,
             true,
@@ -1276,37 +1279,20 @@ impl BattleScreen {
     }
 }
 
-/// A move's description beside the pointer.
-fn tooltip(ui: &Ui, m: &Move) {
-    let lines = ui.wrapped_lines(&m.description, 468., 16);
-    let height = 56. + lines.len() as f32 * 20.;
-    let mouse = mouse_position();
-    let pointer = vec2(mouse.0 * W / screen_width(), mouse.1 * H / screen_height());
-    let x = if pointer.x + 518. > W - 12. {
-        pointer.x - 518.
-    } else {
-        pointer.x + 18.
-    };
-    let y = if pointer.y - height - 14. >= 12. {
-        pointer.y - height - 14.
-    } else {
-        pointer.y + 18.
-    };
-    let rect = Rect::new(
-        x.clamp(12., W - 512.),
-        y.clamp(12., H - height - 32.),
-        500.,
-        height,
-    );
+/// A move's description above its card's column, clear of the cards and the ribbon.
+fn tooltip(ui: &Ui, m: &Move, x: f32) {
+    let lines = ui.wrapped_lines(&m.description, 498., 16);
+    let height = 72. + lines.len() as f32 * 20.;
+    let rect = Rect::new(x, 508. - height, 530., height);
     ui.panel(rect);
     draw_rectangle(rect.x, rect.y, rect.w, 3., ACCENT);
     ui.body_centered(
         &m.name,
-        Rect::new(rect.x + 8., rect.y + 10., rect.w - 16., 27.),
+        Rect::new(rect.x + 8., rect.y + 12., rect.w - 16., 27.),
         16,
         TEXT_ACCENT,
     );
     for (row, line) in lines.iter().enumerate() {
-        ui.body(line, rect.x + 16., rect.y + 60. + row as f32 * 20., 16, INK);
+        ui.body(line, rect.x + 16., rect.y + 72. + row as f32 * 20., 16, INK);
     }
 }

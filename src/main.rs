@@ -578,7 +578,7 @@ impl Selection {
         for p in 0..2 {
             let x = 40. + p as f32 * 520.;
             let c = &roster[self.selected[p]];
-            ui.panel(Rect::new(x, 315., 500., 350.));
+            ui.panel(Rect::new(x, 315., 500., 368.));
             if !self.previewed[p] {
                 ui.centered(
                     &format!("Player {}: Choose a Character", p + 1),
@@ -634,8 +634,8 @@ impl Selection {
             ui.move_preview(
                 c,
                 &mut self.moves[p],
-                Rect::new(x + 16., 491., 468., 42.),
-                Rect::new(x + 16., 544., 468., 116.),
+                Rect::new(x + 16., 494., 468., 42.),
+                Rect::new(x + 20., 552., 460., 116.),
                 [
                     Some(if p == 0 { KeyCode::A } else { KeyCode::J }),
                     Some(if p == 0 { KeyCode::D } else { KeyCode::L }),
@@ -643,7 +643,7 @@ impl Selection {
             );
         }
         if ui.button(
-            Rect::new(40., 694., 230., 48.),
+            Rect::new(40., 710., 230., 46.),
             "F  Reset Selections",
             false,
             true,
@@ -652,7 +652,7 @@ impl Selection {
             *self = Self::new();
         }
         ui.button(
-            Rect::new(650., 694., 410., 48.),
+            Rect::new(650., 710., 410., 46.),
             "Space  Start Battle",
             false,
             self.confirmed.iter().all(|c| *c),
@@ -914,7 +914,7 @@ impl Online {
                     }
                     for p in 0..2 {
                         let x = 40. + p as f32 * 520.;
-                        ui.panel(Rect::new(x, 330., 500., 340.));
+                        ui.panel(Rect::new(x, 328., 500., 352.));
                         ui.centered(
                             &format!(
                                 "{} / {}",
@@ -951,8 +951,8 @@ impl Online {
                             ui.move_preview(
                                 c,
                                 &mut self.move_index[p],
-                                Rect::new(x + 16., 515., 468., 40.),
-                                Rect::new(x + 16., 562., 468., 106.),
+                                Rect::new(x + 16., 510., 468., 40.),
+                                Rect::new(x + 20., 566., 460., 104.),
                                 [None; 2],
                             );
                         }
@@ -960,13 +960,13 @@ impl Online {
                     if room.phase == Phase::Countdown {
                         ui.centered(
                             &format!("Starting in {}...", self.countdown),
-                            Rect::new(40., 690., 1020., 52.),
+                            Rect::new(40., 704., 1020., 48.),
                             &ui.font,
                             36,
                             ACCENT,
                         );
                     } else if ui.button(
-                        Rect::new(370., 690., 360., 52.),
+                        Rect::new(370., 704., 360., 48.),
                         if room.ready[self.seat] {
                             "Space  Not Ready"
                         } else {
@@ -1133,10 +1133,10 @@ impl Online {
             }
         }
         if !self.status.is_empty() {
-            draw_rectangle(40., 744., 1020., 28., PANEL);
+            draw_rectangle(40., 734., 1020., 28., PANEL);
             ui.centered(
                 &self.status,
-                Rect::new(52., 744., 996., 28.),
+                Rect::new(52., 734., 996., 28.),
                 &ui.font,
                 21,
                 INK,
@@ -1575,7 +1575,7 @@ async fn main() {
                 );
             }
             Page::Credits => {
-                let panel = Rect::new(220., 215., 660., 500.);
+                let panel = Rect::new(220., 215., 660., 475.);
                 ui.panel(panel);
                 ui.centered(
                     "Credits",
