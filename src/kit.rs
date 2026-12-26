@@ -1,6 +1,7 @@
 //! The look shared by the battle screen and the menus: its palette, cards, chips, icons
 //! and bouncing bits.
 
+use crate::sound::{self, Sfx};
 use crate::{ACCENT, CORAL, CREAM, INK, MINT, Ui};
 use bulla_warfare::battle::Move;
 use macroquad::prelude::*;
@@ -351,40 +352,33 @@ fn icon_block(rect: Rect, width: f32, symbol: &Icon, color: Color, hovered: bool
     icon(symbol, at.x, at.y, pixel, CREAM);
 }
 
-/// A move as the battle shows it: kind, name and effects, with its number key if it has one.
+/// A move as the battle shows it: kind, name and effects. Without a number key it is the
+/// smaller card of character select. Text is one size for every move on each, chosen so
+/// that the longest name and row of effects fit.
 pub fn move_card(ui: &Ui, m: &Move, slot: Rect, number: Option<&str>, hovered: bool) {
     let (color, symbol) = move_style(m);
     let rect = card(slot, color, hovered);
-    icon_block(rect, 70., symbol, color, hovered);
+    let (block, name_size, tag_size) = if number.is_some() {
+        (70., 24, 16)
+    } else {
+        (56., 16, 14)
+    };
+    icon_block(rect, block, symbol, color, hovered);
 
-    // Wide enough for the longest move name at full size.
-    let name_size = ui.body_size(&m.name, rect.w - 90., 24);
+    let left = rect.x + block + 14.;
     ui.body(
         &m.name,
-        rect.x + 84.,
+        left,
         rect.y + 29. + f32::from(name_size) * 0.44,
         name_size,
         CREAM,
     );
-    let mut room = rect.w - 90.;
     if let Some(number) = number {
         ui.keycap(number, rect.right() - 40., rect.y + 52., 28., true);
-        room -= 40.;
     }
-    let tags = move_tags(m);
-    let mut size = 17;
-    while size > 11
-        && tags
-            .iter()
-            .map(|(text, _)| chip_width(ui, text, size) + 7.)
-            .sum::<f32>()
-            > room
-    {
-        size -= 1;
-    }
-    let mut x = rect.x + 84.;
-    for (text, color) in &tags {
-        x += chip(ui, text, x, rect.y + 52., size, *color) + 7.;
+    let mut x = left;
+    for (text, color) in &move_tags(m) {
+        x += chip(ui, text, x, rect.y + 52., tag_size, *color) + 7.;
     }
 }
 
@@ -421,7 +415,11 @@ pub fn menu_card(
         size,
         CREAM,
     );
-    (hovered && is_mouse_button_pressed(MouseButton::Left)) || is_key_pressed(key)
+    let chosen = (hovered && is_mouse_button_pressed(MouseButton::Left)) || is_key_pressed(key);
+    if chosen {
+        sound::play(Sfx::Click);
+    }
+    chosen
 }
 
 /// The main action of a screen: a solid coloured card that pulses while it can be pressed.
@@ -444,7 +442,12 @@ pub fn color_button(ui: &Ui, slot: Rect, label: &str, color: Color, key: Option<
         CREAM
     };
     ui.labelled(key, label, rect, 16, text, true);
-    (hovered && is_mouse_button_pressed(MouseButton::Left)) || key.is_some_and(is_key_pressed)
+    let pressed =
+        (hovered && is_mouse_button_pressed(MouseButton::Left)) || key.is_some_and(is_key_pressed);
+    if pressed {
+        sound::play(Sfx::Click);
+    }
+    pressed
 }
 
 /// The gold diamond the battle puts between two sides.

@@ -4,6 +4,7 @@ use crate::kit::{
     ATTACK, BOOST, GOOD, HEAL, NIGHT, NIGHT_LIGHT, TEAM, arrival, banner, card, chip, chip_width,
     color_button, diamond, fade, idle, move_card, pixel_arrow, pixel_ellipse, platform,
 };
+use crate::sound::{self, Sfx};
 use crate::{ACCENT, CREAM, INK, Ui, W};
 use bulla_warfare::battle::Character;
 use macroquad::prelude::*;
@@ -49,6 +50,7 @@ pub fn navigation(current: usize, count: usize) -> Option<usize> {
     } else {
         return None;
     };
+    sound::play(Sfx::Blip);
     Some((current as isize + step).rem_euclid(count as isize) as usize)
 }
 
@@ -142,6 +144,7 @@ pub fn grid(
             );
         }
         if hovered && is_mouse_button_pressed(MouseButton::Left) {
+            sound::play(Sfx::Click);
             chosen = Some(i);
         }
     }
@@ -252,9 +255,10 @@ pub fn panel(
     } else {
         [KeyCode::J, KeyCode::L]
     };
+    // Slim buttons showing just their key, either side of the move.
     if ui.button(
-        Rect::new(x + 12., 492., 52., 84.),
-        "<",
+        Rect::new(x + 8., 492., 32., 84.),
+        "",
         false,
         true,
         Some(keys[0]),
@@ -262,8 +266,8 @@ pub fn panel(
         *move_index = (*move_index + 3) % 4;
     }
     if ui.button(
-        Rect::new(x + 456., 492., 52., 84.),
-        ">",
+        Rect::new(x + 480., 492., 32., 84.),
+        "",
         false,
         true,
         Some(keys[1]),
@@ -271,14 +275,20 @@ pub fn panel(
         *move_index = (*move_index + 1) % 4;
     }
     let m = &c.moves[*move_index];
-    let slot = Rect::new(x + 74., 492., 372., 84.);
+    let slot = Rect::new(x + 46., 492., 428., 84.);
     move_card(ui, m, slot, None, Ui::hovered(slot));
-    ui.wrap(
-        &m.description,
-        Rect::new(x + 16., 584., 490., 114.),
-        16,
-        CREAM,
-    );
+    // Long descriptions turn their own pages.
+    let pages = ui.pages(&m.description, 490., 16, 5);
+    let page = (get_time() / 4.) as usize % pages.len();
+    for (row, line) in pages[page].iter().enumerate() {
+        ui.body(line, x + 16., 600. + row as f32 * 20., 16, CREAM);
+    }
+    if pages.len() > 1 {
+        for dot in 0..pages.len() {
+            let at = x + 508. - (pages.len() - dot) as f32 * 14.;
+            draw_rectangle(at, 690., 8., 8., if dot == page { ACCENT } else { FAINT });
+        }
+    }
     pressed
 }
 
@@ -317,8 +327,9 @@ impl Selection {
                 self.selected[player] = index;
                 self.previewed[player] = true;
             }
-            if is_key_pressed(KeyCode::Enter) {
+            if is_key_pressed(KeyCode::Enter) && !self.previewed[player] {
                 self.previewed[player] = true;
+                sound::play(Sfx::Blip);
             }
         }
         let both = self.confirmed.iter().all(|c| *c);

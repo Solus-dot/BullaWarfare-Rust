@@ -54,7 +54,7 @@ The page only contains the game. Online play still needs `lobby-server` running,
 - Offline selection: use the arrow keys to preview and Enter to ready, or click a character to preview, then click it again. Select Player 1 first, then Player 2. F resets; Space starts once both are ready. A/D and J/L change the move descriptions.
 - Online input: in the lobby, Tab moves between fields and clears focus after the last field. Backspace removes a character. Cmd+A or Ctrl+A clears the field. Enter connects, creates a room, or joins when the code field has focus. With no input focus, 1–5 joins a visible public room.
 - In a room: Enter starts selection for the host. The arrows change your character. Enter selects Sohom if none is selected, then toggles ready; the battle starts once both are ready. A/D and J/L change the move descriptions. Esc leaves.
-- Battle: 1–4 or click a move. Messages advance automatically. Space reveals local battle text. Esc opens pause.
+- Battle: 1–4 or click a move. Messages advance automatically. Space moves local battle text along; long messages turn pages. Esc opens pause.
 - Offline victory: R rematch, X character selection, Z main menu.
 - Online victory: Space returns both players to the lobby browser.
 
@@ -83,6 +83,7 @@ Copy the release game executable into an app bundle after a rebuild. The current
 - `src/main.rs`: menus, lobby, audio and network event handling.
 - `src/select.rs`: character select, shared by offline and online play.
 - `src/kit.rs`: the cards, chips, icons and animation shared by the menus and the battle.
+- `src/sound.rs`: button, knock-out, victory and defeat effects. `tools/make_sounds.py` synthesizes them into `assets/sfx`; they are original to this project.
 - `src/battle_screen.rs`: battle presentation: health plates, fighters, move cards, dialogue and effects.
 - `src/net.rs`: game connection worker.
 - `src/protocol.rs`: room messages and shared limits.

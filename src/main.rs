@@ -4,6 +4,7 @@ mod kit;
 #[cfg_attr(target_arch = "wasm32", path = "net_web.rs")]
 mod net;
 mod select;
+mod sound;
 mod storage;
 #[cfg(target_arch = "wasm32")]
 mod web;
@@ -16,6 +17,7 @@ use macroquad::audio::{
 };
 use macroquad::prelude::*;
 use select::{Selection, Side};
+use sound::Sfx;
 use std::collections::HashMap;
 
 /// Tailscale Funnel address of the machine running `lobby-server`.
@@ -299,7 +301,7 @@ impl Ui {
         };
         let name = key_name(key);
         let cap = self.keycap_width(name, 24.);
-        let gap = 10.;
+        let gap = if label.is_empty() { 0. } else { 10. };
         let size = self.body_size(label, rect.w - cap - gap, size);
         let width = cap + gap + self.body_width(label, size);
         let x = (rect.x + (rect.w - width) / 2.).round();
@@ -375,26 +377,13 @@ impl Ui {
         lines
     }
 
-    /// The largest size up to `size` at which `s` wraps inside `area`, and its lines.
-    fn fit(&self, s: &str, area: Vec2, mut size: u16) -> (u16, Vec<String>) {
-        loop {
-            let lines = self.wrapped_lines(s, area.x, size);
-            if lines.len() as f32 * f32::from(size) * LEADING <= area.y || size <= 12 {
-                return (size, lines);
-            }
-            size = if size > 16 { 16 } else { 12 };
-        }
-    }
-
-    fn wrap(&self, s: &str, rect: Rect, size: u16, color: Color) {
-        let (size, lines) = self.fit(s, rect.size(), size);
-        for (row, line) in lines.iter().enumerate() {
-            let y = rect.y + f32::from(size) + row as f32 * f32::from(size) * LEADING;
-            if y > rect.bottom() {
-                break;
-            }
-            self.body(line, rect.x, y, size, color);
-        }
+    /// `s` wrapped to `width` and cut into pages of `rows` lines: long text turns pages
+    /// instead of shrinking, so it is the same size for every move.
+    fn pages(&self, s: &str, width: f32, size: u16, rows: usize) -> Vec<Vec<String>> {
+        self.wrapped_lines(s, width, size)
+            .chunks(rows)
+            .map(<[String]>::to_vec)
+            .collect()
     }
 
     fn image(&self, path: &str, rect: Rect, flip: bool, color: Color) {
@@ -460,9 +449,13 @@ impl Ui {
             },
             enabled,
         );
-        enabled
+        let pressed = enabled
             && ((hovered && is_mouse_button_pressed(MouseButton::Left))
-                || key.is_some_and(is_key_pressed))
+                || key.is_some_and(is_key_pressed));
+        if pressed {
+            sound::play(Sfx::Click);
+        }
+        pressed
     }
 }
 
@@ -807,7 +800,10 @@ impl Online {
                     if selecting && !ready {
                         let current = mine.unwrap_or(0);
                         let character = select::navigation(current, roster.len()).or_else(|| {
-                            (mine.is_none() && is_key_pressed(KeyCode::Enter)).then_some(current)
+                            (mine.is_none() && is_key_pressed(KeyCode::Enter)).then(|| {
+                                sound::play(Sfx::Blip);
+                                current
+                            })
                         });
                         if let Some(character) = character {
                             self.send(Request::Select { character });
@@ -1057,9 +1053,11 @@ fn volume_control(ui: &Ui, volume: &mut u8, rect: Rect) {
     }
     if is_key_pressed(KeyCode::Left) {
         *volume = volume.saturating_sub(10);
+        sound::play(Sfx::Blip);
     }
     if is_key_pressed(KeyCode::Right) {
         *volume = (*volume + 10).min(100);
+        sound::play(Sfx::Blip);
     }
     ui.keyline(
         "[Left][Right] Adjust Volume",
@@ -1145,6 +1143,7 @@ async fn main() {
             }
         });
     }
+    let effects = sound::Effects::load().await;
     let mut track = None;
     let mut volume: u8 = storage::load("volume.txt")
         .and_then(|v| v.parse().ok())
@@ -1286,25 +1285,28 @@ async fn main() {
                     .room
                     .as_ref()
                     .is_some_and(|r| matches!(r.phase, Phase::Selection | Phase::Countdown)));
+        // The battle music gives way to the closing jingles.
         let desired_track = if page == Page::Battle {
-            2
+            (!battle.as_ref().is_some_and(BattleScreen::over)).then_some(2)
         } else if choosing {
-            1
+            Some(1)
         } else {
-            0
+            Some(0)
         };
         if scene != (page, choosing) {
             scene = (page, choosing);
             scene_since = get_time();
         }
         let age = get_time() - scene_since;
-        if track != Some(desired_track) {
+        if track != desired_track {
             if let Some(old) = track
                 && let Some(sound) = &music[old]
             {
                 stop_sound(sound);
             }
-            if let Some(sound) = &music[desired_track] {
+            if let Some(new) = desired_track
+                && let Some(sound) = &music[new]
+            {
                 play_sound(
                     sound,
                     PlaySoundParams {
@@ -1313,9 +1315,11 @@ async fn main() {
                     },
                 );
             }
-            track = Some(desired_track);
+            track = desired_track;
         }
-        if let Some(sound) = &music[desired_track] {
+        if let Some(playing) = track
+            && let Some(sound) = &music[playing]
+        {
             set_sound_volume(sound, f32::from(volume) / 100.);
         }
         if page != Page::Battle {
@@ -1422,6 +1426,7 @@ async fn main() {
                     page = Page::Online;
                 }
                 if is_key_pressed(KeyCode::O) {
+                    sound::play(Sfx::Click);
                     selection = Selection::new();
                     page = Page::Selection;
                 }
@@ -1480,6 +1485,7 @@ async fn main() {
                     if (hovered && is_mouse_button_pressed(MouseButton::Left))
                         || is_key_pressed(key)
                     {
+                        sound::play(Sfx::Click);
                         page = destination;
                         if page == Page::Selection {
                             selection = Selection::new();
@@ -1675,6 +1681,7 @@ async fn main() {
             20.,
         );
         while get_char_pressed().is_some() {}
+        effects.flush(f32::from(volume) / 100.);
         next_frame().await;
     }
 }

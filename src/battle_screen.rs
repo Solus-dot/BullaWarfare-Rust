@@ -5,6 +5,7 @@ use crate::kit::{
     ATTACK, BAD, BOOST, GOOD, HEAL, NIGHT, NIGHT_LIGHT, PIXEL, TEAM, WEAKEN, banner, chip,
     chip_width, diamond, ease_out, fade, move_card, pixel_arrow, pixel_ellipse, platform, snap,
 };
+use crate::sound::{self, Sfx};
 use crate::{ACCENT, CORAL, CREAM, H, INK, LEADING, MINT, TEXT_ACCENT, Ui, W, volume_control};
 use bulla_warfare::battle::{Battle, Character, Fighter, Move};
 use macroquad::prelude::*;
@@ -103,7 +104,15 @@ pub struct BattleScreen {
     shake: f32,
     choosing_since: Option<f64>,
     finished_at: Option<f64>,
+    /// Whether the victory or defeat jingle has played.
+    fanfare: bool,
     paused: bool,
+}
+
+/// Seconds a page of narration takes to type.
+fn typing(lines: &[String]) -> f64 {
+    let letters: usize = lines.iter().map(|line| line.chars().count() + 1).sum();
+    letters as f64 * 0.05
 }
 
 fn approach(value: f32, target: f32, step: f32) -> f32 {
@@ -133,6 +142,7 @@ impl BattleScreen {
             shake: 0.,
             choosing_since: None,
             finished_at: None,
+            fanfare: false,
             paused: false,
         }
     }
@@ -156,8 +166,35 @@ impl BattleScreen {
         } else if self.networked {
             "[1][2][3][4] or click a move   Results advance automatically   [Esc] Pause"
         } else {
-            "[1][2][3][4] or click a move   [Space] Reveal move text   [Esc] Pause"
+            "[1][2][3][4] or click a move   [Space] Next text   [Esc] Pause"
         }
+    }
+
+    /// Whether the battle is decided and shown to be.
+    pub fn over(&self) -> bool {
+        self.finished_at.is_some()
+    }
+
+    /// The current message as pages of the speech box.
+    fn pages(&self, ui: &Ui) -> Vec<Vec<String>> {
+        ui.pages(&self.battle.messages[self.message], 984., 24, 5)
+    }
+
+    /// The page showing `elapsed` seconds into a message, and the seconds into that page.
+    fn page_at(&self, pages: &[Vec<String>], elapsed: f64) -> (usize, f64) {
+        let mut left = elapsed;
+        for (i, page) in pages.iter().enumerate().take(pages.len() - 1) {
+            let time = if self.networked {
+                2.5
+            } else {
+                typing(page) + 2.
+            };
+            if left < time {
+                return (i, left);
+            }
+            left -= time;
+        }
+        (pages.len() - 1, left)
     }
 
     fn play(&mut self) {
@@ -274,23 +311,25 @@ impl BattleScreen {
         }
     }
 
-    fn update(&mut self, roster: &[Character], dt: f32) {
+    fn update(&mut self, ui: &Ui, roster: &[Character], dt: f32) {
         self.clock += f64::from(dt);
         if self.reading {
             let delay = if self.actor().is_some() { IMPACT } else { 0. };
             if self.impact_pending && self.clock - self.message_started >= delay {
                 self.land(roster);
             }
-            let length = self.battle.messages[self.message].chars().count() as f64;
+            let pages = self.pages(ui);
+            let (page, on_page) = self.page_at(&pages, self.clock - self.message_started);
+            // How long the last page stays.
             let duration = if !self.networked {
-                length * 0.05 + 2.
+                typing(&pages[page]) + 2.
             } else if self.message + 1 == self.battle.messages.len() && self.battle.winner.is_none()
             {
                 2.
             } else {
                 1.
             };
-            if self.clock - self.message_started >= duration {
+            if page + 1 == pages.len() && on_page >= duration {
                 if self.message + 1 == self.battle.messages.len() {
                     self.reading = false;
                 } else {
@@ -319,6 +358,7 @@ impl BattleScreen {
         if !self.reading && self.battle.winner.is_some() {
             if self.finished_at.is_none() {
                 self.finished_at = Some(self.clock);
+                sound::play(Sfx::GameOver);
             }
             if dt > 0. {
                 let color =
@@ -344,6 +384,7 @@ impl BattleScreen {
     ) -> Option<Action> {
         if is_key_pressed(KeyCode::Escape) {
             self.paused = !self.paused;
+            sound::play(Sfx::Click);
         }
         let dt = if self.paused {
             0.
@@ -351,7 +392,7 @@ impl BattleScreen {
             // A tab left in the background must not skip the whole exchange on return.
             get_frame_time().min(0.1)
         };
-        self.update(roster, dt);
+        self.update(ui, roster, dt);
 
         let submitted = net.as_ref().is_some_and(|n| n.submitted);
         let choosing = !self.reading && self.battle.winner.is_none() && !submitted;
@@ -764,6 +805,7 @@ impl BattleScreen {
             tooltip(ui, m, x);
         }
         let index = chosen?;
+        sound::play(Sfx::Click);
         if networked {
             return Some(Action::Submit(index));
         }
@@ -806,16 +848,16 @@ impl BattleScreen {
             None => None,
         };
         self.speech_box(ui, speaker);
-        let text = &self.battle.messages[self.message];
-        let length = text.chars().count();
         let elapsed = self.clock - self.message_started;
+        let pages = self.pages(ui);
+        let (page, on_page) = self.page_at(&pages, elapsed);
+        let lines = &pages[page];
+        let length: usize = lines.iter().map(|line| line.chars().count() + 1).sum();
         let visible = if self.networked {
             length
         } else {
-            (elapsed / 0.05) as usize + 1
+            (on_page / 0.05) as usize + 1
         };
-        // Laid out from the whole message so the text never resizes while typing.
-        let (size, lines) = ui.fit(text, vec2(984., 150.), 24);
         let mut left = visible;
         for (row, line) in lines.iter().enumerate() {
             let shown = line
@@ -826,14 +868,18 @@ impl BattleScreen {
                 shown,
                 44.,
                 // The first line's capitals start 28 pixels inside the box.
-                SPEECH.y + 28. + f32::from(size) * 0.875 + row as f32 * f32::from(size) * LEADING,
-                size,
+                SPEECH.y + 49. + row as f32 * 24. * LEADING,
+                24,
                 INK,
             );
             left = left.saturating_sub(line.chars().count() + 1);
             if left == 0 {
                 break;
             }
+        }
+        if pages.len() > 1 {
+            let number = format!("{}/{}", page + 1, pages.len());
+            ui.body(&number, 960., 744., 16, TEXT_ACCENT);
         }
         let count = self.battle.messages.len();
         if count > 1 {
@@ -861,9 +907,19 @@ impl BattleScreen {
         }
         let skip = is_key_pressed(KeyCode::Space)
             || (Ui::hovered(SPEECH) && is_mouse_button_pressed(MouseButton::Left));
-        if skip && !self.networked && !self.introduction() && visible < length {
-            // Unity skips the reveal and its first wait, then waits one second.
-            self.message_started = self.clock - length as f64 * 0.05 - 1.;
+        if skip && !self.networked && !self.introduction() {
+            // Finish typing this page, then turn to the next; the last leaves a second.
+            let page_started = self.message_started + (elapsed - on_page);
+            let wait = if visible < length {
+                Some(typing(lines) + 1.)
+            } else {
+                (page + 1 < pages.len()).then(|| typing(lines) + 2.)
+            };
+            if let Some(wait) = wait {
+                let turned = page_started - self.message_started;
+                self.message_started = self.clock - turned - wait;
+                sound::play(Sfx::Blip);
+            }
         }
     }
 
@@ -889,6 +945,15 @@ impl BattleScreen {
     ) -> Option<Action> {
         let since = self.finished_at.unwrap_or(self.clock);
         let age = (self.clock - since) as f32;
+        // After the game-over sting: the loser of an online battle hears their defeat.
+        if age > 0.9 && !self.fanfare {
+            self.fanfare = true;
+            sound::play(if net.is_some_and(|n| n.seat != winner) {
+                Sfx::Defeat
+            } else {
+                Sfx::Victory
+            });
+        }
         let owner = net.map_or_else(
             || format!("Player {}", winner + 1),
             |n| n.players[winner].clone().unwrap_or_else(|| "Player".into()),
