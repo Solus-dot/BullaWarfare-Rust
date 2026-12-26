@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>BullaWarfare</title>
+    <style>
+        html, body {
+            margin: 0;
+            height: 100%;
+            overflow: hidden;
+            background: rgb(15, 23, 42);
+        }
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: rgb(255, 240, 205);
+            font: 20px monospace;
+        }
+        /* Keep the game's 1100 x 800 shape at any window size. */
+        canvas {
+            width: min(100vw, 137.5vh);
+            height: min(100vh, 72.7272vw);
+            outline: none;
+            /* The WebGL canvas is translucent; black behind it keeps the colours true. */
+            background: black;
+        }
+        /* bulla.js removes this when the game starts. */
+        #loading {
+            position: absolute;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="loading">Loading BullaWarfare...</div>
+    <canvas id="glcanvas" tabindex="1"></canvas>
+    <script src="gl.js"></script>
+    <script src="audio.js"></script>
+    <script src="bulla.js"></script>
+    <script>
+        load("bulla-warfare.wasm");
+        document.querySelector("#glcanvas").focus();
+    </script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+[package]
+name = "bulla-warfare"
+version = "0.3.0"
+edition = "2024"
+default-run = "bulla-warfare"
+
+[dependencies]
+macroquad = { version = "0.4.16", features = ["audio"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# The browser build uses the browser's WebSocket instead (web/bulla.js).
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+rand = "0.10"
+# tungstenite enables rustls without a crypto provider; without one, wss:// panics.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+tungstenite = { version = "0.30.0", features = ["rustls-tls-native-roots"] }

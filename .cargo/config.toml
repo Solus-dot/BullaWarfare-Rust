@@ -1,0 +1,4 @@
+# The browser build's JavaScript functions (miniquad, quad-snd, web/bulla.js)
+# are supplied when the page loads. Newer linkers reject them without this.
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "link-arg=--allow-undefined"]

@@ -1,0 +1,957 @@
+[
+  {
+    "name": "Sohom",
+    "max_hp": 455,
+    "attack": 315,
+    "defense": 260,
+    "base_accuracy": 100,
+    "sprite": "assets/characters/Sohom.png",
+    "cooldown_message": "Sohom is taking pictures with the females, he can't move!!!",
+    "moves": [
+      {
+        "name": "Chokehold",
+        "description": "Comes up sneakily behind the opponent and chokes them for some damage, Causes the opponent to lose DEF.",
+        "message": "Sohom quickly sneaks behind (opp_name) and puts him in a chokehold. (opp_name) receives (value) damage. Defense dropped by 1!",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": true,
+        "damage": 60,
+        "healing": false,
+        "stat_change": true,
+        "self_attack": 0,
+        "self_defense": 0,
+        "opp_attack": 0,
+        "opp_defense": -1
+      },
+      {
+        "name": "MCDonel",
+        "description": "Orders Mcdonald's in the middle of the fight, Heals 30% of total HP.",
+        "message": "Sohom opens Zomato on his phone, Perhaps he's ordering something? Sohom's order has arrived, It was McDonel! Sohom completely devours his meal, leaving no trace of and recovers HP.",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": false,
+        "healing": true,
+        "heal": 30,
+        "stat_change": false
+      },
+      {
+        "name": "Brainrot Spew",
+        "description": "Spews insane brainrot phrases at the opponent, Causes the opponent to lose his ATK by 1 stage and 40% flinch chance.",
+        "message": "Erm what the sigma? Sohom has started to spew filthy brainrot words to his opponent! (opp_name) does not have the skibidi rizz to handle it, (opp_name) loses Attack by 1 stage.",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": false,
+        "healing": false,
+        "stat_change": true,
+        "self_attack": 0,
+        "self_defense": 0,
+        "opp_attack": -1,
+        "opp_defense": 0,
+        "flinch": 40
+      },
+      {
+        "name": "Mr. Fresher Smash",
+        "description": "Uses his status as Mr. Fresher to summon hordes of fangirls to attack the opponent, Deals massive damage but needs to be recharged after used.",
+        "message": "Sohom unveils his Mr Fresher sash. All the girls around him get riled up and attack (opp_name) dealing (value) damage. Sohom starts taking pictures with the wild females to calm them down.",
+        "recharge": true,
+        "accuracy": 100,
+        "damaging": true,
+        "damage": 135,
+        "healing": false,
+        "stat_change": false
+      }
+    ]
+  },
+  {
+    "name": "Ravi",
+    "max_hp": 505,
+    "attack": 270,
+    "defense": 255,
+    "base_accuracy": 100,
+    "sprite": "assets/characters/Ravi.png",
+    "cooldown_message": "",
+    "moves": [
+      {
+        "name": "Bhangra",
+        "description": "Ravi goes back to his Punjabi roots and begins dancing in front of the opponent like a true chad, Boosts ATK by 1.",
+        "message": "Ravi starts dancing to a Daler Mehendi song, (opp_name) is flabbergasted while Ravi's dance boosts up his confidence, Ravi's attack goes up 1 stage!",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": false,
+        "healing": false,
+        "stat_change": true,
+        "self_attack": 1,
+        "self_defense": 0,
+        "opp_attack": 0,
+        "opp_defense": 0
+      },
+      {
+        "name": "Equity Promise",
+        "description": "Promises some %share of his future package to the opponent, In exchange for Opponent losing his ATK by 2 stages.",
+        "message": "Ravi pulls out his placement offers and shows it to (opp_name). Infatuated, begs Ravi for 5% of his offer. Ravi agrees and the opponent is left with a stable future in exchange for their ego. (opp_name) loses Attack by 2 stages!",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": false,
+        "healing": false,
+        "stat_change": true,
+        "self_attack": 0,
+        "self_defense": 0,
+        "opp_attack": -2,
+        "opp_defense": 0
+      },
+      {
+        "name": "Alt F4 IRL",
+        "description": "Uses an illegal shortcut arriving from the depths of /dev/null, Deals moderate damage the opponent.",
+        "message": "Ravi takes out his illegal Linux laptop, and uses a bizarre shortcut key to hack into (opp_name)'s body. (opp_name) receives (value) damage.",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": true,
+        "damage": 60,
+        "healing": false,
+        "stat_change": false
+      },
+      {
+        "name": "Volleyball Smash",
+        "description": "Hits the opponent with a smashed volleyball, dealing insane damage, But because of his terrible accuracy can only hit it 50% of the time.",
+        "message": "Ravi whips out a volleyball, ready to perform a devastating jump serve. Sweat starts pouring out of (opp_name). Ravi jumps in the air and... Hits (opp_name) right in the face! (opp_name) receives (value) damage.",
+        "miss_message": "Ravi whips out a volleyball, ready to perform a devastating jump serve. Sweat starts pouring out of (opp_name). Ravi jumps in the air and... and completely MISSES it. (opp_name) laughs at Ravi's impotence.",
+        "recharge": false,
+        "accuracy": 50,
+        "damaging": true,
+        "damage": 150,
+        "healing": false,
+        "stat_change": false
+      }
+    ]
+  },
+  {
+    "name": "Manas",
+    "max_hp": 480,
+    "attack": 295,
+    "defense": 255,
+    "base_accuracy": 100,
+    "sprite": "assets/characters/Manas.png",
+    "cooldown_message": "Manas has exhausted himself with the lethal spew of insults he threw so furiously. He can't move this turn!",
+    "moves": [
+      {
+        "name": "Mosquito Rack-hit",
+        "description": "Uses his trusty mosquito racket to shock the opponent, Deals damage to the opponent.",
+        "message": "Manas whips out his famed mosquito racket, and shocks (opp_name). Dealt (value) damage.",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": true,
+        "damage": 50,
+        "healing": false,
+        "stat_change": false
+      },
+      {
+        "name": "Silly Pookie",
+        "description": "Uses his silliness to lull the opponent into a false sense of security,Lowers DEF of opponent by 1 stage and has a 20% flinch chance.",
+        "message": "Manas activates his inner silliness. Aww look at that silly little boy :3. (opp_name) thinks this will be easy, Defense dropped by 1.",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": false,
+        "healing": false,
+        "stat_change": true,
+        "self_attack": 0,
+        "self_defense": 0,
+        "opp_attack": 0,
+        "opp_defense": -1,
+        "flinch": 20
+      },
+      {
+        "name": "Toxic Rant",
+        "description": "Unleashes a barrage of savage roasts to dishearten the opponent. Lowers both ATK and DEF of the opponent, but Manas can't use a move next turn.",
+        "message": "Manas unleashes a roast of legendary proportions. Dear God! What am I even hearing? (opp_name) questions his will, Attack and Defense dropped by 1!",
+        "recharge": true,
+        "accuracy": 100,
+        "damaging": false,
+        "healing": false,
+        "stat_change": true,
+        "self_attack": 0,
+        "self_defense": 0,
+        "opp_attack": -1,
+        "opp_defense": -1
+      },
+      {
+        "name": "Cooler Throw",
+        "description": "In a fit of rage and fury about the ownership of the cooler, The user smashes the opponent into the cooler, dealing huge damage",
+        "message": "Manas remembers the debt that (opp_name) owes him for the cooler in his room. Enraged, Manas grabs a hold of (opp_name)'s hair and slams him into the cooler! (value) damage dealt!",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": true,
+        "damage": 95,
+        "healing": false,
+        "stat_change": false
+      }
+    ]
+  },
+  {
+    "name": "HVA",
+    "max_hp": 520,
+    "attack": 250,
+    "defense": 260,
+    "base_accuracy": 100,
+    "sprite": "assets/characters/Harshvardhan.png",
+    "cooldown_message": "",
+    "moves": [
+      {
+        "name": "Too Much Radio",
+        "description": "Plays a radiohead song which makes everyone around them sad, Opponent loses DEF stat.",
+        "message": "HVA turns on his Radiohead playlist, a british man sings about being sad, the mood turns gloomy (opp_name) loses Defense by 1 stage.",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": false,
+        "healing": false,
+        "stat_change": true,
+        "self_attack": 0,
+        "self_defense": 0,
+        "opp_attack": 0,
+        "opp_defense": -1
+      },
+      {
+        "name": "Literally Me",
+        "description": "Boasts about being Ryan Gosling, angering the opponents, Opponent's DEF drops 2 stages while ATK goes up 1 stage.",
+        "message": "HVA puts on his scorpion jacket, he has done it, he is Ryan Gosling! (opp_name) gets annoyed by HVA's delusion and loses his guard. Defense dropped by 2, Attack upped by 1!!",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": false,
+        "healing": false,
+        "stat_change": true,
+        "self_attack": 0,
+        "self_defense": 0,
+        "opp_attack": 1,
+        "opp_defense": -2
+      },
+      {
+        "name": "QC Ka Ch*da",
+        "description": "Hurts the opponents by spitting random facts to the opponent, Deals decent damage to opponent.",
+        "message": "HVA spits a random fact about Kanye. (opp_name) is damaged by the useless trivia, (value) damage dealt.",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": true,
+        "damage": 70,
+        "healing": false,
+        "stat_change": false
+      },
+      {
+        "name": "Funny Valentine",
+        "description": "Makes an incredibly funny and self-depricating joke that they hurt themselves, Deals good damage but reduces the DEF stat of himself.",
+        "message": "HVA cracks a joke about having no game, (opp_name) laughs so hard that it starts to hurt badly, (value) damage dealt. A hint of loneliness can be seen in HVA's eyes! True comedy is done only by the saddest people. HVA's Defense drops by 1 stage.",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": true,
+        "damage": 105,
+        "healing": false,
+        "stat_change": true,
+        "self_attack": 0,
+        "self_defense": -1,
+        "opp_attack": 0,
+        "opp_defense": 0
+      }
+    ]
+  },
+  {
+    "name": "Aryavart",
+    "max_hp": 500,
+    "attack": 280,
+    "defense": 250,
+    "base_accuracy": 100,
+    "sprite": "assets/characters/Aryavart.png",
+    "cooldown_message": "",
+    "moves": [
+      {
+        "name": "Shudh Dudh",
+        "description": "Pulls out his 2 Litre bottle of pure buffallo milk and drinks it one gulp, ATK and DEF up by 1 stage.",
+        "message": "Aryavart pulls out his huge bottle of Shudh Desi Dudh and drinks it one gulp. (opp_name) is left ineffable. Aryavart's Attack and Defense go up by 1 stage!",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": false,
+        "healing": false,
+        "stat_change": true,
+        "self_attack": 1,
+        "self_defense": 1,
+        "opp_attack": 0,
+        "opp_defense": 0
+      },
+      {
+        "name": "Puppy Eyes",
+        "description": "Says \"Aisa karega mere saath\" in a very sweet voice, Lowers ATK of opponent by one stage.",
+        "message": "(opp_name) says a bad thing to Aryavart, Aryavart responds by \"Aisa krega mere saath\" and (opp_name) instantly feels regret. Attack dropped by 1 stage.",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": false,
+        "healing": false,
+        "stat_change": true,
+        "self_attack": 0,
+        "self_defense": 0,
+        "opp_attack": -1,
+        "opp_defense": 0
+      },
+      {
+        "name": "Baddieminton",
+        "description": "Straightforward move where he uses his badminton racket to attack the opponent, deals moderate damage to opponent.",
+        "message": "Fresher's Inferno Champion Aryavart pulls out his badminton rackets and hits (opp_name) in the face. (value) damage dealt!.",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": true,
+        "damage": 60,
+        "healing": false,
+        "stat_change": false
+      },
+      {
+        "name": "Feminine Jaat",
+        "description": " Calls upon the Jaat gang of IITK using his Feminine Jaat powers, Deals MASSSIVE damage, but causes 20% recoil damage to the user.",
+        "message": "Arya calls up his Jaats saying \"Matter Hogaya\". The Jaat Gang of IITK appears on the battlefield, and absolutely thrashes (opp_name). (value) damage dealt, Arya receives recoil due to the fray!",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": true,
+        "damage": 190,
+        "healing": false,
+        "stat_change": false,
+        "recoil": 0.2
+      }
+    ]
+  },
+  {
+    "name": "Khushal",
+    "max_hp": 470,
+    "attack": 275,
+    "defense": 285,
+    "base_accuracy": 100,
+    "sprite": "assets/characters/Khushal.png",
+    "cooldown_message": "",
+    "moves": [
+      {
+        "name": "Love Call",
+        "description": "Dials a call to his GF, and the lovey-dovey talks powers him up but also annoys the opponent. He gets 1 ATK with 20% HP recovery, Opponent gets 1 ATK,",
+        "message": "Khushal dials a call to his GF. He starts talking all lovey dovey with her which boosts his Will and Health. (opp_name) is angered by Khushal's happiness. Attack goes up by 1 on both sides. Khushal restores 20% Health!",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": false,
+        "healing": true,
+        "heal": 20,
+        "stat_change": true,
+        "self_attack": 1,
+        "self_defense": 0,
+        "opp_attack": 1,
+        "opp_defense": 0
+      },
+      {
+        "name": "Shower Boy",
+        "description": "Marches straight out of the shower in a bathrobe, hair still dripping, leaving the opponent too embarrassed to focus. Lowers ATK by 1 with a 50% chance to flinch.",
+        "message": "Khushal, have some shame! He struts out of the shower in a bathrobe, flicking water everywhere. (opp_name) doesn't know where to look. Attack dropped by 1 stage!",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": false,
+        "healing": false,
+        "stat_change": true,
+        "self_attack": 0,
+        "self_defense": 0,
+        "opp_attack": -1,
+        "opp_defense": 0,
+        "flinch": 50
+      },
+      {
+        "name": "Speeder Cuber",
+        "description": "Quickly solves his cubes and attacks the opponents using them, Deals low damage but has a 30% chance to flinch the opponent.",
+        "message": "Speedcubing expert Khushal solves a barrage of cubes and throws them at (opp_name). (value) damage dealt!",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": true,
+        "damage": 50,
+        "healing": false,
+        "stat_change": false,
+        "flinch": 30
+      },
+      {
+        "name": "Music Club Rage",
+        "description": "Plays sharp notes on his keyboard to stun the opponent then slams the keyboard into the opponent's face, Deals huge damage but has very low PP",
+        "message": "Mclub Secy Khushal Wadhwa shows his Keyboard Skills to (opp_name) who boos him. Enraged, Khushal slams his keyboard straight into (opp_name)'s face. Ouch! (value) damage dealt!",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": true,
+        "damage": 95,
+        "healing": false,
+        "stat_change": false
+      }
+    ]
+  },
+  {
+    "name": "Aditya",
+    "max_hp": 470,
+    "attack": 270,
+    "defense": 290,
+    "base_accuracy": 100,
+    "sprite": "assets/characters/Aditya.png",
+    "cooldown_message": "",
+    "moves": [
+      {
+        "name": "Shadow Step",
+        "description": "Aditya slips into the opponent's shadow and sends a chill down their spine. Lowers the opponent's ATK by 1 stage.",
+        "message": "Aditya melts into (opp_name)'s shadow. (opp_name) gets the chills. Attack lowered by 1!",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": false,
+        "healing": false,
+        "stat_change": true,
+        "self_attack": 0,
+        "self_defense": 0,
+        "opp_attack": -1,
+        "opp_defense": 0
+      },
+      {
+        "name": "Sakht Commando",
+        "description": "Mushkil waqt, commando sakht! Aditya goes into full drill-sergeant mode and rattles the opponent. Lowers DEF by 1 stage with a 30% chance to flinch.",
+        "message": "Mushkil waqt, commando sakht! In these hard times Aditya snaps into full drill-sergeant mode. (opp_name) looks visibly shaken. Defense dropped by 1!",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": false,
+        "healing": false,
+        "stat_change": true,
+        "self_attack": 0,
+        "self_defense": 0,
+        "opp_attack": 0,
+        "opp_defense": -1,
+        "flinch": 30
+      },
+      {
+        "name": "Ramehameha",
+        "description": "Aditya uses his belief in Shree Ram and deals damage with a Ram powered Kamehameha. Deals moderate damage and heals for 15% HP.",
+        "message": "Aditya holds his Bhagwad Gita close, he chants up a long lost Sanskrit verse and channels Lord Ram into him to attack (opp_name) with a Ramehameha! The holiness gives Aditya some energy ! (opp_name) takes (value) damage! Aditya recovers HP!",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": true,
+        "damage": 50,
+        "healing": true,
+        "heal": 15,
+        "stat_change": false
+      },
+      {
+        "name": "GKC BLAST",
+        "description": "Aditya uses his position as the GKC and uses all his brainpower to attack the opponent in a massive blast. Causes huge damage, but GKC loses both ATK and DEF.",
+        "message": "Aditya holds his head and starts channeling his Gyan. He starts screaming, (opp_name) looks terrified and Suddenly BOOOOM. (opp_name) takes (value) damage, Aditya loses Attack and Defense by 1 stage.",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": true,
+        "damage": 120,
+        "healing": false,
+        "stat_change": true,
+        "self_attack": -1,
+        "self_defense": -1,
+        "opp_attack": 0,
+        "opp_defense": 0
+      }
+    ]
+  },
+  {
+    "name": "Sarvesh",
+    "max_hp": 450,
+    "attack": 310,
+    "defense": 270,
+    "base_accuracy": 100,
+    "sprite": "assets/characters/Sarvesh.png",
+    "cooldown_message": "Sarvesh is getting off the high ground, he can't attack this turn!",
+    "moves": [
+      {
+        "name": "Group Mom",
+        "description": "As the mom of the group, Sarvesh holds absolute authority over the opponent. Asks the opponent to lower their ATK and DEF by 1, and the opponent obediently agrees.",
+        "message": "The Group Mom has appeared on the battlefield. (opp_name) shudders. Sarvesh asks (opp_name) to lower his attack and defense, and he meekly obeys. (opp_name) loses Attack and Defense by 1 stage!",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": false,
+        "healing": false,
+        "stat_change": true,
+        "self_attack": 0,
+        "self_defense": 0,
+        "opp_attack": -1,
+        "opp_defense": -1
+      },
+      {
+        "name": "Veteran Climber",
+        "description": "Sarvesh uses his veteran climbing abilities and takes the high ground and rests, Sarvesh recovers 75% of total HP but is unable to attack the next turn.",
+        "message": "Sarvesh spots an unclaimed high land and quickly rushes to it and climbs it, (opp_name) watches in silence as Sarvesh takes a rest. 75% HP recovered, Sarvesh can't attack next turn!!",
+        "recharge": true,
+        "accuracy": 100,
+        "damaging": false,
+        "healing": true,
+        "heal": 75,
+        "stat_change": false
+      },
+      {
+        "name": "WOOOOOW",
+        "description": "Sarvesh gathers up air in his chest and with full volume screams WOOOOOOW into the opponent's ear. Deals damage, 20% flinch chance.",
+        "message": "Sarvesh takes a huge breath and starts preparing a massive shout. (opp_name) raises his guard. Suddenly Sarvesh shouts WOOOOW with full power and deafens (opp_name). (value) damage dealt.",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": true,
+        "damage": 60,
+        "healing": false,
+        "stat_change": false,
+        "flinch": 20
+      },
+      {
+        "name": "Churan Heatwave",
+        "description": "Sarvesh ingests his special Churan passed onto him by his ancestors and releases a massive heatwave which damages the opponent. Deals good damage and has a 50% chance to lower enemy's DEF.",
+        "message": "Sarvesh ingests the special Churan bestowed to him by his ancestors. He feels the heat inside him bubbling up and in a moment, the heat releases in a huge blast! (opp_name) takes (value) damage!!",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": true,
+        "damage": 90,
+        "healing": false,
+        "stat_change": true,
+        "opp_defense": 0,
+        "outcomes": [
+          {
+            "damage": 90,
+            "heal": 0,
+            "opp_heal": 0,
+            "opp_attack": 0,
+            "opp_defense": -1,
+            "flinch": 0,
+            "weight": 50,
+            "message": "Sarvesh ingests the special Churan bestowed to him by his ancestors. He feels the heat inside him bubbling up and in a moment, the heat releases in a huge blast! (opp_name) takes (value) damage!! Defense dropped by 1!"
+          },
+          {
+            "damage": 90,
+            "heal": 0,
+            "opp_heal": 0,
+            "opp_attack": 0,
+            "opp_defense": 0,
+            "flinch": 0,
+            "weight": 49,
+            "message": "Sarvesh ingests the special Churan bestowed to him by his ancestors. He feels the heat inside him bubbling up and in a moment, the heat releases in a huge blast! (opp_name) takes (value) damage!!"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Daksh",
+    "max_hp": 490,
+    "attack": 285,
+    "defense": 255,
+    "base_accuracy": 100,
+    "sprite": "assets/characters/Daksh.png",
+    "cooldown_message": "",
+    "moves": [
+      {
+        "name": "Mogger",
+        "description": "Daksh Mogger whips out his killer jawline and flexes in front of the opponent. Its so over for the opponent!, Reduces opponent ATK by 1 stage.",
+        "message": "Mogger Daksh starts mewing and flexes on (opp_name). BYE BYE! Its so over for (opp_name). Attack dropped by 1!",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": false,
+        "healing": false,
+        "stat_change": true,
+        "self_attack": 0,
+        "self_defense": 0,
+        "opp_attack": -1,
+        "opp_defense": 0
+      },
+      {
+        "name": "Pandora's Laddu",
+        "description": "Daksh whips out Besan ke Laddu and offers it to the opponent. The opponent gladly agrees and eats it but heavily loses his guard in the process. Opponent Heals 15% of total HP, but loses DEF by 2 stages.",
+        "message": "The sweet and savory smell of Daksh's Laddus have enveloped the arena. (opp_name) gladly takes the Laddus offered by Daksh and heavily loses his guard! (opp_name) recovers HP, Defense dropped by 2!",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": false,
+        "healing": true,
+        "opp_heal": 15,
+        "stat_change": true,
+        "self_attack": 0,
+        "self_defense": 0,
+        "opp_attack": 0,
+        "opp_defense": -2
+      },
+      {
+        "name": "Dunk on'em Haters",
+        "description": "Daksh uses his basketball skills and dunks a heavy basketball straight to the opponent's face. Deals moderate damage to the opponent.",
+        "message": "Daksh Pratap Jordan whips out his basketball and dribbles his way to (opp_name). (opp_name) looks ready to block him but is left surprised when Daksh just straight up dunks the ball into his head! (value) damage dealt.",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": true,
+        "damage": 60,
+        "healing": false,
+        "stat_change": false
+      },
+      {
+        "name": "Ghazia Glock",
+        "description": "Daksh whips out a gun and shoots the opponent straight up, But he hasn't taken shooting lessons. Only 75% accurate and 20% recoil but deals Massive Damage.",
+        "message": "Ghaziabad's very own whips out his family heirloom: an actual gun, and shoots towards (opp_name)! The bullet hits (opp_name) straight in the chest! Yikes, that's gotta hurt, (value) damage dealt. Daksh also takes recoil damage from the gun.",
+        "miss_message": "Ghaziabad's very own whips out his family heirloom: an actual gun, and shoots towards (opp_name)! And the bullet misses (opp_name) completely! Perhaps Daksh should invest in shooting lessons. No damage dealt, Daksh takes recoil!",
+        "accuracy": 75,
+        "damaging": true,
+        "damage": 150,
+        "healing": false,
+        "stat_change": false,
+        "recoil": 0.2
+      }
+    ]
+  },
+  {
+    "name": "Aarav",
+    "max_hp": 465,
+    "attack": 300,
+    "defense": 265,
+    "base_accuracy": 100,
+    "sprite": "assets/characters/Aarav.png",
+    "cooldown_message": "",
+    "moves": [
+      {
+        "name": "Humble Bow",
+        "description": "Aarav turns on extreme politeness. The opponent is disarmed, but Aarav's ego takes a hit. Lowers the opponent's ATK by 2 stages and Aarav's DEF by 1.",
+        "message": "Aarav bows, apologises and praises (opp_name)'s every move. (opp_name) just can't stay mad. (opp_name) loses 2 Attack, and Aarav loses 1 Defense to his bruised ego.",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": false,
+        "healing": false,
+        "stat_change": true,
+        "self_attack": 0,
+        "self_defense": -1,
+        "opp_attack": -2,
+        "opp_defense": 0
+      },
+      {
+        "name": "Amiri Flex",
+        "description": "Aarav whips out his Amiri jacket and flexes his luxury in front of the opponent. Boosts his ego in the process. DEF increased by 1 stage.",
+        "message": "Aarav takes his Amiri jacket out of his bag and wears it in front of (opp_name). Aww this rich Pune kid, his ego is so high right now! Aarav's Defense increased by 1!",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": false,
+        "healing": false,
+        "stat_change": true,
+        "self_attack": 0,
+        "self_defense": 1,
+        "opp_attack": 0,
+        "opp_defense": 0
+      },
+      {
+        "name": "TT Spin",
+        "description": "Aarav calculates the golden ratio and applies the perfect spin on a TT ball and hits the opponent with it. Deals moderate damage, 30% chance to flinch the opponent.",
+        "message": "Aarav imagines the Fibonacci sequence, he has visualised the golden ratio and can now apply it on his TT Serve. He hits (opp_name) with this spinning ball and deals damage. (value) damage dealt!",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": true,
+        "damage": 50,
+        "healing": false,
+        "stat_change": false,
+        "flinch": 30
+      },
+      {
+        "name": "Dassa Nuke",
+        "description": "Institute Rank 3, Aarav channels all his dassas into one giant academic nuke and throws it at the opponent. Deals insane damage but because of the lost Dassas, Aarav's ATK reduces by 2 stages.",
+        "message": "Aarav. Branch Changer from MTH to CSE, Institute Rank 3 gathers up all the 10s in his report card and shrinks it into an academic nuke. BOOOOOM, The acad nuke has gone off on (opp_name)! (value) damage dealt! Aarav becomes dumber because of the lost dassas. Attack dropped by 2.",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": true,
+        "damage": 175,
+        "healing": false,
+        "stat_change": true,
+        "self_attack": -2,
+        "self_defense": 0,
+        "opp_attack": 0,
+        "opp_defense": 0
+      }
+    ]
+  },
+  {
+    "name": "Himanshu",
+    "max_hp": 460,
+    "attack": 300,
+    "defense": 270,
+    "base_accuracy": 100,
+    "sprite": "assets/characters/Himanshu.png",
+    "cooldown_message": "",
+    "moves": [
+      {
+        "name": "Dangerous Drink",
+        "description": "Himanshu makes up a disgusting concoction of a Red Bull, Frappe and Russian Vodka and gulps it in one go. The pure amount of energy gives Himanshu a +3 ATK Boost!, but he loses 33% of his Total HP because of the damage to his liver.",
+        "message": "Himanshu takes out his steel glass and starts pouring a full can of Red Bull, a Frappe from CCD and 100% original Russian Vodka. (opp_name) is left speechless when Himanshu drinks up this drink in one gulp. Though he looks pale, Himanshu's body is flowing with energy! Attack boosted by 3 stages! Himanshu loses HP!",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": false,
+        "healing": false,
+        "stat_change": true,
+        "self_attack": 3,
+        "self_defense": 0,
+        "opp_attack": 0,
+        "opp_defense": 0,
+        "recoil": 0.25
+      },
+      {
+        "name": "Memories, Bro!",
+        "description": "Himanshu reminds the opponent of his small and fleeting life and reminds them how they don't have any memorable moments in their life. The opponent is disheartened by this and loses ATK by 1 stage.",
+        "message": "Himanshu approaches (opp_name) and says to them \"Yaar, matlab teri life mai koi memories hi nahi hai, bro\". (opp_name) is disheartened because of Himanshu's words. Attack dropped by 1 stage!",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": false,
+        "healing": false,
+        "stat_change": true,
+        "self_attack": 0,
+        "self_defense": 0,
+        "opp_attack": -1,
+        "opp_defense": 0
+      },
+      {
+        "name": "Gambling is Fun",
+        "description": "Himanshu offers a diabolical gamble to the opponent, a coin toss, whose winner heals 15% of his total HP. Little does the opponent know it is a biased coin to favour himself.",
+        "message": "Himanshu switches on his gambling mode, approaching the opponent with a coin. The rules are simple, the winner gets a free oreo shake from the loser. The coin goes in the air and... ",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": false,
+        "healing": true,
+        "stat_change": false,
+        "outcomes": [
+          {
+            "damage": 0,
+            "heal": 20,
+            "opp_heal": 0,
+            "opp_attack": 0,
+            "opp_defense": 0,
+            "flinch": 0,
+            "weight": 75,
+            "message": "Himanshu switches on his gambling mode, approaching the opponent with a coin. The rules are simple, the winner gets a free oreo shake from the loser. The coin goes in the air and...Himanshu has done it, he has done it, he won a free Oreo Shake ! He thinks to add it into his dangerous drink but for now just drinks it on its own. HP Recovered"
+          },
+          {
+            "damage": 0,
+            "heal": 0,
+            "opp_heal": 15,
+            "opp_attack": 0,
+            "opp_defense": 0,
+            "flinch": 0,
+            "weight": 25,
+            "message": "Himanshu switches on his gambling mode, approaching the opponent with a coin. The rules are simple, the winner gets a free oreo shake from the loser. The coin goes in the air and...(opp_name) has done it! He has won a free oreo shake of Himanshu. This is why you don't gamble kids. (opp_name) recovers HP!"
+          }
+        ]
+      },
+      {
+        "name": "Master Debater",
+        "description": "Himanshu uses his masterful debating skills to convince the opponent to hurt himself. Deals moderate damage to the opponent.",
+        "message": "Himanshu the Master Debater starts a debate with (opp_name). THAT (opp_name) should hurt himself. Himanshu goes on a long ramble and makes up a solid argument for the House. (opp_name) realises he can't win this debate so he just complies and hurts himself. (value) damage dealt!",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": true,
+        "damage": 100,
+        "healing": false,
+        "stat_change": false
+      }
+    ]
+  },
+  {
+    "name": "Lundri",
+    "max_hp": 475,
+    "attack": 290,
+    "defense": 265,
+    "base_accuracy": 100,
+    "sprite": "assets/characters/Vrushabh.png",
+    "cooldown_message": "",
+    "moves": [
+      {
+        "name": "Dosa Undri",
+        "description": "Lundri Anna summons the power of the Rava Masala Dosa to recover his energy and spirit. Recovers 25% of total HP.",
+        "message": "Ayyo Baba!, Ay Lundri Anna is summoning the power of a Rava Masala Dosa ra. He looks ready to take (opp_name) to Maleshwaram Area and pop him with his gang. 25% HP Recovered!",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": false,
+        "healing": true,
+        "heal": 25,
+        "stat_change": false
+      },
+      {
+        "name": "Sober Fren",
+        "description": "Lundri gets the opponent to drink, and stays with him as the sober support as the opponent breaks down over all of life's troubles. Opponent loses ATK and DEF by 1 Stage but also Restores 10%.",
+        "message": "Lundri pulls out a Bottle of Alcohol and pours a drink to (opp_name). (opp_name) drinks the alcohol, Recovers 10% HP. But what's this ? He is breaking down in front of Lundri. Alcohol truly brings out the true self of people. (opp_name) loses Attack and Defense by 1 Stage.",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": false,
+        "healing": true,
+        "opp_heal": 10,
+        "stat_change": true,
+        "self_attack": 0,
+        "self_defense": 0,
+        "opp_attack": -1,
+        "opp_defense": -1
+      },
+      {
+        "name": "RCBakch*d",
+        "description": "Lundri gathers his trauma of being a RCB fan into his tears and sprays these toxic drops onto the opponent.  Deals moderate damage to the opponent.",
+        "message": "Royally Challenged Lundri remembers all the trauma that RCB has put him through and starts gathering it into his tears. (opp_name) hears faint sounds of \"Ee Sala Cup Namde\". Suddenly Lundri throws his toxic tears onto (opp_name), burning him!. (value) damage dealt!",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": true,
+        "damage": 70,
+        "healing": false,
+        "stat_change": false
+      },
+      {
+        "name": "Proper All Rounder",
+        "description": "Lundri uses his superior prowess in every sport and combines them to attack the opponent with a random sport equipment. Deals good damage, has a 50% chance for a random effect (-1 ATK or -1 DEF or Flinch) but also has a 25% chance to just fail completely.",
+        "message": "Sporty Boy Lundri channels up his skills in various sports inside him. Suddenly he summons a... Basketball and slams it onto the opponent. (value) damage dealt!",
+        "miss_message": "Sporty Boy Lundri channels up his skills in various sports inside him. Suddenly he summons a... Kabaddi Mat! Lundri starts muttering Kabaddi and gets a sliver of touch on (opp_name). Good news for him is that he gets a point!!!, Bad news is that a touch doesn't really hurt (opp_name), 0 damage dealt",
+        "recharge": false,
+        "accuracy": 75,
+        "damaging": true,
+        "damage": 90,
+        "healing": false,
+        "stat_change": true,
+        "opp_defense": 0,
+        "outcomes": [
+          {
+            "damage": 90,
+            "heal": 0,
+            "opp_heal": 0,
+            "opp_attack": 0,
+            "opp_defense": -1,
+            "flinch": 0,
+            "weight": 17,
+            "message": "Sporty Boy Lundri channels up his skills in various sports inside him. Suddenly he summons a... Magical cricket bat and ball plays a chaotic short ball straight onto (opp_name)'s face. The magic of the bat has left a random debuff on (opp_name)!"
+          },
+          {
+            "damage": 90,
+            "heal": 0,
+            "opp_heal": 0,
+            "opp_attack": -1,
+            "opp_defense": 0,
+            "flinch": 0,
+            "weight": 17,
+            "message": "Sporty Boy Lundri channels up his skills in various sports inside him. Suddenly he summons a... Magical cricket bat and ball plays a chaotic short ball straight onto (opp_name)'s face. The magic of the bat has left a random debuff on (opp_name)!"
+          },
+          {
+            "damage": 90,
+            "heal": 0,
+            "opp_heal": 0,
+            "opp_attack": 0,
+            "opp_defense": 0,
+            "flinch": 100,
+            "weight": 17,
+            "message": "Sporty Boy Lundri channels up his skills in various sports inside him. Suddenly he summons a... Basketball and slams it onto the opponent. (value) damage dealt!"
+          },
+          {
+            "damage": 90,
+            "heal": 0,
+            "opp_heal": 0,
+            "opp_attack": 0,
+            "opp_defense": 0,
+            "flinch": 0,
+            "weight": 48,
+            "message": "Sporty Boy Lundri channels up his skills in various sports inside him. Suddenly he summons a... Basketball and slams it onto the opponent. (value) damage dealt!"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Aaryaman",
+    "max_hp": 480,
+    "attack": 300,
+    "defense": 250,
+    "base_accuracy": 100,
+    "sprite": "assets/characters/Aaryaman.png",
+    "cooldown_message": "",
+    "moves": [
+      {
+        "name": "Chill Like'At",
+        "description": "Aaryaman approaches the opponent with utter coolness and does a perfect dap with the opponent. The opponent loses guard and loses 1 stage of DEF. The echoes of the perfect dap raises ATK of both sides by 1 Stage.",
+        "message": "Aaryaman starts walking towards (opp_name) with utter chillness. And all of a sudden CLAP, the sound of the perfect dap echoes the battlefield. Attack of both sides Increase by 1 stage. The opponent loses Defense by 1 stage.",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": false,
+        "healing": false,
+        "stat_change": true,
+        "self_attack": 1,
+        "self_defense": 0,
+        "opp_attack": 1,
+        "opp_defense": -1
+      },
+      {
+        "name": "Mr Worldwide",
+        "description": "Aaryaman uses his knowledge of the plane he has acquired from travelling all around the globe to. increase his ATK by 1 stage.",
+        "message": " Aaryaman screams \"MR WORLDWIDE\" in the middle of the battle. Bro fr think he Pitbull, but still he increases his attack by 1 stage.",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": false,
+        "healing": false,
+        "stat_change": true,
+        "self_attack": 1,
+        "self_defense": 0,
+        "opp_attack": 0,
+        "opp_defense": 0
+      },
+      {
+        "name": "Poker Pro",
+        "description": "Aaryaman starts a Poker game with the opponent, wagering 75 HP. Except he uses his skills in economics and poker intution to win the game every time. Opponent receives 75 HP of Damage exactly.",
+        "message": " Aaryaman claps his hands and a poker table appears on the battlefield. The poker battle commences! Aaryaman uses his economic skills to win the deal and deals exactly 75 HP of damage to (opp_name).",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": true,
+        "true_damage": 75,
+        "healing": false,
+        "stat_change": false
+      },
+      {
+        "name": "Ankara Messi",
+        "description": "Aaryaman uses his chicken legs and soccer skills to repeatedly hit the opponent with devastating shoots. Deals damage per shot, number of shots varies from 2 to 6.",
+        "message": "Skinny Legs Aaryaman summons a football, and starts performing a volley with skill, hitting the opponent repeatedly with the ball.",
+        "recharge": false,
+        "accuracy": 100,
+        "damaging": true,
+        "damage": 30,
+        "healing": false,
+        "stat_change": false,
+        "outcomes": [
+          {
+            "damage": 50,
+            "heal": 0,
+            "opp_heal": 0,
+            "opp_attack": 0,
+            "opp_defense": 0,
+            "flinch": 0,
+            "weight": 20,
+            "message": "Skinny Legs Aaryaman summons a football, and starts performing a volley with skill, hitting the opponent repeatedly with the ballHe shoots it twice, dealing (value) damage!"
+          },
+          {
+            "damage": 75,
+            "heal": 0,
+            "opp_heal": 0,
+            "opp_attack": 0,
+            "opp_defense": 0,
+            "flinch": 0,
+            "weight": 20,
+            "message": "Skinny Legs Aaryaman summons a football, and starts performing a volley with skill, hitting the opponent repeatedly with the ballHe shoots it thrice, dealing (value) damage!"
+          },
+          {
+            "damage": 100,
+            "heal": 0,
+            "opp_heal": 0,
+            "opp_attack": 0,
+            "opp_defense": 0,
+            "flinch": 0,
+            "weight": 20,
+            "message": "Skinny Legs Aaryaman summons a football, and starts performing a volley with skill, hitting the opponent repeatedly with the ballHe shoots it 4 times, dealing (value) damage!"
+          },
+          {
+            "damage": 125,
+            "heal": 0,
+            "opp_heal": 0,
+            "opp_attack": 0,
+            "opp_defense": 0,
+            "flinch": 0,
+            "weight": 20,
+            "message": "Skinny Legs Aaryaman summons a football, and starts performing a volley with skill, hitting the opponent repeatedly with the ballHe shoots it 5 times, dealing (value) damage!"
+          },
+          {
+            "damage": 150,
+            "heal": 0,
+            "opp_heal": 0,
+            "opp_attack": 0,
+            "opp_defense": 0,
+            "flinch": 0,
+            "weight": 19,
+            "message": "Skinny Legs Aaryaman summons a football, and starts performing a volley with skill, hitting the opponent repeatedly with the ballHe shoots it 6 times, dealing (value) damage!"
+          }
+        ]
+      }
+    ]
+  }
+]
