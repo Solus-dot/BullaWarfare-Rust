@@ -1,11 +1,13 @@
 mod assets;
+mod battle_screen;
 #[cfg_attr(target_arch = "wasm32", path = "net_web.rs")]
 mod net;
 mod storage;
 #[cfg(target_arch = "wasm32")]
 mod web;
 
-use bulla_warfare::battle::{Battle, Character, Move, load_characters};
+use battle_screen::{Action, BattleScreen, NetInfo};
+use bulla_warfare::battle::{Battle, Character, load_characters};
 use bulla_warfare::protocol::{Event, Phase, Request, Room};
 use macroquad::audio::{
     PlaySoundParams, Sound, load_sound_from_bytes, play_sound, set_sound_volume, stop_sound,
@@ -228,15 +230,19 @@ impl Ui {
         lines
     }
 
-    fn wrap(&self, s: &str, rect: Rect, size: u16) {
-        let mut size = size;
-        let lines = loop {
-            let lines = self.wrapped_lines(s, rect.w, size);
-            if lines.len() as f32 * f32::from(size) * 1.15 <= rect.h || size <= 16 {
-                break lines;
+    /// The largest size up to `size` at which `s` wraps inside `area`, and its lines.
+    fn fit(&self, s: &str, area: Vec2, mut size: u16) -> (u16, Vec<String>) {
+        loop {
+            let lines = self.wrapped_lines(s, area.x, size);
+            if lines.len() as f32 * f32::from(size) * 1.15 <= area.y || size <= 16 {
+                return (size, lines);
             }
             size -= 1;
-        };
+        }
+    }
+
+    fn wrap(&self, s: &str, rect: Rect, size: u16) {
+        let (size, lines) = self.fit(s, rect.size(), size);
         for (row, line) in lines.iter().enumerate() {
             let y = rect.y + f32::from(size) + row as f32 * f32::from(size) * 1.15;
             if y > rect.bottom() {
@@ -352,119 +358,6 @@ impl Ui {
             return None;
         };
         Some((current as isize + step).rem_euclid(count as isize) as usize)
-    }
-
-    fn move_button(&self, rect: Rect, m: &Move, index: usize) -> bool {
-        let hovered = Self::hovered(rect);
-        let held = hovered && is_mouse_button_down(MouseButton::Left);
-        let y = rect.y + if held { 3. } else { 0. };
-        self.frame(
-            Rect::new(rect.x, y, rect.w, rect.h),
-            if hovered { ACCENT } else { CREAM },
-            if hovered { ACCENT } else { EDGE },
-        );
-        self.centered(
-            &(index + 1).to_string(),
-            Rect::new(rect.x + 10., y + 12., 32., 28.),
-            &self.menu_font,
-            16,
-            INK,
-        );
-        self.centered(
-            &m.name,
-            Rect::new(rect.x + 42., y + 8., rect.w - 60., 34.),
-            &self.font,
-            26,
-            INK,
-        );
-        let mut stats = Vec::new();
-        if m.damaging {
-            stats.push(format!("Power {}", m.damage));
-        }
-        if m.true_damage > 0 {
-            stats.push(format!("True damage {}", m.true_damage));
-        }
-        if m.healing && m.heal > 0 {
-            stats.push(format!("Heal {}%", m.heal));
-        }
-        if m.healing && m.opp_heal > 0 {
-            stats.push(format!("Foe heals {}%", m.opp_heal));
-        }
-        if m.outcomes.is_empty() {
-            if m.stat_change {
-                for (label, value) in [
-                    ("ATK", m.self_attack),
-                    ("DEF", m.self_defense),
-                    ("Foe ATK", m.opp_attack),
-                    ("Foe DEF", m.opp_defense),
-                ] {
-                    if value != 0 {
-                        stats.push(format!("{label} {value:+}"));
-                    }
-                }
-            }
-            if m.flinch > 0 {
-                stats.push(format!("Flinch {}%", m.flinch));
-            }
-        } else {
-            stats.push("Random effect".into());
-        }
-        stats.push(format!("Hit {}%", m.accuracy));
-        if m.recoil > 0. {
-            stats.push(format!("Recoil {:.0}%", m.recoil * 100.));
-        }
-        if m.recharge {
-            stats.push("Recharge".into());
-        }
-        let width = (rect.w - 36.) / stats.len() as f32;
-        for (slot, text) in stats.iter().enumerate() {
-            let badge = Rect::new(rect.x + 18. + slot as f32 * width, y + 48., width - 4., 25.);
-            draw_rectangle(
-                badge.x,
-                badge.y,
-                badge.w,
-                badge.h,
-                Color::new(0.12, 0.20, 0.29, 0.09),
-            );
-            self.centered(text, badge, &self.menu_font, 13, INK);
-        }
-        (hovered && is_mouse_button_pressed(MouseButton::Left))
-            || is_key_pressed([KeyCode::Key1, KeyCode::Key2, KeyCode::Key3, KeyCode::Key4][index])
-    }
-
-    fn move_tooltip(&self, m: &Move) {
-        let lines = self.wrapped_lines(&m.description, 308., 20);
-        let height = 55. + lines.len() as f32 * 23.;
-        let mouse = mouse_position();
-        let pointer = vec2(mouse.0 * W / screen_width(), mouse.1 * H / screen_height());
-        let x = if pointer.x + 18. + 340. > W - 12. {
-            pointer.x - 358.
-        } else {
-            pointer.x + 18.
-        };
-        let y = if pointer.y - height - 14. >= 12. {
-            pointer.y - height - 14.
-        } else {
-            pointer.y + 18.
-        };
-        let rect = Rect::new(
-            x.clamp(12., W - 352.),
-            y.clamp(12., H - height - 32.),
-            340.,
-            height,
-        );
-        self.panel(rect);
-        draw_rectangle(rect.x, rect.y, rect.w, 3., ACCENT);
-        self.centered(
-            &m.name,
-            Rect::new(rect.x + 8., rect.y + 10., rect.w - 16., 27.),
-            &self.font,
-            22,
-            TEXT_ACCENT,
-        );
-        for (row, line) in lines.iter().enumerate() {
-            self.text(line, rect.x + 16., rect.y + 55. + row as f32 * 23., 20, INK);
-        }
     }
 
     fn move_preview(
@@ -728,102 +621,6 @@ impl Selection {
             self.confirmed.iter().all(|c| *c),
             Some(KeyCode::Space),
         )
-    }
-}
-
-fn hud(ui: &Ui, b: &Battle, roster: &[Character], p: usize, x: f32, choosing: bool, hp: f32) {
-    let f = &b.fighters[p];
-    let c = &roster[f.character];
-    ui.panel(Rect::new(x, 90., 410., 110.));
-    draw_rectangle(x + 8., 97., 4., 24., if p == 0 { MINT } else { CORAL });
-    ui.text(
-        &format!("P{}  {}", p + 1, c.name),
-        x + 16.,
-        120.,
-        28,
-        if choosing && b.turn == p {
-            TEXT_ACCENT
-        } else {
-            INK
-        },
-    );
-    ui.centered(
-        &format!("{} / {} HP", f.hp, c.max_hp),
-        Rect::new(x + 230., 100., 180., 28.),
-        &ui.menu_font,
-        18,
-        INK,
-    );
-    let fraction = hp / c.max_hp as f32;
-    draw_rectangle(x + 16., 134., 378., 14., INK);
-    draw_rectangle(
-        x + 16.,
-        134.,
-        378. * fraction,
-        14.,
-        if fraction > 0.5 {
-            MINT
-        } else if fraction > 0.2 {
-            ACCENT
-        } else {
-            CORAL
-        },
-    );
-    for (offset, label, value, stage, up, down) in [
-        (
-            16.,
-            "ATK",
-            f.attack(roster),
-            f.attack_stage,
-            "AttackIncrease",
-            "AttackDecrease",
-        ),
-        (
-            188.,
-            "DEF",
-            f.defense(roster),
-            f.defense_stage,
-            "DefenseIncrease",
-            "DefenseDecrease",
-        ),
-    ] {
-        ui.centered(
-            &format!("{label} {value}"),
-            Rect::new(x + offset - 12., 156., 102., 25.),
-            &ui.menu_font,
-            16,
-            INK,
-        );
-        if stage != 0 {
-            let rect = Rect::new(x + offset + 88., 156., 25., 25.);
-            ui.image(
-                &format!(
-                    "assets/ui/BuffIcons/{}.png",
-                    if stage > 0 { up } else { down }
-                ),
-                rect,
-                false,
-                WHITE,
-            );
-            ui.centered(
-                &format!("{stage:+}"),
-                Rect::new(rect.right() - 5., 156., 56., 25.),
-                &ui.menu_font,
-                16,
-                if stage > 0 {
-                    Color::from_rgba(30, 107, 74, 255)
-                } else {
-                    Color::from_rgba(169, 48, 57, 255)
-                },
-            );
-        }
-    }
-    if f.recharge {
-        let rect = Rect::new(x + 366., 156., 28., 28.);
-        ui.image("assets/ui/BuffIcons/Cooldown.png", rect, false, WHITE);
-    }
-    if f.flinching {
-        ui.text("Flinch", x + 325., 198., 16, TEXT_ACCENT);
     }
 }
 
@@ -1454,21 +1251,8 @@ async fn main() {
         .unwrap_or(100);
     let mut page = Page::Menu;
     let mut selection = Selection::new();
-    let mut battle: Option<Battle> = None;
-    let mut message = 0;
-    let mut reading = false;
-    let mut effect_pending = false;
-    let mut message_started = get_time();
-    let mut paused = false;
+    let mut battle: Option<BattleScreen> = None;
     let mut online = Online::new();
-    let mut previous_hp = [0; 2];
-    let mut displayed_hp = [0; 2];
-    let mut flash = [-1.0_f64; 2];
-    let mut flash_kind = [0_i8; 2];
-    let mut hp_started = [-1_f64; 2];
-    let mut battle_started = get_time();
-    let mut idle_next = 0.;
-    let mut idle_offset = [Vec2::ZERO; 2];
     let mut menu_started = get_time();
     let mut was_menu_scene = true;
     let mut disconnected_until = 0.;
@@ -1481,7 +1265,6 @@ async fn main() {
                         page = Page::Disconnected;
                         disconnected_until = get_time() + 2.;
                         battle = None;
-                        paused = false;
                     }
                     online.status = error;
                     online.connection = None;
@@ -1505,8 +1288,6 @@ async fn main() {
                     if room.phase == Phase::Lobby {
                         page = Page::Online;
                         battle = None;
-                        reading = false;
-                        paused = false;
                     }
                     online.seat = seat;
                     online.room = Some(room);
@@ -1518,14 +1299,8 @@ async fn main() {
                 Event::Started { selected }
                     if selected.iter().all(|i| *i < roster.len()) && online.room.is_some() =>
                 {
-                    battle = Some(Battle::new(selected, &roster));
-                    selection.selected = selected;
-                    previous_hp = selected.map(|i| roster[i].max_hp);
-                    displayed_hp = previous_hp;
+                    battle = Some(BattleScreen::new(Battle::new(selected, &roster), true));
                     page = Page::Battle;
-                    reading = false;
-                    message = 0;
-                    paused = false;
                 }
                 Event::Battle {
                     round,
@@ -1534,11 +1309,9 @@ async fn main() {
                     state.valid_snapshot(&roster, r.selected) && round == r.round + 1
                 }) =>
                 {
-                    battle = Some(state);
-                    message = 0;
-                    reading = true;
-                    effect_pending = true;
-                    message_started = get_time();
+                    if let Some(screen) = &mut battle {
+                        screen.receive(state);
+                    }
                     if let Some(room) = &mut online.room {
                         room.round = round;
                         room.submitted = [false; 2];
@@ -1554,7 +1327,6 @@ async fn main() {
                     online.room = None;
                     online.status = reason;
                     battle = None;
-                    paused = false;
                 }
                 Event::Error { message: error } => {
                     online.status = error;
@@ -1638,7 +1410,7 @@ async fn main() {
                 Rect::new(90., 55., 920., 130.),
                 (((get_time() - menu_started) / 0.4).floor() as f32 + 1.).min(5.) / 5.,
             );
-        } else {
+        } else if page != Page::Battle {
             ui.wordmark(Rect::new(28., 12., 340., 55.), 46, ACCENT);
         }
         let mut start_local_battle = false;
@@ -1818,363 +1590,48 @@ async fn main() {
                 }
             }
             Page::Battle => {
-                if is_key_pressed(KeyCode::Escape) {
-                    paused = !paused;
-                }
-                if paused {
-                    message_started += f64::from(get_frame_time());
-                    battle_started += f64::from(get_frame_time());
-                    idle_next += f64::from(get_frame_time());
-                    for start in &mut hp_started {
-                        *start += f64::from(get_frame_time());
+                let net = online.room.as_ref().map(|room| NetInfo {
+                    seat: online.seat,
+                    players: &room.players,
+                    submitted: room.submitted[online.seat],
+                });
+                let action = battle
+                    .as_mut()
+                    .and_then(|screen| screen.draw(&ui, &roster, net, &mut volume));
+                match action {
+                    Some(Action::Rematch) => start_local_battle = true,
+                    Some(Action::CharacterSelect) => {
+                        page = Page::Selection;
+                        selection = Selection::new();
                     }
-                    for until in &mut flash {
-                        *until += f64::from(get_frame_time());
-                    }
-                }
-                if let Some(b) = &mut battle {
-                    ui.image(
-                        "assets/ui/BattleScene/BGs/Corvid.png",
-                        Rect::new(0., 205., W, 300.),
-                        false,
-                        WHITE,
-                    );
-                    let networked = online.room.is_some();
-                    let mut visible_battle = b.clone();
-                    if reading {
-                        visible_battle
-                            .fighters
-                            .clone_from(&b.message_states[message]);
-                    }
-                    for p in 0..2 {
-                        let hp = visible_battle.fighters[p].hp;
-                        if displayed_hp[p] != hp {
-                            previous_hp[p] = displayed_hp[p];
-                            displayed_hp[p] = hp;
-                            hp_started[p] = get_time();
-                        }
-                        if reading && effect_pending && b.message_flashes[message][p] != 0 {
-                            flash_kind[p] = b.message_flashes[message][p];
-                            flash[p] = get_time() + 0.6;
+                    Some(Action::Menu) => {
+                        page = Page::Menu;
+                        if online.room.is_some() {
+                            online.connection = None;
+                            online.connected = false;
+                            online.room = None;
                         }
                     }
-                    effect_pending = false;
-                    let introduction = !networked
-                        && reading
-                        && b.messages[0].starts_with("An intense battle between ");
-                    if !paused && !networked && !introduction && get_time() >= idle_next {
-                        for offset in &mut idle_offset {
-                            *offset = vec2(rand::gen_range(-0.1, 0.1), rand::gen_range(-0.1, 0.1))
-                                * (H / 11.);
-                        }
-                        idle_next = get_time() + 0.8;
+                    Some(Action::ReturnLobby) => {
+                        online.send(Request::ReturnLobby);
                     }
-                    let choosing = !paused && !reading && b.winner.is_none() && !networked;
-                    for p in 0..2 {
-                        hud(
-                            &ui,
-                            &visible_battle,
-                            &roster,
-                            p,
-                            if p == 0 { 40. } else { 650. },
-                            choosing,
-                            {
-                                let steps =
-                                    ((get_time() - hp_started[p]) / 0.14).floor() as f32 + 1.;
-                                let progress = (steps / 5.).clamp(0., 1.);
-                                previous_hp[p] as f32
-                                    + (displayed_hp[p] - previous_hp[p]) as f32 * progress
-                            },
-                        );
-                        let remaining = if networked {
-                            0.
-                        } else {
-                            (5.25
-                                - (((get_time() - battle_started) / 0.2).floor() as f32 + 1.)
-                                    * 0.25)
-                                .max(0.)
-                        };
-                        let entry = remaining * (H / 11.) * if p == 0 { -1. } else { 1. };
-                        let x = if p == 0 { 120. } else { 724. } + entry;
-                        ui.image(
-                            "assets/ui/BattleScene/BattleStation.png",
-                            Rect::new(x - 15., 455., 286., 45.),
-                            false,
-                            WHITE,
-                        );
-                        if choosing && b.turn == p {
-                            draw_rectangle(x + 48., 496., 160., 4., ACCENT);
-                        }
-                        let f = &visible_battle.fighters[p];
-                        let phase = ((get_time() - (flash[p] - 0.6)) / 0.2).floor() as i32;
-                        let tint = if get_time() < flash[p] && (phase == 0 || phase == 2) {
-                            if flash_kind[p] < 0 { RED } else { GREEN }
-                        } else {
-                            WHITE
-                        };
-                        let bob = if networked || introduction {
-                            Vec2::ZERO
-                        } else {
-                            idle_offset[p]
-                        };
-                        ui.image(
-                            &roster[f.character].sprite,
-                            Rect::new(x + bob.x, 208. + bob.y, 256., 256.),
-                            false,
-                            tint,
-                        );
-                    }
-                    ui.panel(Rect::new(
-                        40.,
-                        510.,
-                        1020.,
-                        if !reading && b.winner.is_none() {
-                            250.
-                        } else {
-                            165.
-                        },
-                    ));
-                    if !paused {
-                        if reading {
-                            ui.text(
-                                &format!("Battle Log {}/{}", message + 1, b.messages.len()),
-                                56.,
-                                536.,
-                                22,
-                                TEXT_ACCENT,
-                            );
-                            let text = &b.messages[message];
-                            let elapsed = get_time() - message_started;
-                            let visible = if networked {
-                                text.chars().count()
-                            } else {
-                                (elapsed / 0.05) as usize + 1
-                            };
-                            let shown: String = text.chars().take(visible).collect();
-                            ui.wrap(&shown, Rect::new(56., 546., 985., 120.), 24);
-                            let duration = if networked {
-                                if message + 1 == b.messages.len() && b.winner.is_none() {
-                                    2.0
-                                } else {
-                                    1.0
-                                }
-                            } else {
-                                text.chars().count() as f64 * 0.05 + 2.0
-                            };
-                            if !networked
-                                && !introduction
-                                && visible < text.chars().count()
-                                && is_key_pressed(KeyCode::Space)
-                            {
-                                // Unity skips the reveal and its first wait, then waits one second.
-                                message_started =
-                                    get_time() - text.chars().count() as f64 * 0.05 - 1.0;
-                            }
-                            if elapsed >= duration {
-                                message += 1;
-                                effect_pending = true;
-                                message_started = get_time();
-                                if message == b.messages.len() {
-                                    reading = false;
-                                }
-                            }
-                        } else if let Some(winner) = b.winner {
-                            let text = format!(
-                                "{} ({}) has Won!",
-                                roster[b.fighters[winner].character].name,
-                                if networked {
-                                    online
-                                        .room
-                                        .as_ref()
-                                        .and_then(|r| r.players[winner].clone())
-                                        .unwrap_or_else(|| "Player".into())
-                                } else {
-                                    format!("Player {}", winner + 1)
-                                }
-                            );
-                            if !networked && is_key_pressed(KeyCode::Space) {
-                                message_started = get_time() - text.chars().count() as f64 * 0.05;
-                            }
-                            let shown: String = text
-                                .chars()
-                                .take(if networked {
-                                    text.chars().count()
-                                } else {
-                                    ((get_time() - message_started) / 0.05) as usize + 1
-                                })
-                                .collect();
-                            let bounds = measure_text(&text, Some(&ui.font), 36, 1.);
-                            ui.text(
-                                &shown,
-                                550. - bounds.width / 2.,
-                                583. + bounds.offset_y - bounds.height / 2.,
-                                36,
-                                TEXT_ACCENT,
-                            );
-                            if networked {
-                                if ui.button(
-                                    Rect::new(370., 700., 360., 52.),
-                                    "Space  Return to Lobby",
-                                    false,
-                                    true,
-                                    Some(KeyCode::Space),
-                                ) {
-                                    online.send(Request::ReturnLobby);
-                                }
-                            } else {
-                                if ui.button(
-                                    Rect::new(40., 700., 320., 52.),
-                                    "R  Rematch",
-                                    false,
-                                    true,
-                                    Some(KeyCode::R),
-                                ) {
-                                    start_local_battle = true;
-                                }
-                                if ui.button(
-                                    Rect::new(390., 700., 320., 52.),
-                                    "X  Character Select",
-                                    false,
-                                    true,
-                                    Some(KeyCode::X),
-                                ) {
-                                    page = Page::Selection;
-                                    selection = Selection::new();
-                                }
-                                if ui.button(
-                                    Rect::new(740., 700., 320., 52.),
-                                    "Z  Main Menu",
-                                    false,
-                                    true,
-                                    Some(KeyCode::Z),
-                                ) {
-                                    page = Page::Menu;
-                                }
-                            }
-                        } else {
-                            let actor = if networked { online.seat } else { b.turn };
-                            let c = &roster[b.fighters[actor].character];
-                            let waiting = networked
-                                && online.room.as_ref().is_some_and(|r| r.submitted[actor]);
-                            ui.text(
-                                &if networked {
-                                    format!("{}, pick your move.", online.name)
-                                } else {
-                                    format!("Player {}'s Turn: Choose an action.", actor + 1)
-                                },
-                                56.,
-                                541.,
-                                28,
-                                TEXT_ACCENT,
-                            );
-                            if waiting {
-                                ui.centered(
-                                    "Waiting for opponent...",
-                                    Rect::new(56., 563., 988., 80.),
-                                    &ui.font,
-                                    32,
-                                    INK,
-                                );
-                            } else {
-                                let mut chosen = None;
-                                let mut hovered_move = None;
-                                for (i, m) in c.moves.iter().enumerate() {
-                                    let rect = Rect::new(
-                                        40. + (i % 2) as f32 * 520.,
-                                        562. + (i / 2) as f32 * 98.,
-                                        500.,
-                                        88.,
-                                    );
-                                    if ui.move_button(rect, m, i) {
-                                        chosen = Some(i);
-                                    }
-                                    if Ui::hovered(rect) {
-                                        hovered_move = Some(m);
-                                    }
-                                }
-                                // Draw last so every button stays behind the floating description.
-                                if let Some(m) = hovered_move {
-                                    ui.move_tooltip(m);
-                                }
-                                if let Some(i) = chosen {
-                                    if networked {
-                                        let round = online.room.as_ref().map_or(0, |r| r.round);
-                                        if online.send(Request::Move { round, index: i })
-                                            && let Some(room) = &mut online.room
-                                        {
-                                            room.submitted[actor] = true;
-                                        }
-                                    } else {
-                                        b.act(i, &roster, |max| rand::gen_range(0, max));
-                                        message = 0;
-                                        reading = true;
-                                        effect_pending = true;
-                                        message_started = get_time();
-                                    }
-                                }
-                            }
-                        }
-                    } else {
-                        draw_rectangle(0., 0., W, H, Color::new(0., 0., 0., 0.7));
-                        ui.panel(Rect::new(180., 150., 740., 500.));
-                        ui.centered(
-                            "Paused",
-                            Rect::new(180., 180., 740., 60.),
-                            &ui.font,
-                            30,
-                            TEXT_ACCENT,
-                        );
-                        volume_control(&ui, &mut volume, Rect::new(220., 235., 660., 155.));
-                        if ui.button(
-                            Rect::new(370., 410., 360., 50.),
-                            "Space  Resume",
-                            false,
-                            true,
-                            Some(KeyCode::Space),
-                        ) {
-                            paused = false;
-                        }
-                        if ui.button(
-                            Rect::new(370., 475., 360., 50.),
-                            "R  Restart Battle",
-                            false,
-                            !networked,
-                            Some(KeyCode::R),
-                        ) {
-                            start_local_battle = true;
-                        }
-                        if ui.button(
-                            Rect::new(370., 540., 360., 50.),
-                            "Z  Main Menu",
-                            false,
-                            true,
-                            Some(KeyCode::Z),
-                        ) {
-                            page = Page::Menu;
-                            paused = false;
-                            if networked {
-                                online.connection = None;
-                                online.connected = false;
-                                online.room = None;
-                            }
+                    Some(Action::Submit(index)) => {
+                        let round = online.room.as_ref().map_or(0, |r| r.round);
+                        if online.send(Request::Move { round, index })
+                            && let Some(room) = &mut online.room
+                        {
+                            room.submitted[online.seat] = true;
                         }
                     }
+                    None => {}
                 }
             }
         }
         if start_local_battle {
-            battle = Some(Battle::new(selection.selected, &roster));
-            battle_started = get_time();
-            idle_next = 0.;
-            idle_offset = [Vec2::ZERO; 2];
-            flash = [-1.; 2];
-            previous_hp = selection.selected.map(|c| roster[c].max_hp);
-            displayed_hp = previous_hp;
-            message = 0;
-            reading = true;
-            effect_pending = true;
-            message_started = get_time();
-            paused = false;
+            battle = Some(BattleScreen::new(
+                Battle::new(selection.selected, &roster),
+                false,
+            ));
             page = Page::Battle;
         }
         if page != Page::Menu
@@ -2201,17 +1658,8 @@ async fn main() {
         }
         draw_rectangle(0., 776., W, 24., INK);
         ui.text(
-            if page == Page::Battle && paused {
-                "Space / Esc: resume   /   R: restart offline battle   /   Z: main menu"
-            } else if page == Page::Battle {
-                if !reading && battle.as_ref().is_some_and(|b| b.winner.is_some()) {
-                    if online.room.is_some() { "Space: return to lobby" }
-                    else { "R: rematch   /   X: character select   /   Z: main menu" }
-                } else if online.room.is_some() {
-                    "Moves: 1-4 / Click   /   Results advance automatically   /   Pause: Esc"
-                } else {
-                    "Moves: 1-4 / Click   /   Space: reveal move text   /   Pause: Esc"
-                }
+            if page == Page::Battle {
+                battle.as_ref().map_or("", BattleScreen::hint)
             } else if page == Page::Disconnected {
                 "Returning to the lobby..."
             } else if page == Page::Online {

@@ -35,6 +35,7 @@ The random effects in Gambling, Ankara Messi, Churan and Proper All Rounder reta
 8. Character select and battle use different music from Unity, whose tracks are not licensed for use in games.
 9. Numeric stats use Silkscreen instead of Joystix, whose licence does not allow bundling it in a game.
 10. The title uses Jersey 25 instead of Gumball, which has no clear redistribution terms.
+11. The battle screen is redesigned and no longer follows the Unity HUD: full-height arena, portrait health plates, colour-coded move cards, hit and knock-out effects. Combat rules and message timing are unchanged, except that a move lands 0.22 seconds after its message starts.
 
 ## Verification record
 

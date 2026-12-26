@@ -80,7 +80,8 @@ Copy the release game executable into an app bundle after a rebuild. The current
 ## Code
 
 - `src/battle.rs`: content validation and separate local/online combat rules.
-- `src/main.rs`: screens, input, rendering, audio and network event handling.
+- `src/main.rs`: menus, lobby, selection, audio and network event handling.
+- `src/battle_screen.rs`: battle presentation: health plates, fighters, move cards, dialogue and effects.
 - `src/net.rs`: game connection worker.
 - `src/protocol.rs`: room messages and shared limits.
 - `src/wire.rs`: WebSocket transport, size limits, heartbeat and timeout.
