@@ -25,9 +25,9 @@ cargo run --release --bin lobby-server -- 127.0.0.1:8787
 tailscale funnel 8787
 ```
 
-The game connects to `wss://sohoms-macbook-pro.taild9aaa2.ts.net` by default (`DEFAULT_SERVER` in `src/main.rs`). Only the host Mac needs Tailscale. It must stay awake, with both commands running, while anyone plays. For local play without Funnel, enter `ws://127.0.0.1:8787` instead.
+The game connects to `wss://sohoms-macbook-pro.taild9aaa2.ts.net` by default (`DEFAULT_SERVER` in `src/main.rs`). Only the host Mac needs Tailscale. It must stay awake, with both commands running, while anyone plays. For local play without Funnel, start the desktop game with `BULLAWARFARE_SERVER=ws://127.0.0.1:8787`.
 
-Open two game instances. On each instance, choose Online Play, enter a player name, and connect. Create a room on one instance. Join it from the public list or enter its six-letter code on the other instance. The host starts character selection. Each player selects a character and presses Ready. The countdown runs from 3 to 0.
+Open two game instances. On each instance, choose Online Play, enter a player name, and connect. If the server does not answer, the game shows a "Server down" screen with a retry button. Create a room on one instance. Join it from the public list or enter its six-letter code on the other instance. The host starts character selection. Each player selects a character and presses Ready. The countdown runs from 3 to 0.
 
 Each player submits one move per round. The server resolves both moves and sends the new state to both players. Neither player's game calculates online results. There is no direct peer-to-peer socket or host migration. A private room is omitted from the public list; anyone with its code can join.
 
@@ -46,13 +46,13 @@ This writes a static site to `dist/web` and zips it to `dist/bulla-web.zip`. To 
 
 Pushing to `main` builds and publishes this site to GitHub Pages (`.github/workflows/pages.yml`).
 
-The page only contains the game. Online play still needs `lobby-server` running, reached over `wss://` from an `https://` page. Browser and desktop players can share a room. Preferences are kept in the browser's local storage. The browser version has no Exit button and needs a keyboard.
+The page only contains the game. Online play still needs `lobby-server` running, reached over `wss://` from an `https://` page. Browser and desktop players can share a room. Preferences are kept in the browser's local storage. The browser version has no Exit button and needs a keyboard. It opens behind a start screen: browsers play no sound until you click or press a key.
 
 ## Controls
 
 - Main menu: Enter opens Play, O starts offline selection, N opens the lobby, V opens options, C opens credits, and Esc exits. The Play screen uses the original offline and online icons.
 - Offline selection: use the arrow keys to preview and Enter to confirm, or click a character to preview, then click it again to confirm. Select Player 1 first, then Player 2. F resets; Space starts after both confirmations. A/D and J/L change the move descriptions.
-- Online input: Tab moves between fields and clears focus after the last field. Backspace removes a character. Cmd+A or Ctrl+A clears the field. Enter connects, creates a room, or joins when the code field has focus. With no input focus, 1–5 joins a visible public room.
+- Online input: in the lobby, Tab moves between fields and clears focus after the last field. Backspace removes a character. Cmd+A or Ctrl+A clears the field. Enter connects, creates a room, or joins when the code field has focus. With no input focus, 1–5 joins a visible public room.
 - In a room: Enter starts selection for the host. Left/Right changes your character; Enter selects Sohom if no character is selected. Space changes ready status. Esc leaves.
 - Battle: 1–4 or click a move. Messages advance automatically. Space reveals local battle text. Esc opens pause.
 - Offline victory: R rematch, X character selection, Z main menu.
@@ -90,6 +90,6 @@ Copy the release game executable into an app bundle after a rebuild. The current
 
 ## UI Presentation
 
-The UI uses one stepped pixel frame for menus, controls, move cards, panels, fields and sliders. Navy backgrounds, cream panels and controls, dark text, gold highlights and mint/coral player markers share one palette. Press Start 2P is used for move names, move descriptions and everything written during a battle; Silkscreen handles numeric stats and tags; Pixelify Sans Bold handles menus. The title is lettered in Jersey 25 small capitals; original portraits, backgrounds and offline/online icons remain. Buttons share hover and press feedback; Play retains animated chevrons. All four fonts are under the SIL Open Font License (`assets/fonts/*-OFL.txt`). The Unity source remains unchanged.
+The UI uses one stepped pixel frame for menus, controls, move cards, panels, fields and sliders. Navy backgrounds, cream panels and controls, dark text, gold highlights and mint/coral player markers share one palette. Press Start 2P is used for menus, move names, move descriptions and narration; Silkscreen handles numeric stats, tags and key hints. The title is lettered in Jersey 25 small capitals; original portraits, backgrounds and offline/online icons remain. Buttons share hover and press feedback; Play retains animated chevrons. All three fonts are under the SIL Open Font License (`assets/fonts/*-OFL.txt`). The Unity source remains unchanged.
 
-The online player name and server address save automatically in `online.json` beside the executable, alongside `volume.txt`. Keep the app in a writable location. `BULLAWARFARE_SERVER` overrides the saved address. Offline winner text now reveals progressively; room departures show a two-second return overlay.
+The online player name saves automatically in `player.txt` beside the executable, alongside `volume.txt`. Keep the app in a writable location. `BULLAWARFARE_SERVER` overrides the built-in server address. Offline winner text now reveals progressively; room departures show a two-second return overlay.

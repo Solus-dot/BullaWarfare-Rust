@@ -368,17 +368,17 @@ impl BattleScreen {
 
     pub fn hint(&self) -> &'static str {
         if self.paused {
-            "Space / Esc: resume   /   R: restart offline battle   /   Z: main menu"
+            "Space / Esc: resume / R: restart offline battle / Z: main menu"
         } else if self.finished_at.is_some() {
             if self.networked {
                 "Space: return to lobby"
             } else {
-                "R: rematch   /   X: character select   /   Z: main menu"
+                "R: rematch / X: character select / Z: main menu"
             }
         } else if self.networked {
-            "Moves: 1-4 / Click   /   Results advance automatically   /   Pause: Esc"
+            "Moves: 1-4 or click / Results advance automatically / Pause: Esc"
         } else {
-            "Moves: 1-4 / Click   /   Space: reveal move text   /   Pause: Esc"
+            "Moves: 1-4 or click / Space: reveal move text / Pause: Esc"
         }
     }
 
@@ -1211,7 +1211,7 @@ impl BattleScreen {
             return ui
                 .button(
                     Rect::new(370., 682., 360., 52.),
-                    "Space  Return to Lobby",
+                    "Space Return to Lobby",
                     false,
                     true,
                     Some(KeyCode::Space),
@@ -1220,14 +1220,14 @@ impl BattleScreen {
         }
         let mut action = None;
         for (x, label, key, result) in [
-            (50., "R  Rematch", KeyCode::R, Action::Rematch),
+            (50., "R Rematch", KeyCode::R, Action::Rematch),
             (
                 390.,
-                "X  Character Select",
+                "X Character Select",
                 KeyCode::X,
                 Action::CharacterSelect,
             ),
-            (730., "Z  Main Menu", KeyCode::Z, Action::Menu),
+            (730., "Z Main Menu", KeyCode::Z, Action::Menu),
         ] {
             if ui.button(Rect::new(x, 682., 320., 52.), label, false, true, Some(key)) {
                 action = Some(result);
@@ -1239,17 +1239,11 @@ impl BattleScreen {
     fn pause_menu(&mut self, ui: &Ui, volume: &mut u8) -> Option<Action> {
         draw_rectangle(0., 0., W, H, Color::new(0., 0., 0., 0.7));
         ui.panel(Rect::new(180., 150., 740., 500.));
-        ui.centered(
-            "Paused",
-            Rect::new(180., 180., 740., 60.),
-            &ui.font,
-            30,
-            TEXT_ACCENT,
-        );
+        ui.body_centered("Paused", Rect::new(180., 180., 740., 60.), 24, TEXT_ACCENT);
         volume_control(ui, volume, Rect::new(220., 235., 660., 155.));
         if ui.button(
             Rect::new(370., 432., 360., 48.),
-            "Space  Resume",
+            "Space Resume",
             false,
             true,
             Some(KeyCode::Space),
@@ -1259,7 +1253,7 @@ impl BattleScreen {
         let mut action = None;
         if ui.button(
             Rect::new(370., 496., 360., 48.),
-            "R  Restart Battle",
+            "R Restart Battle",
             false,
             !self.networked,
             Some(KeyCode::R),
@@ -1268,7 +1262,7 @@ impl BattleScreen {
         }
         if ui.button(
             Rect::new(370., 560., 360., 48.),
-            "Z  Main Menu",
+            "Z Main Menu",
             false,
             true,
             Some(KeyCode::Z),

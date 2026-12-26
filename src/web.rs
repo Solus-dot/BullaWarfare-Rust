@@ -9,6 +9,7 @@ unsafe extern "C" {
     fn bulla_storage_get(key: *const u8, key_len: usize) -> i32;
     fn bulla_storage_set(key: *const u8, key_len: usize, value: *const u8, value_len: usize);
     fn bulla_take(to: *mut u8);
+    fn bulla_ready();
 }
 
 /// Lets the loader check that bulla.js matches this build.
@@ -46,6 +47,12 @@ pub fn ws_poll(id: i32) -> Option<Result<String, String>> {
     } else {
         Err(body)
     })
+}
+
+/// Tells the page the game has finished loading.
+pub fn ready() {
+    // SAFETY: takes no pointers.
+    unsafe { bulla_ready() }
 }
 
 pub fn ws_close(id: i32) {

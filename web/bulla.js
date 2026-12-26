@@ -71,10 +71,30 @@
         }
     }
 
+    // Browsers play no sound until the visitor clicks or presses a key, so the
+    // game waits behind a start screen and the music begins with it.
+    function ready() {
+        const gate = document.querySelector("#loading");
+        gate.textContent = "Click or press any key to start";
+        gate.classList.add("ready");
+        const start = (event) => {
+            // Escape and browser shortcuts do not unlock sound.
+            if (event.type === "keydown" && (event.key === "Escape" || event.ctrlKey || event.metaKey || event.altKey)) return;
+            // The game must not act on the key that dismisses this screen.
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            audio_context.resume();
+            window.removeEventListener("keydown", start, true);
+            gate.remove();
+            document.querySelector("#glcanvas").focus();
+        };
+        window.addEventListener("keydown", start, true);
+        gate.addEventListener("click", start);
+    }
+
     miniquad_add_plugin({
         name: "bulla",
         version: 1,
-        on_init: () => document.querySelector("#loading")?.remove(),
         register_plugin(importObject) {
             Object.assign(importObject.env, {
                 bulla_ws_connect: connect,
@@ -84,6 +104,7 @@
                 bulla_storage_get: storage_get,
                 bulla_storage_set: storage_set,
                 bulla_take: (ptr) => new Uint8Array(wasm_memory.buffer, ptr, pending.length).set(pending),
+                bulla_ready: ready,
             });
         },
     });

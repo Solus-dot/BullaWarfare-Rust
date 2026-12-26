@@ -43,29 +43,15 @@ fn config() -> Conf {
 
 struct Ui {
     textures: HashMap<&'static str, Texture2D>,
+    /// 8-bit lettering for all body text. Crisp at multiples of 8.
     font: Font,
+    /// Small capitals for stats, tags and the key hints.
     menu_font: Font,
     /// The title.
     jersey: Font,
-    /// 8-bit lettering for move names, narration and battle text. Crisp at multiples of 8.
-    pixel: Font,
 }
 
 impl Ui {
-    fn text(&self, s: &str, x: f32, y: f32, size: u16, color: Color) {
-        draw_text_ex(
-            s,
-            x.round(),
-            y.round(),
-            TextParams {
-                font: Some(&self.font),
-                font_size: size,
-                color,
-                ..Default::default()
-            },
-        );
-    }
-
     fn centered(&self, text: &str, rect: Rect, font: &Font, size: u16, color: Color) {
         let mut size = size;
         while size > 8 && measure_text(text, Some(font), size, 1.).width > rect.w - 24. {
@@ -156,25 +142,30 @@ impl Ui {
             if bright { ACCENT } else { CREAM },
             if bright { ACCENT } else { EDGE },
         );
-        self.centered(label, face, &self.font, if primary { 32 } else { 26 }, INK);
+        let size = if primary {
+            32
+        } else if face.w >= 200. {
+            24
+        } else {
+            16
+        };
+        self.body_centered(label, face, size, INK);
         if (primary || hovered) && face.w >= 250. {
             let step = if ((get_time() * 4.) as u64).is_multiple_of(2) {
                 0.
             } else {
                 2.
             };
-            self.centered(
+            self.body_centered(
                 ">",
                 Rect::new(face.x + 14. + step, face.y, 40., face.h),
-                &self.font,
-                26,
+                24,
                 INK,
             );
-            self.centered(
+            self.body_centered(
                 "<",
                 Rect::new(face.right() - 54. - step, face.y, 40., face.h),
-                &self.font,
-                26,
+                24,
                 INK,
             );
         }
@@ -213,7 +204,7 @@ impl Ui {
             x.round(),
             y.round(),
             TextParams {
-                font: Some(&self.pixel),
+                font: Some(&self.font),
                 font_size: size,
                 color,
                 ..Default::default()
@@ -222,7 +213,7 @@ impl Ui {
     }
 
     fn body_width(&self, s: &str, size: u16) -> f32 {
-        measure_text(s, Some(&self.pixel), size, 1.).width
+        measure_text(s, Some(&self.font), size, 1.).width
     }
 
     /// The largest size, stepping down from `size` by 8, at which `s` fits `width`.
@@ -342,11 +333,10 @@ impl Ui {
                 WHITE,
             );
             if side >= 70. {
-                self.centered(
+                self.body_centered(
                     &c.name,
                     Rect::new(rect.x, rect.bottom() - 22., rect.w, 20.),
-                    &self.font,
-                    16,
+                    8,
                     INK,
                 );
             }
@@ -369,11 +359,11 @@ impl Ui {
                         badge.h,
                         if player == 0 { MINT } else { CORAL },
                     );
-                    self.text(
+                    self.body(
                         &format!("P{}", player + 1),
                         badge.x + 3.,
-                        badge.y + 13.,
-                        12,
+                        badge.y + 12.,
+                        8,
                         INK,
                     );
                 }
@@ -407,8 +397,8 @@ impl Ui {
         keys: [Option<KeyCode>; 2],
     ) {
         if self.button(
-            Rect::new(controls.x, controls.y, 80., controls.h),
-            "< Move",
+            Rect::new(controls.x, controls.y, 64., controls.h),
+            "<",
             false,
             true,
             keys[0],
@@ -416,8 +406,8 @@ impl Ui {
             *index = (*index + 3) % 4;
         }
         if self.button(
-            Rect::new(controls.right() - 96., controls.y, 96., controls.h),
-            "Move >",
+            Rect::new(controls.right() - 64., controls.y, 64., controls.h),
+            ">",
             false,
             true,
             keys[1],
@@ -427,7 +417,7 @@ impl Ui {
         let m = &c.moves[*index];
         self.body_centered(
             &m.name,
-            Rect::new(controls.x + 82., controls.y, 288., controls.h),
+            Rect::new(controls.x + 72., controls.y, controls.w - 144., controls.h),
             16,
             INK,
         );
@@ -489,11 +479,10 @@ impl Ui {
         if selected {
             draw_rectangle(face.x + 3., face.y + 5., 4., face.h - 10., ACCENT);
         }
-        self.centered(
+        self.body_centered(
             label,
-            face,
-            &self.font,
-            24,
+            Rect::new(face.x + 12., face.y, face.w - 24., face.h),
+            16,
             if enabled { INK } else { MUTED },
         );
         enabled
@@ -549,17 +538,16 @@ impl Selection {
                 }
             }
         }
-        ui.centered(
+        ui.body_centered(
             if self.confirmed[1] {
                 "Both players ready. Start your battle."
             } else if player == 0 {
-                "01  /  Player 1: choose your fighter"
+                "Player 1: choose your fighter"
             } else {
-                "02  /  Player 2: choose your fighter"
+                "Player 2: choose your fighter"
             },
             Rect::new(40., 78., 1020., 40.),
-            &ui.font,
-            28,
+            24,
             ACCENT,
         );
         if let Some(i) = ui.roster_grid(
@@ -580,18 +568,17 @@ impl Selection {
             let c = &roster[self.selected[p]];
             ui.panel(Rect::new(x, 315., 500., 368.));
             if !self.previewed[p] {
-                ui.centered(
+                ui.body_centered(
                     &format!("Player {}: Choose a Character", p + 1),
                     Rect::new(x + 16., 325., 468., 48.),
-                    &ui.font,
-                    28,
+                    16,
                     INK,
                 );
                 continue;
             }
-            ui.centered(
+            ui.body_centered(
                 &format!(
-                    "P{}  {}{}",
+                    "P{} {}{}",
                     p + 1,
                     c.name,
                     if self.confirmed[p] {
@@ -601,8 +588,7 @@ impl Selection {
                     }
                 ),
                 Rect::new(x + 16., 323., 468., 36.),
-                &ui.font,
-                26,
+                16,
                 TEXT_ACCENT,
             );
             ui.image(
@@ -623,7 +609,7 @@ impl Selection {
                 if self.confirmed[p] {
                     "Confirmed"
                 } else {
-                    "Confirm  /  Enter"
+                    "Confirm / Enter"
                 },
                 self.confirmed[p],
                 !self.confirmed[p] && p == player,
@@ -643,8 +629,8 @@ impl Selection {
             );
         }
         if ui.button(
-            Rect::new(40., 710., 230., 46.),
-            "F  Reset Selections",
+            Rect::new(40., 710., 320., 46.),
+            "F Reset Selections",
             false,
             true,
             Some(KeyCode::F),
@@ -653,7 +639,7 @@ impl Selection {
         }
         ui.button(
             Rect::new(650., 710., 410., 46.),
-            "Space  Start Battle",
+            "Space Start Battle",
             false,
             self.confirmed.iter().all(|c| *c),
             Some(KeyCode::Space),
@@ -661,8 +647,49 @@ impl Selection {
     }
 }
 
+/// Seconds to wait for the server's welcome before calling it down.
+const CONNECT_TIMEOUT: f64 = 10.;
+
+/// The server-down picture, one letter per pixel block: `#` outline, `o` case,
+/// `s` slot, `r` light, `y` spark or prong, `g` cable.
+const SAD_SERVER: [&str; 22] = [
+    "......####################......",
+    ".....#oooooooooooooooooooo#.....",
+    ".....#oorroooooossssssssoo#.....",
+    ".....#oorroooooossssssssoo#.....",
+    ".....#oooooooooooooooooooo#.....",
+    ".....######################.....",
+    ".....#oooooooooooooooooooo#.....",
+    ".....#ooo#ooo#oooo#ooo#ooo#.....",
+    ".....#oooo#o#oooooo#o#oooo#.....",
+    ".....#ooooo#oooooooo#ooooo#.....",
+    ".....#oooo#o#oooooo#o#oooo#.....",
+    ".....#ooo#ooo#oooo#ooo#ooo#.....",
+    ".....#oooooooooooooooooooo#.....",
+    ".....#ooooooo######ooooooo#.....",
+    ".....#oooooo#oooooo#oooooo#.....",
+    ".....#ooooo#oooooooo#ooooo#.....",
+    ".....#oooooooooooooooooooo#.....",
+    ".....######################.....",
+    ".....#oossssssssssssssssoo#.....",
+    ".....#oooooooooooooooooooo#.....",
+    "......####################......",
+    ".......####..........####.......",
+];
+const SPARK: [&str; 7] = [
+    "...yy", "..yy.", ".yy..", "yyyyy", "..yy.", ".yy..", "yy...",
+];
+const UNPLUGGED: [&str; 7] = [
+    "gggg........",
+    "...g........",
+    "...g..###...",
+    "...g.#####yy",
+    "...g.#####..",
+    "...ggg####yy",
+    "......###...",
+];
+
 struct Online {
-    endpoint: String,
     name: String,
     room_name: String,
     code: String,
@@ -670,6 +697,9 @@ struct Online {
     connection: Option<net::Connection>,
     connected: bool,
     status: String,
+    /// Why the server-down screen is showing, when it is.
+    down: Option<&'static str>,
+    connecting_since: f64,
     rooms: Vec<Room>,
     room: Option<Room>,
     seat: usize,
@@ -681,14 +711,10 @@ struct Online {
 }
 impl Online {
     fn new() -> Self {
-        let saved = storage::load("online.json")
-            .and_then(|s| serde_json::from_str::<(String, String)>(&s).ok())
-            .filter(|(endpoint, name)| {
-                endpoint.len() <= 200 && bulla_warfare::protocol::valid_name(name)
-            });
-        let (endpoint, name) = saved.unwrap_or_else(|| (DEFAULT_SERVER.into(), "Player".into()));
+        let name = storage::load("player.txt")
+            .filter(|name| bulla_warfare::protocol::valid_name(name))
+            .unwrap_or_else(|| "Player".into());
         Self {
-            endpoint: std::env::var("BULLAWARFARE_SERVER").unwrap_or(endpoint),
             name,
             room_name: "BullaWarfare".into(),
             code: String::new(),
@@ -696,6 +722,8 @@ impl Online {
             connection: None,
             connected: false,
             status: String::new(),
+            down: None,
+            connecting_since: 0.,
             rooms: Vec::new(),
             room: None,
             seat: 0,
@@ -704,6 +732,77 @@ impl Online {
             list_page: 0,
             last_list: 0.,
             move_index: [0; 2],
+        }
+    }
+    fn connect(&mut self) {
+        let endpoint =
+            std::env::var("BULLAWARFARE_SERVER").unwrap_or_else(|_| DEFAULT_SERVER.into());
+        self.down = None;
+        self.status.clear();
+        self.connecting_since = get_time();
+        self.connection = Some(net::Connection::connect(endpoint, self.name.clone()));
+    }
+    /// Forgets the connection and anything learned through it.
+    fn disconnect(&mut self) {
+        self.connection = None;
+        self.connected = false;
+        self.room = None;
+        self.rooms.clear();
+        self.down = None;
+        self.status.clear();
+    }
+    /// The server stopped answering, or never did.
+    fn server_down(&mut self) {
+        let why = if self.connected {
+            "The connection to the server dropped."
+        } else {
+            "The lobby server is not answering."
+        };
+        self.disconnect();
+        self.down = Some(why);
+    }
+    fn draw_server_down(&mut self, ui: &Ui, why: &str) {
+        let paint = |rows: &[&str], x: f32, y: f32| {
+            for (row, line) in rows.iter().enumerate() {
+                for (column, cell) in line.bytes().enumerate() {
+                    let color = match cell {
+                        b'#' => INK,
+                        b'o' => Color::from_rgba(183, 193, 214, 255),
+                        b's' => MUTED,
+                        // The case lights blink.
+                        b'r' if get_time() % 1. < 0.5 => CORAL,
+                        b'r' => EDGE,
+                        b'y' => ACCENT,
+                        b'g' => MUTED,
+                        _ => continue,
+                    };
+                    draw_rectangle(x + column as f32 * 8., y + row as f32 * 8., 8., 8., color);
+                }
+            }
+        };
+        ui.panel(Rect::new(180., 110., 740., 530.));
+        paint(&SAD_SERVER, 422., 144.);
+        paint(&UNPLUGGED, 638., 280.);
+        if get_time() % 0.6 < 0.4 {
+            paint(&SPARK, 390., 136.);
+            paint(&SPARK, 674., 160.);
+        }
+        ui.body_centered("Server down", Rect::new(200., 344., 700., 48.), 32, INK);
+        ui.body_centered(why, Rect::new(200., 412., 700., 28.), 16, MUTED);
+        ui.body_centered(
+            "Offline play still works.",
+            Rect::new(200., 444., 700., 28.),
+            16,
+            MUTED,
+        );
+        if ui.button(
+            Rect::new(370., 540., 360., 52.),
+            "Enter Try Again",
+            false,
+            true,
+            Some(KeyCode::Enter),
+        ) {
+            self.connect();
         }
     }
     fn send(&mut self, request: Request) -> bool {
@@ -746,139 +845,114 @@ impl Online {
             }
         }
         let mut shown = value.as_str();
-        while measure_text(shown, Some(&ui.font), 25, 1.).width > rect.w - 32. {
+        while ui.body_width(shown, 16) > rect.w - 24. {
             shown = &shown[shown.chars().next().map_or(0, char::len_utf8)..];
         }
-        let bounds = measure_text(shown, Some(&ui.font), 25, 1.);
-        let baseline = rect.y + (rect.h - bounds.height) / 2. + bounds.offset_y;
-        ui.text(shown, rect.x + 14., baseline.round(), 25, INK);
+        // Capitals stand seven eighths of the size above the baseline.
+        ui.body(shown, rect.x + 12., rect.y + (rect.h + 14.) / 2., 16, INK);
         if *focus == field && get_time() % 1. < 0.5 {
-            let x = rect.x + 16. + measure_text(shown, Some(&ui.font), 25, 1.).width;
-            draw_rectangle(x, rect.y + (rect.h - 25.) / 2., 2., 25., INK);
+            let x = rect.x + 14. + ui.body_width(shown, 16);
+            draw_rectangle(x, rect.y + (rect.h - 18.) / 2., 2., 18., INK);
         }
     }
     fn draw(&mut self, ui: &Ui, roster: &[Character]) {
-        let previous = (self.endpoint.clone(), self.name.clone());
-        if is_key_pressed(KeyCode::Tab) {
-            self.focus = if self.connected {
-                match self.focus {
-                    3 => 4,
-                    4 => 0,
-                    _ => 3,
-                }
-            } else {
-                match self.focus {
-                    1 => 2,
-                    2 => 0,
-                    _ => 1,
-                }
+        let previous = self.name.clone();
+        if self.connected && is_key_pressed(KeyCode::Tab) {
+            self.focus = match self.focus {
+                3 => 4,
+                4 => 0,
+                _ => 3,
             };
         }
-        if !self.connected {
-            let panel = Rect::new(180., 160., 740., 500.);
+        if let Some(why) = self.down {
+            self.draw_server_down(ui, why);
+        } else if !self.connected {
+            let panel = Rect::new(180., 190., 740., 370.);
             let content = Rect::new(panel.x + 40., panel.y, panel.w - 80., panel.h);
             ui.panel(panel);
-            ui.centered(
+            ui.body_centered(
                 "Play Together",
                 Rect::new(content.x, panel.y + 28., content.w, 48.),
-                &ui.font,
-                26,
+                24,
                 TEXT_ACCENT,
             );
-            ui.text("Lobby Server", content.x, panel.y + 110., 28, INK);
-            Self::input(
-                ui,
-                Rect::new(content.x, panel.y + 125., content.w, 45.),
-                &mut self.endpoint,
-                &mut self.focus,
-                1,
-                200,
-            );
-            ui.text(
+            ui.body(
                 "Player Name (15 Characters)",
                 content.x,
-                panel.y + 210.,
-                28,
+                panel.y + 120.,
+                16,
                 INK,
             );
+            // The only field, so it always has the keyboard.
+            self.focus = 2;
             Self::input(
                 ui,
-                Rect::new(content.x, panel.y + 225., content.w, 45.),
+                Rect::new(content.x, panel.y + 140., content.w, 45.),
                 &mut self.name,
                 &mut self.focus,
                 2,
                 15,
             );
-            ui.centered(
-                "Connect to the same lobby as your friend.",
-                Rect::new(content.x, panel.y + 410., content.w, 42.),
-                &ui.font,
-                24,
+            ui.body_centered(
+                "Your friend will see this name.",
+                Rect::new(content.x, panel.y + 300., content.w, 42.),
+                16,
                 MUTED,
             );
             if ui.button(
-                Rect::new(panel.x + (panel.w - 360.) / 2., panel.y + 320., 360., 52.),
+                Rect::new(panel.x + (panel.w - 360.) / 2., panel.y + 220., 360., 52.),
                 if self.connection.is_some() {
                     "Connecting..."
                 } else {
-                    "Enter  Connect"
+                    "Enter Connect"
                 },
                 false,
                 self.connection.is_none(),
                 Some(KeyCode::Enter),
             ) {
                 if bulla_warfare::protocol::valid_name(&self.name) {
-                    self.status = "Connecting to the lobby server...".into();
-                    self.connection = Some(net::Connection::connect(
-                        self.endpoint.clone(),
-                        self.name.clone(),
-                    ));
+                    self.connect();
                 } else {
                     self.status = "Enter a player name".into();
                 }
             }
         } else if let Some(room) = self.room.clone() {
-            ui.centered(
+            ui.body_centered(
                 &format!("{} / Code: {}", room.name, room.code),
                 Rect::new(40., 78., 1020., 48.),
-                &ui.font,
-                32,
+                24,
                 ACCENT,
             );
             match room.phase {
                 Phase::Lobby => {
                     ui.panel(Rect::new(180., 150., 740., 390.));
-                    ui.centered(
+                    ui.body_centered(
                         if room.players[1].is_none() {
                             "Share the code above to invite a friend."
                         } else if self.seat == 0 {
-                            "Both players are here. Start character selection."
+                            "Both players are here. Start selection."
                         } else {
-                            "Waiting for the host to start character selection."
+                            "Waiting for the host to start."
                         },
                         Rect::new(220., 160., 660., 40.),
-                        &ui.font,
-                        24,
+                        16,
                         MUTED,
                     );
                     for p in 0..2 {
-                        ui.centered(
+                        ui.body_centered(
                             &format!(
                                 "{}: {}",
                                 if p == 0 { "Host" } else { "Guest" },
-                                room.players[p]
-                                    .as_deref()
-                                    .unwrap_or("Waiting for a player...")
+                                room.players[p].as_deref().unwrap_or("Waiting...")
                             ),
                             Rect::new(220., 205. + p as f32 * 55., 660., 44.),
-                            &ui.font,
-                            32,
+                            24,
                             INK,
                         );
                     }
                     if ui.button(
                         Rect::new(370., 350., 360., 52.),
-                        "Enter  Start Game",
+                        "Enter Start Game",
                         false,
                         self.seat == 0 && room.players[1].is_some(),
                         Some(KeyCode::Enter),
@@ -915,15 +989,14 @@ impl Online {
                     for p in 0..2 {
                         let x = 40. + p as f32 * 520.;
                         ui.panel(Rect::new(x, 328., 500., 352.));
-                        ui.centered(
+                        ui.body_centered(
                             &format!(
                                 "{} / {}",
                                 room.players[p].as_deref().unwrap_or("Player"),
                                 if room.ready[p] { "Ready" } else { "Not ready" }
                             ),
                             Rect::new(x + 16., 338., 468., 38.),
-                            &ui.font,
-                            28,
+                            16,
                             TEXT_ACCENT,
                         );
                         if let Some(i) = room.selected[p] {
@@ -934,11 +1007,10 @@ impl Online {
                                 false,
                                 WHITE,
                             );
-                            ui.centered(
+                            ui.body_centered(
                                 &c.name,
                                 Rect::new(x + 160., 380., 324., 45.),
-                                &ui.font,
-                                28,
+                                24,
                                 INK,
                             );
                             ui.centered(
@@ -958,19 +1030,18 @@ impl Online {
                         }
                     }
                     if room.phase == Phase::Countdown {
-                        ui.centered(
+                        ui.body_centered(
                             &format!("Starting in {}...", self.countdown),
                             Rect::new(40., 704., 1020., 48.),
-                            &ui.font,
-                            36,
+                            32,
                             ACCENT,
                         );
                     } else if ui.button(
                         Rect::new(370., 704., 360., 48.),
                         if room.ready[self.seat] {
-                            "Space  Not Ready"
+                            "Space Not Ready"
                         } else {
-                            "Space  Ready"
+                            "Space Ready"
                         },
                         false,
                         room.selected[self.seat].is_some(),
@@ -984,8 +1055,8 @@ impl Online {
                 _ => {}
             }
             if ui.button(
-                Rect::new(750., 20., 180., 40.),
-                "Esc  Leave Room",
+                Rect::new(860., 20., 200., 40.),
+                "Leave Room",
                 false,
                 true,
                 Some(KeyCode::Escape),
@@ -995,7 +1066,7 @@ impl Online {
         } else {
             ui.panel(Rect::new(24., 95., 505., 180.));
             ui.panel(Rect::new(544., 95., 532., 180.));
-            ui.text("Room Name", 40., 135., 25, INK);
+            ui.body("Room Name", 40., 135., 16, INK);
             Self::input(
                 ui,
                 Rect::new(40., 145., 470., 45.),
@@ -1019,7 +1090,7 @@ impl Online {
             }
             if ui.button(
                 Rect::new(285., 205., 225., 45.),
-                "Enter  Create Room",
+                "Create Room",
                 false,
                 true,
                 (self.focus != 4).then_some(KeyCode::Enter),
@@ -1029,7 +1100,7 @@ impl Online {
                     private: self.private,
                 });
             }
-            ui.text("Join with a six-character code", 560., 135., 25, INK);
+            ui.body("Join with a six-character code", 560., 135., 16, INK);
             Self::input(
                 ui,
                 Rect::new(560., 145., 500., 45.),
@@ -1040,7 +1111,7 @@ impl Online {
             );
             if ui.button(
                 Rect::new(560., 205., 500., 45.),
-                "Enter  Join Room",
+                "Enter Join Room",
                 false,
                 self.code.len() == 6,
                 (self.focus == 4).then_some(KeyCode::Enter),
@@ -1050,21 +1121,19 @@ impl Online {
                 });
             }
             self.code = self.code.trim().to_ascii_uppercase();
-            ui.text("Open Rooms", 40., 320., 32, ACCENT);
+            ui.body("Open Rooms", 40., 320., 24, ACCENT);
             if self.rooms.is_empty() {
                 ui.panel(Rect::new(40., 350., 1020., 180.));
-                ui.centered(
+                ui.body_centered(
                     "No open rooms yet",
                     Rect::new(64., 385., 972., 45.),
-                    &ui.font,
-                    32,
+                    24,
                     INK,
                 );
-                ui.centered(
+                ui.body_centered(
                     "Create a room, or ask your friend for a join code.",
                     Rect::new(64., 439., 972., 40.),
-                    &ui.font,
-                    24,
+                    16,
                     MUTED,
                 );
             }
@@ -1106,7 +1175,7 @@ impl Online {
                 }
             }
             if ui.button(
-                Rect::new(40., 630., 240., 45.),
+                Rect::new(40., 630., 260., 45.),
                 "Previous Rooms",
                 false,
                 self.list_page > 0,
@@ -1115,7 +1184,7 @@ impl Online {
                 self.list_page -= 1;
             }
             if ui.button(
-                Rect::new(820., 630., 240., 45.),
+                Rect::new(800., 630., 260., 45.),
                 "Next Rooms",
                 false,
                 (self.list_page + 1) * 5 < self.rooms.len(),
@@ -1124,23 +1193,12 @@ impl Online {
                 self.list_page += 1;
             }
         }
-        if previous != (self.endpoint.clone(), self.name.clone())
-            && bulla_warfare::protocol::valid_name(&self.name)
-        {
-            match serde_json::to_string(&(&self.endpoint, &self.name)) {
-                Ok(text) => storage::save("online.json", &text),
-                Err(error) => eprintln!("Cannot encode connection details: {error}"),
-            }
+        if previous != self.name && bulla_warfare::protocol::valid_name(&self.name) {
+            storage::save("player.txt", &self.name);
         }
         if !self.status.is_empty() {
             draw_rectangle(40., 734., 1020., 28., PANEL);
-            ui.centered(
-                &self.status,
-                Rect::new(52., 734., 996., 28.),
-                &ui.font,
-                21,
-                INK,
-            );
+            ui.body_centered(&self.status, Rect::new(52., 734., 996., 28.), 16, INK);
         }
     }
 }
@@ -1199,11 +1257,10 @@ fn volume_control(ui: &Ui, volume: &mut u8, rect: Rect) {
     if is_key_pressed(KeyCode::Right) {
         *volume = (*volume + 10).min(100);
     }
-    ui.centered(
+    ui.body_centered(
         "Left / Right: Adjust Volume",
         Rect::new(rect.x, rect.y + 140., rect.w, 35.),
-        &ui.font,
-        24,
+        16,
         MUTED,
     );
     if *volume != previous {
@@ -1234,14 +1291,15 @@ async fn main() {
         eprintln!("Missing sprite: {}", c.sprite);
         return;
     }
-    let font =
-        match load_ttf_font_from_bytes(include_bytes!("../assets/fonts/PixelifySans-Bold.ttf")) {
-            Ok(font) => font,
-            Err(error) => {
-                eprintln!("Cannot load font: {error}");
-                return;
-            }
-        };
+    let font = match load_ttf_font_from_bytes(include_bytes!(
+        "../assets/fonts/PressStart2P-Regular.ttf"
+    )) {
+        Ok(font) => font,
+        Err(error) => {
+            eprintln!("Cannot load font: {error}");
+            return;
+        }
+    };
     let menu_font =
         match load_ttf_font_from_bytes(include_bytes!("../assets/fonts/Silkscreen-Regular.ttf")) {
             Ok(font) => font,
@@ -1258,26 +1316,15 @@ async fn main() {
                 return;
             }
         };
-    let pixel = match load_ttf_font_from_bytes(include_bytes!(
-        "../assets/fonts/PressStart2P-Regular.ttf"
-    )) {
-        Ok(font) => font,
-        Err(error) => {
-            eprintln!("Cannot load pixel font: {error}");
-            return;
-        }
-    };
     let mut ui = Ui {
         textures,
         font,
         menu_font,
         jersey,
-        pixel,
     };
     ui.font.set_filter(FilterMode::Nearest);
     ui.menu_font.set_filter(FilterMode::Nearest);
     ui.jersey.set_filter(FilterMode::Nearest);
-    ui.pixel.set_filter(FilterMode::Nearest);
     let mut music: Vec<Option<Sound>> = Vec::new();
     for bytes in [
         include_bytes!("../assets/menu.wav").as_slice(),
@@ -1304,26 +1351,27 @@ async fn main() {
     let mut menu_started = get_time();
     let mut was_menu_scene = true;
     let mut disconnected_until = 0.;
+    // Everything is loaded, music included: the page can offer to start.
+    #[cfg(target_arch = "wasm32")]
+    web::ready();
     loop {
         while let Some(event) = online.connection.as_ref().and_then(net::Connection::poll) {
             let event = match event {
                 Ok(event) => event,
                 Err(error) => {
+                    eprintln!("Lobby connection lost: {error}");
                     if page == Page::Battle || online.room.is_some() {
-                        page = Page::Disconnected;
-                        disconnected_until = get_time() + 2.;
+                        page = Page::Online;
                         battle = None;
                     }
-                    online.status = error;
-                    online.connection = None;
-                    online.connected = false;
-                    online.room = None;
+                    online.server_down();
                     break;
                 }
             };
             match event {
                 Event::Welcome => {
                     online.connected = true;
+                    online.focus = 0;
                     online.status = "Connected".into();
                     online.send(Request::List);
                 }
@@ -1377,6 +1425,10 @@ async fn main() {
                     battle = None;
                 }
                 Event::Error { message: error } => {
+                    // Refused before the welcome: let the player try again.
+                    if !online.connected {
+                        online.connection = None;
+                    }
                     online.status = error;
                 }
                 _ => {
@@ -1389,6 +1441,12 @@ async fn main() {
                     break;
                 }
             }
+        }
+        if !online.connected
+            && online.connection.is_some()
+            && get_time() - online.connecting_since > CONNECT_TIMEOUT
+        {
+            online.server_down();
         }
         let menu_scene = matches!(
             page,
@@ -1496,7 +1554,7 @@ async fn main() {
                         260.,
                         "OfflineButton.png",
                         "Offline Play",
-                        "Two Players, One Keyboard",
+                        "Two on One Keyboard",
                         KeyCode::O,
                         Page::Selection,
                     ),
@@ -1527,20 +1585,13 @@ async fn main() {
                         false,
                         WHITE,
                     );
-                    ui.centered(
+                    ui.body_centered(
                         label,
                         Rect::new(x - 100., 510. + offset, 360., 45.),
-                        &ui.font,
                         24,
                         INK,
                     );
-                    ui.centered(
-                        note,
-                        Rect::new(x - 100., 562. + offset, 360., 35.),
-                        &ui.font,
-                        25,
-                        INK,
-                    );
+                    ui.body_centered(note, Rect::new(x - 100., 562. + offset, 360., 35.), 16, INK);
                     if (hovered && is_mouse_button_pressed(MouseButton::Left))
                         || is_key_pressed(key)
                     {
@@ -1554,11 +1605,10 @@ async fn main() {
             Page::Options => {
                 let panel = Rect::new(220., 235., 660., 430.);
                 ui.panel(panel);
-                ui.centered(
+                ui.body_centered(
                     "Options",
                     Rect::new(panel.x, panel.y + 26., panel.w, 48.),
-                    &ui.font,
-                    28,
+                    24,
                     TEXT_ACCENT,
                 );
                 volume_control(
@@ -1566,22 +1616,20 @@ async fn main() {
                     &mut volume,
                     Rect::new(panel.x + 40., panel.y + 120., panel.w - 80., 190.),
                 );
-                ui.centered(
+                ui.body_centered(
                     "Volume Is Saved Automatically",
                     Rect::new(panel.x, panel.y + 350., panel.w, 35.),
-                    &ui.font,
-                    24,
+                    16,
                     MUTED,
                 );
             }
             Page::Credits => {
                 let panel = Rect::new(220., 215., 660., 475.);
                 ui.panel(panel);
-                ui.centered(
+                ui.body_centered(
                     "Credits",
                     Rect::new(panel.x, panel.y + 24., panel.w, 45.),
-                    &ui.font,
-                    28,
+                    24,
                     TEXT_ACCENT,
                 );
                 for (row, (role, name)) in [
@@ -1594,18 +1642,16 @@ async fn main() {
                 .enumerate()
                 {
                     let y = panel.y + 94. + row as f32 * 94.;
-                    ui.centered(
+                    ui.body_centered(
                         role,
                         Rect::new(panel.x + 32., y, panel.w - 64., 30.),
-                        &ui.font,
-                        22,
+                        16,
                         MUTED,
                     );
-                    ui.centered(
+                    ui.body_centered(
                         name,
                         Rect::new(panel.x + 32., y + 32., panel.w - 64., 36.),
-                        &ui.font,
-                        28,
+                        24,
                         INK,
                     );
                 }
@@ -1614,18 +1660,16 @@ async fn main() {
             Page::Disconnected => {
                 draw_rectangle(0., 0., W, H, Color::new(0., 0., 0., 0.55));
                 ui.panel(Rect::new(200., 270., 700., 230.));
-                ui.centered(
+                ui.body_centered(
                     &online.status,
                     Rect::new(224., 300., 652., 70.),
-                    &ui.font,
-                    30,
+                    24,
                     TEXT_ACCENT,
                 );
-                ui.centered(
+                ui.body_centered(
                     "Returning to Lobby...",
                     Rect::new(224., 390., 652., 50.),
-                    &ui.font,
-                    28,
+                    24,
                     INK,
                 );
                 if get_time() >= disconnected_until {
@@ -1699,30 +1743,34 @@ async fn main() {
             }
         {
             if page == Page::Online {
-                online.connection = None;
-                online.connected = false;
+                online.disconnect();
             }
             page = Page::Menu;
         }
         draw_rectangle(0., 776., W, 24., INK);
-        ui.text(
-            if page == Page::Battle {
-                battle.as_ref().map_or("", BattleScreen::hint)
-            } else if page == Page::Disconnected {
-                "Returning to the lobby..."
-            } else if page == Page::Online {
-                if online.room.is_some() { "Arrows: choose fighter   /   Enter: select or start   /   Space: ready   /   Esc: leave room" }
-                else { "Tab: change input   /   Enter: connect, create or join   /   1-5: public room   /   Esc: back" }
-            } else if page == Page::Selection {
-                "Arrows: preview   /   Enter: confirm   /   Space: start   /   F: reset   /   Or click a fighter twice"
-            } else {
-                if page == Page::Menu { "Enter: Play   /   V: Options   /   C: Credits   /   N: Lobby" }
-                else if page == Page::Play { "O: Offline Play   /   N: Online Play   /   Esc: Back" }
-                else { "Esc: Back" }
-            },
-            40.,
-            794.,
-            19,
+        let hint = match page {
+            Page::Battle => battle.as_ref().map_or("", BattleScreen::hint),
+            Page::Disconnected => "Returning to the lobby...",
+            Page::Online if online.room.is_some() => {
+                "Arrows: choose fighter / Enter: select or start / Space: ready / Esc: leave room"
+            }
+            Page::Online if online.down.is_some() => "Enter: try again / Esc: back",
+            Page::Online if !online.connected => "Enter: connect / Esc: back",
+            Page::Online => {
+                "Tab: change input / Enter: create or join / 1-5: public room / Esc: back"
+            }
+            Page::Selection => {
+                "Arrows: preview / Enter: confirm / Space: start / F: reset / Or click a fighter twice"
+            }
+            Page::Menu => "Enter: Play / V: Options / C: Credits / N: Lobby",
+            Page::Play => "O: Offline Play / N: Online Play / Esc: Back",
+            Page::Options | Page::Credits => "Esc: Back",
+        };
+        ui.centered(
+            hint,
+            Rect::new(16., 776., W - 32., 24.),
+            &ui.menu_font,
+            16,
             WHITE,
         );
         while get_char_pressed().is_some() {}
