@@ -90,8 +90,6 @@ for character in roster:
             outcome["message"] = edited_outcome["message"]
 for path in (assets / "Sprites/UI").rglob("*.png"):
     copies["assets/ui/" + str(path.relative_to(assets / "Sprites/UI"))] = path
-# The other Unity fonts may not be redistributed, or are unused.
-copies["assets/fonts/Gumball.TTF"] = assets / "Fonts/Gumball.TTF"
 for destination, original in copies.items():
     target = project / destination
     target.parent.mkdir(parents=True, exist_ok=True)

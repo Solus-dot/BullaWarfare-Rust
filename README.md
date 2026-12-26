@@ -4,7 +4,7 @@
 
 Rust and Macroquad port of BullaWarfare. The target is the complete Unity game, including its original characters, moves and multiplayer flow. This build is still in progress. See [PORTING.md](PORTING.md) for the remaining differences.
 
-The build includes all 13 characters and 52 moves. It uses the original portraits, backgrounds, title font and menu music. The redesigned Sohom sprite is not used.
+The build includes all 13 characters and 52 moves. It uses the original portraits, backgrounds and menu music. The redesigned Sohom sprite is not used.
 
 ## Run
 
@@ -89,6 +89,6 @@ Copy the release game executable into an app bundle after a rebuild. The current
 
 ## UI Presentation
 
-The UI uses one stepped pixel frame for menus, controls, move cards, panels, fields and sliders. Navy backgrounds, cream panels and controls, dark text, gold highlights and mint/coral player markers share one palette. Pixelify Sans Bold handles names and headings; Silkscreen handles numeric stats. The Gumball title and original portraits, backgrounds and offline/online icons remain. Buttons share hover and press feedback; Play retains animated chevrons. Pixelify Sans and Silkscreen are under the SIL Open Font License (`assets/fonts/*-OFL.txt`). The Unity source remains unchanged.
+The UI uses one stepped pixel frame for menus, controls, move cards, panels, fields and sliders. Navy backgrounds, cream panels and controls, dark text, gold highlights and mint/coral player markers share one palette. Pixelify Sans Bold handles names and headings; Silkscreen handles numeric stats. The title is lettered in Jersey 25 small capitals; original portraits, backgrounds and offline/online icons remain. Buttons share hover and press feedback; Play retains animated chevrons. All three fonts are under the SIL Open Font License (`assets/fonts/*-OFL.txt`). The Unity source remains unchanged.
 
 The online player name and server address save automatically in `online.json` beside the executable, alongside `volume.txt`. Keep the app in a writable location. `BULLAWARFARE_SERVER` overrides the saved address. Offline winner text now reveals progressively; room departures show a two-second return overlay.

@@ -85,20 +85,51 @@ impl Ui {
     }
 
     fn title(&self, rect: Rect, alpha: f32) {
-        self.centered(
-            "BullaWarfare",
-            Rect::new(rect.x + 3., rect.y + 3., rect.w, rect.h),
-            &self.title_font,
-            92,
+        self.wordmark(
+            Rect::new(rect.x + 4., rect.y + 5., rect.w, rect.h),
+            118,
             Color::new(INK.r, INK.g, INK.b, alpha),
         );
-        self.centered(
-            "BullaWarfare",
-            rect,
-            &self.title_font,
-            92,
-            Color::new(ACCENT.r, ACCENT.g, ACCENT.b, alpha),
-        );
+        self.wordmark(rect, 118, Color::new(ACCENT.r, ACCENT.g, ACCENT.b, alpha));
+    }
+
+    /// The game's name in chunky small capitals, centred in `rect`.
+    fn wordmark(&self, rect: Rect, size: u16, color: Color) {
+        const NAME: &str = "BullaWarfare";
+        // Jersey is narrow and light: widen it, and overprint it to thicken the strokes.
+        let stretch = 1.25;
+        let bold = f32::from(size) * 0.032;
+        let small = (f32::from(size) * 0.8) as u16;
+        let letter = |c: char, buffer: &mut [u8; 4]| {
+            let letter_size = if c.is_uppercase() { size } else { small };
+            let text: &str = c.to_ascii_uppercase().encode_utf8(buffer);
+            let advance = measure_text(text, Some(&self.title_font), letter_size, 1.).width;
+            (letter_size, advance * stretch + bold)
+        };
+        let mut buffer = [0; 4];
+        let width: f32 = NAME.chars().map(|c| letter(c, &mut buffer).1).sum();
+        let cap = measure_text("B", Some(&self.title_font), size, 1.).offset_y;
+        let baseline = (rect.y + (rect.h + cap) / 2.).round();
+        let mut x = rect.x + (rect.w - width) / 2.;
+        for c in NAME.chars() {
+            let (letter_size, advance) = letter(c, &mut buffer);
+            let text: &str = c.to_ascii_uppercase().encode_utf8(&mut buffer);
+            for (dx, dy) in [(0., 0.), (bold, 0.), (0., bold), (bold, bold)] {
+                draw_text_ex(
+                    text,
+                    (x + dx).round(),
+                    baseline + dy.round(),
+                    TextParams {
+                        font: Some(&self.title_font),
+                        font_size: letter_size,
+                        font_scale_aspect: stretch,
+                        color,
+                        ..Default::default()
+                    },
+                );
+            }
+            x += advance;
+        }
     }
 
     fn menu_button(&self, rect: Rect, label: &str, key: KeyCode) -> bool {
@@ -1385,13 +1416,14 @@ async fn main() {
                 return;
             }
         };
-    let title_font = match load_ttf_font_from_bytes(include_bytes!("../assets/fonts/Gumball.TTF")) {
-        Ok(font) => font,
-        Err(error) => {
-            eprintln!("Cannot load title font: {error}");
-            return;
-        }
-    };
+    let title_font =
+        match load_ttf_font_from_bytes(include_bytes!("../assets/fonts/Jersey25-Regular.ttf")) {
+            Ok(font) => font,
+            Err(error) => {
+                eprintln!("Cannot load title font: {error}");
+                return;
+            }
+        };
     let mut ui = Ui {
         textures,
         font,
@@ -1607,13 +1639,7 @@ async fn main() {
                 (((get_time() - menu_started) / 0.4).floor() as f32 + 1.).min(5.) / 5.,
             );
         } else {
-            ui.centered(
-                "BullaWarfare",
-                Rect::new(28., 12., 340., 55.),
-                &ui.title_font,
-                34,
-                ACCENT,
-            );
+            ui.wordmark(Rect::new(28., 12., 340., 55.), 46, ACCENT);
         }
         let mut start_local_battle = false;
         match page {

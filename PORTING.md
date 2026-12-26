@@ -34,6 +34,7 @@ The random effects in Gambling, Ankara Messi, Churan and Proper All Rounder reta
 7. Some character names, move names, descriptions and messages differ from Unity, mostly to be safe to share. `tools/import_unity.py` keeps the port's text.
 8. Character select and battle use different music from Unity, whose tracks are not licensed for use in games.
 9. Numeric stats use Silkscreen instead of Joystix, whose licence does not allow bundling it in a game.
+10. The title uses Jersey 25 instead of Gumball, which has no clear redistribution terms.
 
 ## Verification record
 
