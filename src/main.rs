@@ -591,6 +591,66 @@ impl Ui {
         self.wrap(&m.description, description, 16);
     }
 
+    /// One player's half of character select; offline and online play both draw this.
+    /// Returns whether its ready button was pressed.
+    fn fighter_panel(&self, p: usize, side: Side, move_index: &mut usize) -> bool {
+        let x = 40. + p as f32 * 520.;
+        self.panel(Rect::new(x, 315., 500., 368.));
+        self.body_centered(
+            &format!(
+                "{} / {}",
+                side.owner,
+                if side.ready { "Ready" } else { "Choosing" }
+            ),
+            Rect::new(x + 16., 323., 468., 36.),
+            16,
+            TEXT_ACCENT,
+        );
+        let Some(c) = side.character else {
+            self.body_centered(
+                "Choose a fighter",
+                Rect::new(x + 16., 470., 468., 40.),
+                16,
+                MUTED,
+            );
+            return false;
+        };
+        self.image(
+            &c.sprite,
+            Rect::new(x + 16., 355., 128., 128.),
+            p == 1,
+            WHITE,
+        );
+        self.body_centered(&c.name, Rect::new(x + 160., 362., 310., 32.), 24, INK);
+        self.centered(
+            &format!("HP {}  ATK {}  DEF {}", c.max_hp, c.attack, c.defense),
+            Rect::new(x + 160., 398., 310., 28.),
+            &self.menu_font,
+            21,
+            INK,
+        );
+        let pressed = self.button(
+            Rect::new(x + 160., 434., 310., 42.),
+            side.action,
+            side.ready,
+            side.enabled,
+            side.key,
+        );
+        let keys = if p == 0 {
+            [KeyCode::A, KeyCode::D]
+        } else {
+            [KeyCode::J, KeyCode::L]
+        };
+        self.move_preview(
+            c,
+            move_index,
+            Rect::new(x + 16., 494., 468., 42.),
+            Rect::new(x + 20., 552., 460., 116.),
+            keys.map(Some),
+        );
+        pressed
+    }
+
     fn image(&self, path: &str, rect: Rect, flip: bool, color: Color) {
         if let Some(texture) = self.textures.get(path) {
             draw_texture_ex(
@@ -672,6 +732,18 @@ enum Page {
     Disconnected,
 }
 
+/// What one half of character select shows.
+struct Side<'a> {
+    /// "Player 1" offline, the player's own name online.
+    owner: &'a str,
+    character: Option<&'a Character>,
+    ready: bool,
+    /// The ready button's label, whether this viewer may press it, and its key.
+    action: &'static str,
+    enabled: bool,
+    key: Option<KeyCode>,
+}
+
 struct Selection {
     selected: [usize; 2],
     confirmed: [bool; 2],
@@ -694,17 +766,15 @@ impl Selection {
         for index in &mut self.selected {
             *index = (*index).min(roster.len() - 1);
         }
+        // Enter first shows a fighter; only a later press, on its button, readies it.
+        let shown = self.previewed;
         if !self.confirmed[1] {
             if let Some(index) = Ui::roster_navigation(self.selected[player], roster.len()) {
                 self.selected[player] = index;
                 self.previewed[player] = true;
             }
             if is_key_pressed(KeyCode::Enter) {
-                if self.previewed[player] {
-                    self.confirmed[player] = true;
-                } else {
-                    self.previewed[player] = true;
-                }
+                self.previewed[player] = true;
             }
         }
         ui.body_centered(
@@ -732,70 +802,19 @@ impl Selection {
                 self.previewed[player] = true;
             }
         }
-        for p in 0..2 {
-            let x = 40. + p as f32 * 520.;
-            let c = &roster[self.selected[p]];
-            ui.panel(Rect::new(x, 315., 500., 368.));
-            if !self.previewed[p] {
-                ui.body_centered(
-                    &format!("Player {}: Choose a Character", p + 1),
-                    Rect::new(x + 16., 325., 468., 48.),
-                    16,
-                    INK,
-                );
-                continue;
-            }
-            ui.body_centered(
-                &format!(
-                    "P{} {}{}",
-                    p + 1,
-                    c.name,
-                    if self.confirmed[p] {
-                        " / Confirmed"
-                    } else {
-                        ""
-                    }
-                ),
-                Rect::new(x + 16., 323., 468., 36.),
-                16,
-                TEXT_ACCENT,
-            );
-            ui.image(
-                &c.sprite,
-                Rect::new(x + 16., 355., 128., 128.),
-                p == 1,
-                WHITE,
-            );
-            ui.centered(
-                &format!("HP: {}  ATK: {}  DEF: {}", c.max_hp, c.attack, c.defense),
-                Rect::new(x + 160., 365., 310., 42.),
-                &ui.menu_font,
-                21,
-                INK,
-            );
-            if ui.button(
-                Rect::new(x + 160., 412., 310., 42.),
-                if self.confirmed[p] {
-                    "Confirmed"
-                } else {
-                    "Confirm"
-                },
-                self.confirmed[p],
-                !self.confirmed[p] && p == player,
-                (!self.confirmed[p]).then_some(if p == 0 { KeyCode::Q } else { KeyCode::P }),
-            ) {
+        for (p, owner) in ["Player 1", "Player 2"].into_iter().enumerate() {
+            let turn = p == player && !self.confirmed[p];
+            let side = Side {
+                owner,
+                character: self.previewed[p].then(|| &roster[self.selected[p]]),
+                ready: self.confirmed[p],
+                action: "Ready",
+                enabled: turn,
+                key: (turn && shown[p]).then_some(KeyCode::Enter),
+            };
+            if ui.fighter_panel(p, side, &mut self.moves[p]) {
                 self.confirmed[p] = true;
             }
-            ui.move_preview(
-                c,
-                &mut self.moves[p],
-                Rect::new(x + 16., 494., 468., 42.),
-                Rect::new(x + 20., 552., 460., 116.),
-                [
-                    Some(if p == 0 { KeyCode::A } else { KeyCode::J }),
-                    Some(if p == 0 { KeyCode::D } else { KeyCode::L }),
-                ],
-            );
         }
         if ui.button(
             Rect::new(40., 710., 320., 46.),
@@ -1086,14 +1105,14 @@ impl Online {
                 }
             }
         } else if let Some(room) = self.room.clone() {
-            ui.body_centered(
-                &format!("{} / Code: {}", room.name, room.code),
-                Rect::new(40., 78., 1020., 48.),
-                24,
-                ACCENT,
-            );
             match room.phase {
                 Phase::Lobby => {
+                    ui.body_centered(
+                        &format!("{} / Code: {}", room.name, room.code),
+                        Rect::new(40., 78., 1020., 48.),
+                        24,
+                        ACCENT,
+                    );
                     ui.panel(Rect::new(180., 150., 740., 390.));
                     ui.body_centered(
                         if room.players[1].is_none() {
@@ -1139,87 +1158,60 @@ impl Online {
                     }
                 }
                 Phase::Selection | Phase::Countdown => {
-                    if room.phase == Phase::Selection && !room.ready[self.seat] {
-                        let current = room.selected[self.seat].unwrap_or(0);
-                        let character = Ui::roster_navigation(current, roster.len())
-                            .or_else(|| is_key_pressed(KeyCode::Enter).then_some(current));
+                    let selecting = room.phase == Phase::Selection;
+                    let mine = room.selected[self.seat];
+                    let ready = room.ready[self.seat];
+                    if selecting && !ready {
+                        let current = mine.unwrap_or(0);
+                        let character =
+                            Ui::roster_navigation(current, roster.len()).or_else(|| {
+                                (mine.is_none() && is_key_pressed(KeyCode::Enter))
+                                    .then_some(current)
+                            });
                         if let Some(character) = character {
                             self.send(Request::Select { character });
                         }
                     }
-                    if let Some(character) = ui.roster_grid(
-                        roster,
-                        140.,
-                        room.selected,
-                        room.phase == Phase::Selection && !room.ready[self.seat],
-                    ) {
+                    let title = if !selecting {
+                        format!("Starting in {}...", self.countdown)
+                    } else if ready {
+                        "Waiting for the other player".into()
+                    } else {
+                        "Choose your fighter".into()
+                    };
+                    ui.body_centered(&title, Rect::new(40., 78., 1020., 40.), 24, ACCENT);
+                    if let Some(character) =
+                        ui.roster_grid(roster, 125., room.selected, selecting && !ready)
+                    {
                         self.send(Request::Select { character });
                     }
                     for p in 0..2 {
-                        let x = 40. + p as f32 * 520.;
-                        ui.panel(Rect::new(x, 328., 500., 352.));
-                        ui.body_centered(
-                            &format!(
-                                "{} / {}",
-                                room.players[p].as_deref().unwrap_or("Player"),
-                                if room.ready[p] { "Ready" } else { "Not ready" }
-                            ),
-                            Rect::new(x + 16., 338., 468., 38.),
-                            16,
-                            TEXT_ACCENT,
-                        );
-                        if let Some(i) = room.selected[p] {
-                            let c = &roster[i];
-                            ui.image(
-                                &c.sprite,
-                                Rect::new(x + 16., 380., 128., 128.),
-                                false,
-                                WHITE,
-                            );
-                            ui.body_centered(
-                                &c.name,
-                                Rect::new(x + 160., 380., 324., 45.),
-                                24,
-                                INK,
-                            );
-                            ui.centered(
-                                &format!("HP {}  ATK {}  DEF {}", c.max_hp, c.attack, c.defense),
-                                Rect::new(x + 160., 425., 324., 40.),
-                                &ui.menu_font,
-                                22,
-                                INK,
-                            );
-                            ui.move_preview(
-                                c,
-                                &mut self.move_index[p],
-                                Rect::new(x + 16., 510., 468., 40.),
-                                Rect::new(x + 20., 566., 460., 104.),
-                                [None; 2],
-                            );
+                        let own = p == self.seat;
+                        let side = Side {
+                            owner: room.players[p].as_deref().unwrap_or("Player"),
+                            character: room.selected[p].map(|i| &roster[i]),
+                            ready: room.ready[p],
+                            // A button you can press says what pressing it does; any
+                            // other reports the state.
+                            action: if room.ready[p] == (own && selecting) {
+                                "Not Ready"
+                            } else {
+                                "Ready"
+                            },
+                            enabled: own && selecting && mine.is_some(),
+                            key: (own && selecting).then_some(KeyCode::Enter),
+                        };
+                        if ui.fighter_panel(p, side, &mut self.move_index[p]) {
+                            self.send(Request::Ready { ready: !ready });
                         }
                     }
-                    if room.phase == Phase::Countdown {
-                        ui.body_centered(
-                            &format!("Starting in {}...", self.countdown),
-                            Rect::new(40., 704., 1020., 48.),
-                            32,
-                            ACCENT,
-                        );
-                    } else if ui.button(
-                        Rect::new(370., 704., 360., 48.),
-                        if room.ready[self.seat] {
-                            "Not Ready"
-                        } else {
-                            "Ready"
-                        },
+                    ui.button(
+                        Rect::new(650., 710., 410., 46.),
+                        "Starts When Both Ready",
                         false,
-                        room.selected[self.seat].is_some(),
-                        Some(KeyCode::Space),
-                    ) {
-                        self.send(Request::Ready {
-                            ready: !room.ready[self.seat],
-                        });
-                    }
+                        false,
+                        None,
+                    );
                 }
                 _ => {}
             }
@@ -1920,8 +1912,16 @@ async fn main() {
         let hint = match page {
             Page::Battle => battle.as_ref().map_or("", BattleScreen::hint),
             Page::Disconnected => "Returning to the lobby...",
+            Page::Online
+                if online
+                    .room
+                    .as_ref()
+                    .is_some_and(|r| r.phase == Phase::Lobby) =>
+            {
+                "[Enter] Start game   [Esc] Leave room"
+            }
             Page::Online if online.room.is_some() => {
-                "[Left][Up][Down][Right] Choose fighter   [Enter] Select or start   [Space] Ready   [Esc] Leave room"
+                "[Left][Up][Down][Right] Choose fighter   [Enter] Ready   [Esc] Leave room"
             }
             Page::Online if online.down.is_some() => "[Enter] Try again   [Esc] Back",
             Page::Online if !online.connected => "[Enter] Connect   [Esc] Back",
@@ -1929,7 +1929,7 @@ async fn main() {
                 "[Tab] Change input   [Enter] Create or join   [1]-[5] Public room   [Esc] Back"
             }
             Page::Selection => {
-                "[Left][Up][Down][Right] Preview   [Enter] Confirm   [Space] Start   [F] Reset   Or click a fighter twice"
+                "[Left][Up][Down][Right] Choose fighter   [Enter] Ready   [Space] Start battle   [F] Reset   [Esc] Back"
             }
             Page::Menu => "[Enter] Play   [V] Options   [C] Credits   [N] Lobby",
             Page::Play => "[O] Offline play   [N] Online play   [Esc] Back",

@@ -51,9 +51,9 @@ The page only contains the game. Online play still needs `lobby-server` running,
 ## Controls
 
 - Main menu: Enter opens Play, O starts offline selection, N opens the lobby, V opens options, C opens credits, and Esc exits. The Play screen uses the original offline and online icons.
-- Offline selection: use the arrow keys to preview and Enter to confirm, or click a character to preview, then click it again to confirm. Select Player 1 first, then Player 2. F resets; Space starts after both confirmations. A/D and J/L change the move descriptions.
+- Offline selection: use the arrow keys to preview and Enter to ready, or click a character to preview, then click it again. Select Player 1 first, then Player 2. F resets; Space starts once both are ready. A/D and J/L change the move descriptions.
 - Online input: in the lobby, Tab moves between fields and clears focus after the last field. Backspace removes a character. Cmd+A or Ctrl+A clears the field. Enter connects, creates a room, or joins when the code field has focus. With no input focus, 1–5 joins a visible public room.
-- In a room: Enter starts selection for the host. Left/Right changes your character; Enter selects Sohom if no character is selected. Space changes ready status. Esc leaves.
+- In a room: Enter starts selection for the host. The arrows change your character. Enter selects Sohom if none is selected, then toggles ready; the battle starts once both are ready. A/D and J/L change the move descriptions. Esc leaves.
 - Battle: 1–4 or click a move. Messages advance automatically. Space reveals local battle text. Esc opens pause.
 - Offline victory: R rematch, X character selection, Z main menu.
 - Online victory: Space returns both players to the lobby browser.
