@@ -80,7 +80,9 @@ Copy the release game executable into an app bundle after a rebuild. The current
 ## Code
 
 - `src/battle.rs`: content validation and separate local/online combat rules.
-- `src/main.rs`: menus, lobby, selection, audio and network event handling.
+- `src/main.rs`: menus, lobby, audio and network event handling.
+- `src/select.rs`: character select, shared by offline and online play.
+- `src/kit.rs`: the cards, chips, icons and animation shared by the menus and the battle.
 - `src/battle_screen.rs`: battle presentation: health plates, fighters, move cards, dialogue and effects.
 - `src/net.rs`: game connection worker.
 - `src/protocol.rs`: room messages and shared limits.
@@ -90,6 +92,6 @@ Copy the release game executable into an app bundle after a rebuild. The current
 
 ## UI Presentation
 
-The UI uses one stepped pixel frame for menus, controls, move cards, panels, fields and sliders. Navy backgrounds, cream panels and controls, dark text, gold highlights and mint/coral player markers share one palette. Press Start 2P is used for menus, move names, move descriptions and narration; Silkscreen handles numeric stats, tags and key hints. The title is lettered in Jersey 25 small capitals; original portraits, backgrounds and offline/online icons remain. Buttons share hover and press feedback; Play retains animated chevrons. All three fonts are under the SIL Open Font License (`assets/fonts/*-OFL.txt`). The Unity source remains unchanged.
+Menus, character select and battle share one look: navy cards with coloured edges and icon blocks, gold highlights and mint/coral player colours, with cards that slide in and lift under the pointer. Information panels, text fields and sliders are cream. Press Start 2P is used for menus, move names, move descriptions and narration; Silkscreen handles numeric stats, tags and key hints. The title is lettered in Jersey 25 small capitals; original portraits, backgrounds and offline/online icons remain. All three fonts are under the SIL Open Font License (`assets/fonts/*-OFL.txt`). The Unity source remains unchanged.
 
 The online player name saves automatically in `player.txt` beside the executable, alongside `volume.txt`. Keep the app in a writable location. `BULLAWARFARE_SERVER` overrides the built-in server address. Offline winner text now reveals progressively; room departures show a two-second return overlay.

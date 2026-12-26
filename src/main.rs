@@ -1,7 +1,9 @@
 mod assets;
 mod battle_screen;
+mod kit;
 #[cfg_attr(target_arch = "wasm32", path = "net_web.rs")]
 mod net;
+mod select;
 mod storage;
 #[cfg(target_arch = "wasm32")]
 mod web;
@@ -13,6 +15,7 @@ use macroquad::audio::{
     PlaySoundParams, Sound, load_sound_from_bytes, play_sound, set_sound_volume, stop_sound,
 };
 use macroquad::prelude::*;
+use select::{Selection, Side};
 use std::collections::HashMap;
 
 /// Tailscale Funnel address of the machine running `lobby-server`.
@@ -155,60 +158,6 @@ impl Ui {
             }
             x += advance;
         }
-    }
-
-    fn menu_button(&self, rect: Rect, label: &str, key: KeyCode) -> bool {
-        let hovered = Self::hovered(rect);
-        let held = hovered && is_mouse_button_down(MouseButton::Left);
-        let primary = label == "Play";
-        let face = Rect::new(
-            rect.x,
-            rect.y
-                + if held {
-                    5.
-                } else if hovered {
-                    -2.
-                } else {
-                    0.
-                },
-            rect.w,
-            rect.h,
-        );
-        let bright = primary || hovered;
-        self.frame(
-            face,
-            if bright { ACCENT } else { CREAM },
-            if bright { ACCENT } else { EDGE },
-        );
-        let size = if primary {
-            32
-        } else if face.w >= 200. {
-            24
-        } else {
-            16
-        };
-        let inner = Rect::new(face.x + 6., face.y, face.w - 12., face.h);
-        self.labelled(Some(key), label, inner, size, INK, true);
-        if (primary || hovered) && face.w >= 250. {
-            let step = if ((get_time() * 4.) as u64).is_multiple_of(2) {
-                0.
-            } else {
-                2.
-            };
-            self.body_centered(
-                ">",
-                Rect::new(face.x + 14. + step, face.y, 40., face.h),
-                24,
-                INK,
-            );
-            self.body_centered(
-                "<",
-                Rect::new(face.right() - 54. - step, face.y, 40., face.h),
-                24,
-                INK,
-            );
-        }
-        (hovered && is_mouse_button_pressed(MouseButton::Left)) || is_key_pressed(key)
     }
 
     fn frame(&self, rect: Rect, fill: Color, edge: Color) {
@@ -437,218 +386,15 @@ impl Ui {
         }
     }
 
-    fn wrap(&self, s: &str, rect: Rect, size: u16) {
+    fn wrap(&self, s: &str, rect: Rect, size: u16, color: Color) {
         let (size, lines) = self.fit(s, rect.size(), size);
         for (row, line) in lines.iter().enumerate() {
             let y = rect.y + f32::from(size) + row as f32 * f32::from(size) * LEADING;
             if y > rect.bottom() {
                 break;
             }
-            self.body(line, rect.x, y, size, INK);
+            self.body(line, rect.x, y, size, color);
         }
-    }
-
-    fn roster_layout(count: usize) -> (usize, f32) {
-        (1..=count)
-            .map(|columns| {
-                let rows = count.div_ceil(columns);
-                (
-                    columns,
-                    (1020. / columns as f32).min(180. / rows as f32).min(86.),
-                )
-            })
-            .max_by(|a, b| a.1.total_cmp(&b.1).then_with(|| b.0.cmp(&a.0)))
-            .unwrap()
-    }
-
-    fn roster_grid(
-        &self,
-        roster: &[Character],
-        y: f32,
-        selected: [Option<usize>; 2],
-        enabled: bool,
-    ) -> Option<usize> {
-        let (columns, side) = Self::roster_layout(roster.len());
-        let rows = roster.len().div_ceil(columns);
-        let mut chosen = None;
-        for (i, c) in roster.iter().enumerate() {
-            let row = i / columns;
-            let row_count = (roster.len() - row * columns).min(columns);
-            let rect = Rect::new(
-                (W - row_count as f32 * side) / 2. + (i % columns) as f32 * side + 2.,
-                y + (180. - rows as f32 * side) / 2. + row as f32 * side + 2.,
-                side - 4.,
-                side - 4.,
-            );
-            if self.button(rect, "", selected.contains(&Some(i)), enabled, None) {
-                chosen = Some(i);
-            }
-            let portrait = if side >= 70. {
-                rect.h - 24.
-            } else {
-                rect.h - 8.
-            };
-            self.image(
-                &c.sprite,
-                Rect::new(
-                    rect.x + (rect.w - portrait) / 2.,
-                    rect.y + 3.,
-                    portrait,
-                    portrait,
-                ),
-                false,
-                WHITE,
-            );
-            if side >= 70. {
-                self.body_centered(
-                    &c.name,
-                    Rect::new(rect.x, rect.bottom() - 22., rect.w, 20.),
-                    8,
-                    INK,
-                );
-            }
-            for (player, picked) in selected.iter().enumerate() {
-                if *picked == Some(i) {
-                    let badge = Rect::new(
-                        if player == 0 {
-                            rect.x
-                        } else {
-                            rect.right() - 22.
-                        },
-                        rect.y,
-                        22.,
-                        17.,
-                    );
-                    draw_rectangle(
-                        badge.x,
-                        badge.y,
-                        badge.w,
-                        badge.h,
-                        if player == 0 { MINT } else { CORAL },
-                    );
-                    self.body(
-                        &format!("P{}", player + 1),
-                        badge.x + 3.,
-                        badge.y + 12.,
-                        8,
-                        INK,
-                    );
-                }
-            }
-        }
-        chosen
-    }
-
-    fn roster_navigation(current: usize, count: usize) -> Option<usize> {
-        let columns = Self::roster_layout(count).0 as isize;
-        let step = if is_key_pressed(KeyCode::Right) {
-            1
-        } else if is_key_pressed(KeyCode::Left) {
-            -1
-        } else if is_key_pressed(KeyCode::Down) {
-            columns
-        } else if is_key_pressed(KeyCode::Up) {
-            -columns
-        } else {
-            return None;
-        };
-        Some((current as isize + step).rem_euclid(count as isize) as usize)
-    }
-
-    fn move_preview(
-        &self,
-        c: &Character,
-        index: &mut usize,
-        controls: Rect,
-        description: Rect,
-        keys: [Option<KeyCode>; 2],
-    ) {
-        if self.button(
-            Rect::new(controls.x, controls.y, 64., controls.h),
-            "<",
-            false,
-            true,
-            keys[0],
-        ) {
-            *index = (*index + 3) % 4;
-        }
-        if self.button(
-            Rect::new(controls.right() - 64., controls.y, 64., controls.h),
-            ">",
-            false,
-            true,
-            keys[1],
-        ) {
-            *index = (*index + 1) % 4;
-        }
-        let m = &c.moves[*index];
-        self.body_centered(
-            &m.name,
-            Rect::new(controls.x + 72., controls.y, controls.w - 144., controls.h),
-            16,
-            INK,
-        );
-        self.wrap(&m.description, description, 16);
-    }
-
-    /// One player's half of character select; offline and online play both draw this.
-    /// Returns whether its ready button was pressed.
-    fn fighter_panel(&self, p: usize, side: Side, move_index: &mut usize) -> bool {
-        let x = 40. + p as f32 * 520.;
-        self.panel(Rect::new(x, 315., 500., 368.));
-        self.body_centered(
-            &format!(
-                "{} / {}",
-                side.owner,
-                if side.ready { "Ready" } else { "Choosing" }
-            ),
-            Rect::new(x + 16., 323., 468., 36.),
-            16,
-            TEXT_ACCENT,
-        );
-        let Some(c) = side.character else {
-            self.body_centered(
-                "Choose a fighter",
-                Rect::new(x + 16., 470., 468., 40.),
-                16,
-                MUTED,
-            );
-            return false;
-        };
-        self.image(
-            &c.sprite,
-            Rect::new(x + 16., 355., 128., 128.),
-            p == 1,
-            WHITE,
-        );
-        self.body_centered(&c.name, Rect::new(x + 160., 362., 310., 32.), 24, INK);
-        self.centered(
-            &format!("HP {}  ATK {}  DEF {}", c.max_hp, c.attack, c.defense),
-            Rect::new(x + 160., 398., 310., 28.),
-            &self.menu_font,
-            21,
-            INK,
-        );
-        let pressed = self.button(
-            Rect::new(x + 160., 434., 310., 42.),
-            side.action,
-            side.ready,
-            side.enabled,
-            side.key,
-        );
-        let keys = if p == 0 {
-            [KeyCode::A, KeyCode::D]
-        } else {
-            [KeyCode::J, KeyCode::L]
-        };
-        self.move_preview(
-            c,
-            move_index,
-            Rect::new(x + 16., 494., 468., 42.),
-            Rect::new(x + 20., 552., 460., 116.),
-            keys.map(Some),
-        );
-        pressed
     }
 
     fn image(&self, path: &str, rect: Rect, flip: bool, color: Color) {
@@ -684,34 +430,34 @@ impl Ui {
         key: Option<KeyCode>,
     ) -> bool {
         let hovered = enabled && Self::hovered(rect);
-        let held = hovered && is_mouse_button_down(MouseButton::Left);
-        let face = Rect::new(rect.x, rect.y + if held { 3. } else { 0. }, rect.w, rect.h);
-        let portrait = label.is_empty();
-        let fill = if portrait || !enabled {
-            PANEL
-        } else if hovered || selected {
-            ACCENT
+        // The same card the battle deals its moves on.
+        let edge = if selected { ACCENT } else { EDGE };
+        let face = if enabled {
+            kit::card(rect, edge, hovered)
         } else {
-            CREAM
+            draw_rectangle(rect.x + 4., rect.y + 6., rect.w, rect.h, INK);
+            draw_rectangle(rect.x, rect.y, rect.w, rect.h, edge);
+            let fill = Color::from_rgba(62, 72, 102, 255);
+            draw_rectangle(rect.x + 4., rect.y + 4., rect.w - 8., rect.h - 8., fill);
+            rect
         };
-        self.frame(
-            face,
-            fill,
-            if enabled && (selected || hovered) {
-                ACCENT
-            } else {
-                EDGE
-            },
+        draw_rectangle(
+            face.x + 4.,
+            face.y + 4.,
+            face.w - 8.,
+            2.,
+            Color::new(1., 1., 1., 0.20),
         );
-        if selected {
-            draw_rectangle(face.x + 3., face.y + 5., 4., face.h - 10., ACCENT);
-        }
         self.labelled(
             key,
             label,
             Rect::new(face.x + 6., face.y, face.w - 12., face.h),
             16,
-            if enabled { INK } else { MUTED },
+            if enabled {
+                CREAM
+            } else {
+                Color::from_rgba(168, 178, 205, 255)
+            },
             enabled,
         );
         enabled
@@ -730,109 +476,6 @@ enum Page {
     Credits,
     Online,
     Disconnected,
-}
-
-/// What one half of character select shows.
-struct Side<'a> {
-    /// "Player 1" offline, the player's own name online.
-    owner: &'a str,
-    character: Option<&'a Character>,
-    ready: bool,
-    /// The ready button's label, whether this viewer may press it, and its key.
-    action: &'static str,
-    enabled: bool,
-    key: Option<KeyCode>,
-}
-
-struct Selection {
-    selected: [usize; 2],
-    confirmed: [bool; 2],
-    previewed: [bool; 2],
-    moves: [usize; 2],
-}
-
-impl Selection {
-    fn new() -> Self {
-        Self {
-            selected: [0, 1],
-            confirmed: [false; 2],
-            previewed: [false; 2],
-            moves: [0; 2],
-        }
-    }
-
-    fn draw(&mut self, ui: &Ui, roster: &[Character]) -> bool {
-        let player = if self.confirmed[0] { 1 } else { 0 };
-        for index in &mut self.selected {
-            *index = (*index).min(roster.len() - 1);
-        }
-        // Enter first shows a fighter; only a later press, on its button, readies it.
-        let shown = self.previewed;
-        if !self.confirmed[1] {
-            if let Some(index) = Ui::roster_navigation(self.selected[player], roster.len()) {
-                self.selected[player] = index;
-                self.previewed[player] = true;
-            }
-            if is_key_pressed(KeyCode::Enter) {
-                self.previewed[player] = true;
-            }
-        }
-        ui.body_centered(
-            if self.confirmed[1] {
-                "Both players ready. Start your battle."
-            } else if player == 0 {
-                "Player 1: choose your fighter"
-            } else {
-                "Player 2: choose your fighter"
-            },
-            Rect::new(40., 78., 1020., 40.),
-            24,
-            ACCENT,
-        );
-        if let Some(i) = ui.roster_grid(
-            roster,
-            125.,
-            std::array::from_fn(|p| self.previewed[p].then_some(self.selected[p])),
-            !self.confirmed[1],
-        ) {
-            if self.previewed[player] && self.selected[player] == i {
-                self.confirmed[player] = true;
-            } else {
-                self.selected[player] = i;
-                self.previewed[player] = true;
-            }
-        }
-        for (p, owner) in ["Player 1", "Player 2"].into_iter().enumerate() {
-            let turn = p == player && !self.confirmed[p];
-            let side = Side {
-                owner,
-                character: self.previewed[p].then(|| &roster[self.selected[p]]),
-                ready: self.confirmed[p],
-                action: "Ready",
-                enabled: turn,
-                key: (turn && shown[p]).then_some(KeyCode::Enter),
-            };
-            if ui.fighter_panel(p, side, &mut self.moves[p]) {
-                self.confirmed[p] = true;
-            }
-        }
-        if ui.button(
-            Rect::new(40., 710., 320., 46.),
-            "Reset Selections",
-            false,
-            true,
-            Some(KeyCode::F),
-        ) {
-            *self = Self::new();
-        }
-        ui.button(
-            Rect::new(650., 710., 410., 46.),
-            "Start Battle",
-            false,
-            self.confirmed.iter().all(|c| *c),
-            Some(KeyCode::Space),
-        )
-    }
 }
 
 /// Seconds to wait for the server's welcome before calling it down.
@@ -1043,7 +686,7 @@ impl Online {
             draw_rectangle(x, rect.y + (rect.h - 18.) / 2., 2., 18., INK);
         }
     }
-    fn draw(&mut self, ui: &Ui, roster: &[Character]) {
+    fn draw(&mut self, ui: &Ui, roster: &[Character], age: f64) {
         let previous = self.name.clone();
         if self.connected && is_key_pressed(KeyCode::Tab) {
             self.focus = match self.focus {
@@ -1163,11 +806,9 @@ impl Online {
                     let ready = room.ready[self.seat];
                     if selecting && !ready {
                         let current = mine.unwrap_or(0);
-                        let character =
-                            Ui::roster_navigation(current, roster.len()).or_else(|| {
-                                (mine.is_none() && is_key_pressed(KeyCode::Enter))
-                                    .then_some(current)
-                            });
+                        let character = select::navigation(current, roster.len()).or_else(|| {
+                            (mine.is_none() && is_key_pressed(KeyCode::Enter)).then_some(current)
+                        });
                         if let Some(character) = character {
                             self.send(Request::Select { character });
                         }
@@ -1179,9 +820,14 @@ impl Online {
                     } else {
                         "Choose your fighter".into()
                     };
-                    ui.body_centered(&title, Rect::new(40., 78., 1020., 40.), 24, ACCENT);
+                    let color = if selecting && !ready {
+                        kit::TEAM[self.seat]
+                    } else {
+                        ACCENT
+                    };
+                    select::title(ui, &title, color);
                     if let Some(character) =
-                        ui.roster_grid(roster, 125., room.selected, selecting && !ready)
+                        select::grid(ui, roster, room.selected, selecting && !ready, age)
                     {
                         self.send(Request::Select { character });
                     }
@@ -1189,7 +835,7 @@ impl Online {
                         let own = p == self.seat;
                         let side = Side {
                             owner: room.players[p].as_deref().unwrap_or("Player"),
-                            character: room.selected[p].map(|i| &roster[i]),
+                            fighter: room.selected[p],
                             ready: room.ready[p],
                             // A button you can press says what pressing it does; any
                             // other reports the state.
@@ -1201,12 +847,13 @@ impl Online {
                             enabled: own && selecting && mine.is_some(),
                             key: (own && selecting).then_some(KeyCode::Enter),
                         };
-                        if ui.fighter_panel(p, side, &mut self.move_index[p]) {
+                        if select::panel(ui, roster, p, side, &mut self.move_index[p], age) {
                             self.send(Request::Ready { ready: !ready });
                         }
                     }
+                    select::versus(ui);
                     ui.button(
-                        Rect::new(650., 710., 410., 46.),
+                        Rect::new(674., 718., 406., 42.),
                         "Starts When Both Ready",
                         false,
                         false,
@@ -1509,6 +1156,16 @@ async fn main() {
     let mut online = Online::new();
     let mut menu_started = get_time();
     let mut was_menu_scene = true;
+    // Entrances play from the moment the screen changes.
+    let mut scene = (Page::Menu, false);
+    let mut scene_since = get_time();
+    // Two fighters keep the main menu company, a new pair on each visit.
+    let pair = || {
+        let first = rand::gen_range(0, roster.len());
+        let second = (first + 1 + rand::gen_range(0, roster.len() - 1)) % roster.len();
+        [first, second]
+    };
+    let mut mascots = pair();
     let mut disconnected_until = 0.;
     // Everything is loaded, music included: the page can offer to start.
     #[cfg(target_arch = "wasm32")]
@@ -1613,6 +1270,7 @@ async fn main() {
         );
         if menu_scene && !was_menu_scene {
             menu_started = get_time();
+            mascots = pair();
         }
         was_menu_scene = menu_scene;
         clear_background(INK);
@@ -1635,6 +1293,11 @@ async fn main() {
         } else {
             0
         };
+        if scene != (page, choosing) {
+            scene = (page, choosing);
+            scene_since = get_time();
+        }
+        let age = get_time() - scene_since;
         if track != Some(desired_track) {
             if let Some(old) = track
                 && let Some(sound) = &music[old]
@@ -1682,25 +1345,80 @@ async fn main() {
         let mut start_local_battle = false;
         match page {
             Page::Menu => {
-                for (y, label, key, destination) in [
-                    (300., "Play", KeyCode::Enter, Page::Play),
-                    (380., "Options", KeyCode::V, Page::Options),
-                ] {
-                    if ui.menu_button(Rect::new(380., y, 340., 62.), label, key) {
-                        page = destination;
-                    }
+                // Fighters idle on their platforms either side of the menu.
+                for (side, &fighter) in mascots.iter().enumerate() {
+                    let enter = (1. - kit::arrival(age, 2)) * [-320., 320.][side];
+                    let x = [170., 930.][side] + enter;
+                    // Placed exactly as a fighter stands in battle.
+                    kit::platform(&ui, x, 620., 264.);
+                    kit::pixel_ellipse(x, 616., vec2(104., 16.), kit::fade(INK, 0.35));
+                    ui.image(
+                        &roster[fighter].sprite,
+                        Rect::new(x - 128., 386. + kit::idle(side, kit::PIXEL), 256., 256.),
+                        side == 1,
+                        WHITE,
+                    );
+                }
+                // Cards slide up one after another, like the moves in battle.
+                let rise = |slot: Rect, order| {
+                    let y = slot.y + (1. - kit::arrival(age, order)) * 520.;
+                    Rect::new(slot.x, y, slot.w, slot.h)
+                };
+                if kit::menu_card(
+                    &ui,
+                    rise(Rect::new(330., 290., 440., 88.), 0),
+                    "Play",
+                    &kit::PLAY,
+                    kit::ATTACK,
+                    KeyCode::Enter,
+                ) {
+                    page = Page::Play;
+                }
+                kit::pixel_arrow(550., 248. + kit::idle(0, 8.), 6., 3., INK);
+                kit::pixel_arrow(550., 248. + kit::idle(0, 8.), 6., 0., ACCENT);
+                if kit::menu_card(
+                    &ui,
+                    rise(Rect::new(330., 394., 440., 68.), 1),
+                    "Options",
+                    &kit::GEAR,
+                    kit::WEAKEN,
+                    KeyCode::V,
+                ) {
+                    page = Page::Options;
                 }
                 // A browser tab cannot be closed by the game, so it has no Exit button.
                 let web = cfg!(target_arch = "wasm32");
-                if !web && ui.menu_button(Rect::new(380., 460., 340., 62.), "Exit", KeyCode::Escape)
+                if !web
+                    && kit::menu_card(
+                        &ui,
+                        rise(Rect::new(330., 478., 440., 68.), 2),
+                        "Exit",
+                        &kit::DOOR,
+                        kit::ATTACK,
+                        KeyCode::Escape,
+                    )
                 {
                     break;
                 }
-                let row = if web { 468. } else { 548. };
-                if ui.menu_button(Rect::new(380., row, 164., 54.), "Credits", KeyCode::C) {
+                let row = if web { 478. } else { 562. };
+                if kit::menu_card(
+                    &ui,
+                    rise(Rect::new(330., row, 214., 68.), 3),
+                    "Credits",
+                    &kit::STAR,
+                    kit::HEAL,
+                    KeyCode::C,
+                ) {
                     page = Page::Credits;
                 }
-                if ui.menu_button(Rect::new(556., row, 164., 54.), "Lobby", KeyCode::N) {
+                if kit::menu_card(
+                    &ui,
+                    rise(Rect::new(556., row, 214., 68.), 4),
+                    "Lobby",
+                    &kit::GLOBE,
+                    kit::BOOST,
+                    KeyCode::N,
+                ) {
                     page = Page::Online;
                 }
                 if is_key_pressed(KeyCode::O) {
@@ -1709,51 +1427,56 @@ async fn main() {
                 }
             }
             Page::Play => {
-                for (x, image, label, note, key, destination) in [
+                for (side, (image, label, note, key, destination)) in [
                     (
-                        260.,
                         "OfflineButton.png",
                         "Offline Play",
-                        "Two on One Keyboard",
+                        "TWO ON ONE KEYBOARD",
                         KeyCode::O,
                         Page::Selection,
                     ),
                     (
-                        680.,
                         "OnlineButton.png",
                         "Online Play",
-                        "Join a Friend's Room",
+                        "JOIN A FRIEND'S ROOM",
                         KeyCode::N,
                         Page::Online,
                     ),
-                ] {
-                    let card = Rect::new(x - 110., 290., 380., 320.);
-                    let hovered = Ui::hovered(card);
-                    let offset = if hovered && is_mouse_button_down(MouseButton::Left) {
-                        3.
-                    } else {
-                        0.
-                    };
-                    ui.frame(
-                        Rect::new(card.x, card.y + offset, card.w, card.h),
-                        if hovered { ACCENT } else { PANEL },
-                        if hovered { ACCENT } else { EDGE },
+                ]
+                .into_iter()
+                .enumerate()
+                {
+                    let slide = (1. - kit::arrival(age, side)) * [-640., 640.][side];
+                    let slot = Rect::new([140., 570.][side] + slide, 280., 390., 372.);
+                    let hovered = Ui::hovered(slot);
+                    let color = kit::TEAM[side];
+                    let card = kit::card(slot, color, hovered);
+                    draw_rectangle(card.x + 4., card.y + 4., card.w - 8., 204., color);
+                    draw_rectangle(
+                        card.x + 4.,
+                        card.y + 4.,
+                        card.w - 8.,
+                        3.,
+                        kit::fade(WHITE, 0.3),
                     );
+                    let centre = card.x + card.w / 2.;
+                    let hop = if hovered { kit::idle(0, 8.) } else { 0. };
                     ui.image(
                         &format!("assets/ui/MainMenuScene/{image}"),
-                        Rect::new(x, 320. + offset, 160., 160.),
+                        Rect::new(centre - 80., card.y + 26. - hop, 160., 160.),
                         false,
                         WHITE,
                     );
-                    ui.labelled(
-                        Some(key),
-                        label,
-                        Rect::new(x - 100., 510. + offset, 360., 45.),
-                        24,
-                        INK,
-                        true,
-                    );
-                    ui.body_centered(note, Rect::new(x - 100., 562. + offset, 360., 35.), 16, INK);
+                    kit::banner(&ui, label, centre, card.y + 252., 24, CREAM);
+                    let width = kit::chip_width(&ui, note, 16);
+                    kit::chip(&ui, note, centre - width / 2., card.y + 276., 16, color);
+                    let cap = ui.keycap_width(key_name(key), 28.);
+                    ui.keycap(key_name(key), centre - cap / 2., card.y + 324., 28., true);
+                    if hovered {
+                        let y = slot.y - 44. + kit::idle(0, 8.);
+                        kit::pixel_arrow(centre, y, 6., 3., INK);
+                        kit::pixel_arrow(centre, y, 6., 0., ACCENT);
+                    }
                     if (hovered && is_mouse_button_pressed(MouseButton::Left))
                         || is_key_pressed(key)
                     {
@@ -1763,6 +1486,7 @@ async fn main() {
                         }
                     }
                 }
+                kit::diamond(&ui, 550., 462., 34., "OR", 16);
             }
             Page::Options => {
                 let panel = Rect::new(220., 235., 660., 430.);
@@ -1818,7 +1542,7 @@ async fn main() {
                     );
                 }
             }
-            Page::Online => online.draw(&ui, &roster),
+            Page::Online => online.draw(&ui, &roster, age),
             Page::Disconnected => {
                 draw_rectangle(0., 0., W, H, Color::new(0., 0., 0., 0.55));
                 ui.panel(Rect::new(200., 270., 700., 230.));
@@ -1839,7 +1563,7 @@ async fn main() {
                 }
             }
             Page::Selection => {
-                if selection.draw(&ui, &roster) {
+                if selection.draw(&ui, &roster, age) {
                     start_local_battle = true;
                 }
             }
@@ -1893,7 +1617,13 @@ async fn main() {
             && page != Page::Disconnected
             && online.room.is_none()
             && if matches!(page, Page::Play | Page::Options | Page::Credits) {
-                ui.menu_button(Rect::new(430., 722., 240., 48.), "Back", KeyCode::Escape)
+                ui.button(
+                    Rect::new(430., 722., 240., 44.),
+                    "Back",
+                    false,
+                    true,
+                    Some(KeyCode::Escape),
+                )
             } else {
                 ui.button(
                     Rect::new(920., 20., 140., 40.),

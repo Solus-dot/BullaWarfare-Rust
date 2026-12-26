@@ -1,6 +1,10 @@
 //! The battle page: arena, fighters, health plates, move cards, dialogue and effects.
 //! Combat rules live in battle.rs; this only plays back what they report.
 
+use crate::kit::{
+    ATTACK, BAD, BOOST, GOOD, HEAL, NIGHT, NIGHT_LIGHT, PIXEL, TEAM, WEAKEN, banner, chip,
+    chip_width, diamond, ease_out, fade, move_card, pixel_arrow, pixel_ellipse, platform, snap,
+};
 use crate::{ACCENT, CORAL, CREAM, H, INK, LEADING, MINT, TEXT_ACCENT, Ui, W, volume_control};
 use bulla_warfare::battle::{Battle, Character, Fighter, Move};
 use macroquad::prelude::*;
@@ -10,7 +14,6 @@ use std::f32::consts::PI;
 const FLOOR: f32 = 476.;
 /// Sprites are 32 x 32 art, so at this size one art pixel is `PIXEL` screen pixels.
 const FIGHTER: f32 = 256.;
-const PIXEL: f32 = 8.;
 /// Fighters animate in steps, like an 8-bit game.
 const FRAMES: f64 = 12.;
 const CENTRES: [f32; 2] = [250., 850.];
@@ -22,72 +25,6 @@ const SPEECH: Rect = Rect {
 };
 /// Seconds between a move starting and it landing.
 const IMPACT: f64 = 0.22;
-const TEAM: [Color; 2] = [MINT, CORAL];
-const NIGHT: Color = Color::from_rgba(24, 33, 56, 255);
-const NIGHT_LIGHT: Color = Color::from_rgba(43, 57, 90, 255);
-const ATTACK: Color = Color::from_rgba(232, 88, 80, 255);
-const HEAL: Color = Color::from_rgba(46, 170, 115, 255);
-const BOOST: Color = Color::from_rgba(226, 150, 30, 255);
-const WEAKEN: Color = Color::from_rgba(138, 102, 214, 255);
-const GOOD: Color = Color::from_rgba(104, 232, 150, 255);
-const BAD: Color = Color::from_rgba(255, 108, 108, 255);
-
-type Icon = [&'static str; 9];
-const SWORD: Icon = [
-    "......###",
-    ".....####",
-    "....####.",
-    ".#.####..",
-    ".#####...",
-    "..###....",
-    ".#####...",
-    "###..#...",
-    "##.......",
-];
-const HEART: Icon = [
-    ".........",
-    ".##...##.",
-    "####.####",
-    "#########",
-    "#########",
-    ".#######.",
-    "..#####..",
-    "...###...",
-    "....#....",
-];
-const ARROW_UP: Icon = [
-    "....#....",
-    "...###...",
-    "..#####..",
-    ".#######.",
-    "#########",
-    "...###...",
-    "...###...",
-    "...###...",
-    "...###...",
-];
-const ARROW_DOWN: Icon = [
-    "...###...",
-    "...###...",
-    "...###...",
-    "...###...",
-    "#########",
-    ".#######.",
-    "..#####..",
-    "...###...",
-    "....#....",
-];
-const DICE: Icon = [
-    ".#######.",
-    "#########",
-    "##.###.##",
-    "#########",
-    "####.####",
-    "#########",
-    "##.###.##",
-    "#########",
-    ".#######.",
-];
 
 /// What the player asked for; the caller owns navigation and the network.
 pub enum Action {
@@ -171,165 +108,6 @@ pub struct BattleScreen {
 
 fn approach(value: f32, target: f32, step: f32) -> f32 {
     value + (target - value).clamp(-step, step)
-}
-
-/// Moves a position onto the art's pixel grid.
-fn snap(value: f32) -> f32 {
-    (value / PIXEL).round() * PIXEL
-}
-
-/// An ellipse built from pixel rows.
-fn pixel_ellipse(x: f32, y: f32, radius: Vec2, color: Color) {
-    let rows = (radius.y / PIXEL) as i32;
-    for row in -rows..rows {
-        let top = row as f32 * PIXEL;
-        let across = (top + PIXEL / 2.) / radius.y;
-        let half = snap(radius.x * (1. - across * across).max(0.).sqrt());
-        draw_rectangle(x - half, y + top, half * 2., PIXEL, color);
-    }
-}
-
-/// A downward arrowhead seven blocks wide, `grow` pixels of outline around each row.
-fn pixel_arrow(x: f32, y: f32, block: f32, grow: f32, color: Color) {
-    for row in 0..4 {
-        let width = (7 - row * 2) as f32 * block;
-        draw_rectangle(
-            x - width / 2. - grow,
-            y + row as f32 * block - grow,
-            width + grow * 2.,
-            block + grow * 2.,
-            color,
-        );
-    }
-}
-
-fn ease_out(t: f32) -> f32 {
-    1. - (1. - t.clamp(0., 1.)).powi(3)
-}
-
-fn fade(color: Color, alpha: f32) -> Color {
-    Color::new(color.r, color.g, color.b, alpha)
-}
-
-/// Text with a hard drop shadow, centred on `x` with its baseline at `y`.
-fn banner(ui: &Ui, text: &str, x: f32, y: f32, size: u16, color: Color) {
-    // Whole multiples of the font's 8-pixel grid keep every block square.
-    let size = ((f32::from(size) / 8.).round().max(1.) * 8.) as u16;
-    let left = x - ui.body_width(text, size) / 2.;
-    let depth = (f32::from(size) / 8.).max(2.);
-    ui.body(text, left + depth, y + depth, size, fade(INK, color.a));
-    ui.body(text, left, y, size, color);
-}
-
-/// A coloured tag. Returns its width.
-fn chip(ui: &Ui, text: &str, x: f32, y: f32, size: u16, fill: Color) -> f32 {
-    let width = chip_width(ui, text, size);
-    let height = f32::from(size) + 9.;
-    draw_rectangle(x, y + 3., width, height, INK);
-    draw_rectangle(x, y, width, height, fill);
-    draw_rectangle(x, y, width, 2., fade(WHITE, 0.35));
-    ui.centered(
-        text,
-        Rect::new(x - 12., y, width + 24., height),
-        &ui.menu_font,
-        size,
-        if fill == GOOD || fill == ACCENT || fill == CREAM || fill == MINT || fill == CORAL {
-            INK
-        } else {
-            WHITE
-        },
-    );
-    width
-}
-
-fn chip_width(ui: &Ui, text: &str, size: u16) -> f32 {
-    (measure_text(text, Some(&ui.menu_font), size, 1.).width + 14.).round()
-}
-
-fn icon(rows: &Icon, x: f32, y: f32, pixel: f32, color: Color) {
-    for (row, line) in rows.iter().enumerate() {
-        for (column, cell) in line.bytes().enumerate() {
-            if cell == b'#' {
-                draw_rectangle(
-                    x + column as f32 * pixel,
-                    y + row as f32 * pixel,
-                    pixel,
-                    pixel,
-                    color,
-                );
-            }
-        }
-    }
-}
-
-fn move_style(m: &Move) -> (Color, &'static Icon) {
-    let random = !m.outcomes.is_empty();
-    let (color, symbol) = if m.damaging {
-        (ATTACK, &SWORD)
-    } else if m.healing && (m.heal > 0 || random) {
-        (HEAL, &HEART)
-    } else if m.self_attack > 0 || m.self_defense > 0 {
-        (BOOST, &ARROW_UP)
-    } else {
-        (WEAKEN, &ARROW_DOWN)
-    };
-    (color, if random { &DICE } else { symbol })
-}
-
-fn move_tags(m: &Move) -> Vec<(String, Color)> {
-    let mut tags = Vec::new();
-    let random = !m.outcomes.is_empty();
-    if m.damaging {
-        let powers = m.outcomes.iter().map(|o| o.damage);
-        let (low, high) = (
-            powers.clone().min().unwrap_or(m.damage),
-            powers.max().unwrap_or(m.damage),
-        );
-        if low != high {
-            tags.push((format!("PWR {low}-{high}"), ATTACK));
-        } else if low > 0 {
-            tags.push((format!("PWR {low}"), ATTACK));
-        }
-    }
-    if m.true_damage > 0 {
-        tags.push((format!("TRUE {}", m.true_damage), ATTACK));
-    }
-    if m.healing && m.heal > 0 {
-        tags.push((format!("HEAL {}%", m.heal), HEAL));
-    }
-    if m.healing && m.opp_heal > 0 {
-        tags.push((format!("FOE HEAL {}%", m.opp_heal), BAD));
-    }
-    if random {
-        tags.push(("RANDOM".into(), WEAKEN));
-    } else {
-        if m.stat_change {
-            // Raising your own stats or lowering the foe's is good for you.
-            for (label, value, helps) in [
-                ("ATK", m.self_attack, m.self_attack > 0),
-                ("DEF", m.self_defense, m.self_defense > 0),
-                ("FOE ATK", m.opp_attack, m.opp_attack < 0),
-                ("FOE DEF", m.opp_defense, m.opp_defense < 0),
-            ] {
-                if value != 0 {
-                    tags.push((format!("{label} {value:+}"), if helps { HEAL } else { BAD }));
-                }
-            }
-        }
-        if m.flinch > 0 {
-            tags.push((format!("FLINCH {}%", m.flinch), WEAKEN));
-        }
-    }
-    if m.accuracy < 100 {
-        tags.push((format!("HIT {}%", m.accuracy), BOOST));
-    }
-    if m.recoil > 0. {
-        tags.push((format!("RECOIL {:.0}%", m.recoil * 100.), BAD));
-    }
-    if m.recharge {
-        tags.push(("RECHARGE".into(), BAD));
-    }
-    tags
 }
 
 impl BattleScreen {
@@ -644,12 +422,7 @@ impl BattleScreen {
         }
         for centre in CENTRES {
             // Three screen pixels per art pixel.
-            ui.image(
-                "assets/ui/BattleScene/BattleStation.png",
-                Rect::new(centre - 132. + jolt.x, FLOOR - 40. + jolt.y, 264., 81.),
-                false,
-                WHITE,
-            );
+            platform(ui, centre + jolt.x, FLOOR + jolt.y, 264.);
         }
     }
 
@@ -922,10 +695,7 @@ impl BattleScreen {
     }
 
     fn badge(&self, ui: &Ui) {
-        draw_poly(554., 60., 4, 52., 0., fade(INK, 0.6));
-        draw_poly(550., 54., 4, 52., 0., ACCENT);
-        draw_poly(550., 54., 4, 45., 0., NIGHT);
-        banner(ui, "VS", 552., 66., 24, ACCENT);
+        diamond(ui, 550., 54., 52., "VS", 24);
         let label = format!(
             "{} {}",
             if self.networked { "ROUND" } else { "TURN" },
@@ -1007,65 +777,8 @@ impl BattleScreen {
 
     fn card(&self, ui: &Ui, m: &Move, index: usize, slot: Rect) -> bool {
         let hovered = Ui::hovered(slot);
-        let held = hovered && is_mouse_button_down(MouseButton::Left);
-        let lift = if held {
-            3.
-        } else if hovered {
-            -5.
-        } else {
-            0.
-        };
-        let rect = Rect::new(slot.x, slot.y + lift, slot.w, slot.h);
-        let (color, symbol) = move_style(m);
-        draw_rectangle(slot.x + 5., slot.y + 7., slot.w, slot.h, INK);
-        let edge = if hovered { ACCENT } else { color };
-        draw_rectangle(rect.x, rect.y, rect.w, rect.h, edge);
-        draw_rectangle(
-            rect.x + 4.,
-            rect.y + 4.,
-            rect.w - 8.,
-            rect.h - 8.,
-            if hovered { NIGHT_LIGHT } else { NIGHT },
-        );
-        draw_rectangle(rect.x + 4., rect.y + 4., 70., rect.h - 8., color);
-        draw_rectangle(rect.x + 4., rect.y + 4., rect.w - 8., 3., fade(WHITE, 0.2));
-        let bounce = if hovered {
-            (self.clock as f32 * 11.).sin() * 4.
-        } else {
-            0.
-        };
-        let at = vec2(rect.x + 12., rect.y + 17. + bounce);
-        icon(symbol, at.x + 3., at.y + 4., 6., INK);
-        icon(symbol, at.x, at.y, 6., CREAM);
-
-        // Wide enough for the longest move name at full size.
-        let name_size = ui.body_size(&m.name, rect.w - 90., 24);
-        ui.body(
-            &m.name,
-            rect.x + 84.,
-            rect.y + 29. + f32::from(name_size) * 0.44,
-            name_size,
-            CREAM,
-        );
         let number = ["1", "2", "3", "4"][index];
-        ui.keycap(number, rect.right() - 40., rect.y + 52., 28., true);
-
-        let tags = move_tags(m);
-        let room = rect.w - 130.;
-        let mut size = 17;
-        while size > 11
-            && tags
-                .iter()
-                .map(|(text, _)| chip_width(ui, text, size) + 7.)
-                .sum::<f32>()
-                > room
-        {
-            size -= 1;
-        }
-        let mut x = rect.x + 84.;
-        for (text, color) in &tags {
-            x += chip(ui, text, x, rect.y + 55., size, *color) + 7.;
-        }
+        move_card(ui, m, slot, Some(number), hovered);
         (hovered && is_mouse_button_pressed(MouseButton::Left))
             || is_key_pressed([KeyCode::Key1, KeyCode::Key2, KeyCode::Key3, KeyCode::Key4][index])
     }
