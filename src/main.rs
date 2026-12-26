@@ -1621,15 +1621,16 @@ async fn main() {
             zoom: vec2(2. / W, 2. / H),
             ..Default::default()
         });
-        let desired_track = if page == Page::Battle {
-            2
-        } else if page == Page::Selection
+        // Character select, offline or online: it has its own music and backdrop.
+        let choosing = page == Page::Selection
             || (page == Page::Online
                 && online
                     .room
                     .as_ref()
-                    .is_some_and(|r| matches!(r.phase, Phase::Selection | Phase::Countdown)))
-        {
+                    .is_some_and(|r| matches!(r.phase, Phase::Selection | Phase::Countdown)));
+        let desired_track = if page == Page::Battle {
+            2
+        } else if choosing {
             1
         } else {
             0
@@ -1656,7 +1657,7 @@ async fn main() {
         }
         if page != Page::Battle {
             ui.image(
-                if page == Page::Selection {
+                if choosing {
                     "assets/ui/CharacterSelect/CharacterSelectBG.png"
                 } else {
                     "assets/ui/MainMenuScene/MainMenuBG.png"
