@@ -551,15 +551,15 @@ impl Online {
     }
     /// The server stopped answering, or never did.
     fn server_down(&mut self) {
-        let why = if self.connected {
-            "The connection to the server dropped."
+        let what = if self.connected {
+            "Connection lost"
         } else {
-            "The lobby server is not answering."
+            "Server down"
         };
         self.disconnect();
-        self.down = Some(why);
+        self.down = Some(what);
     }
-    fn draw_server_down(&mut self, ui: &Ui, why: &str) {
+    fn draw_server_down(&mut self, ui: &Ui, what: &str) {
         let paint = |rows: &[&str], x: f32, y: f32| {
             for (row, line) in rows.iter().enumerate() {
                 for (column, cell) in line.bytes().enumerate() {
@@ -577,24 +577,23 @@ impl Online {
                 }
             }
         };
-        let panel = Rect::new(180., 110., 740., 530.);
-        kit::section(ui, panel, "Server down", &kit::GLOBE, kit::ATTACK);
+        let panel = Rect::new(180., 110., 740., 490.);
+        kit::section(ui, panel, what, &kit::GLOBE, kit::ATTACK);
         paint(&SAD_SERVER, 422., 200.);
         paint(&UNPLUGGED, 638., 336.);
         if get_time() % 0.6 < 0.4 {
             paint(&SPARK, 390., 192.);
             paint(&SPARK, 674., 216.);
         }
-        ui.body_centered(why, Rect::new(200., 418., 700., 28.), 16, CREAM);
         ui.body_centered(
             "Offline play still works.",
-            Rect::new(200., 450., 700., 28.),
+            Rect::new(200., 426., 700., 28.),
             16,
-            MUTED,
+            CREAM,
         );
         if kit::color_button(
             ui,
-            Rect::new(370., 540., 360., 52.),
+            Rect::new(370., 500., 360., 52.),
             "Try Again",
             kit::BOOST,
             Some(KeyCode::Enter),
@@ -657,38 +656,26 @@ impl Online {
                 _ => 3,
             };
         }
-        if let Some(why) = self.down {
-            self.draw_server_down(ui, why);
+        if let Some(what) = self.down {
+            self.draw_server_down(ui, what);
         } else if !self.connected {
-            let panel = Rect::new(180., 190., 740., 370.);
+            let panel = Rect::new(180., 240., 740., 270.);
             let content = Rect::new(panel.x + 40., panel.y, panel.w - 80., panel.h);
             kit::section(ui, panel, "Play Together", &kit::GLOBE, kit::BOOST);
-            ui.body(
-                "Player Name (15 Characters)",
-                content.x,
-                panel.y + 110.,
-                16,
-                CREAM,
-            );
+            ui.body("Your name", content.x, panel.y + 98., 16, CREAM);
             // The only field, so it always has the keyboard.
             self.focus = 2;
             Self::input(
                 ui,
-                Rect::new(content.x, panel.y + 130., content.w, 45.),
+                Rect::new(content.x, panel.y + 112., content.w, 45.),
                 &mut self.name,
                 &mut self.focus,
                 2,
                 15,
             );
-            ui.body_centered(
-                "Your friend will see this name.",
-                Rect::new(content.x, panel.y + 300., content.w, 42.),
-                16,
-                MUTED,
-            );
             if kit::action(
                 ui,
-                Rect::new(panel.x + (panel.w - 360.) / 2., panel.y + 220., 360., 52.),
+                Rect::new(panel.x + (panel.w - 360.) / 2., panel.y + 188., 360., 52.),
                 if self.connection.is_some() {
                     "Connecting..."
                 } else {
@@ -707,24 +694,12 @@ impl Online {
         } else if let Some(room) = self.room.clone() {
             match room.phase {
                 Phase::Lobby => {
-                    let header = Rect::new(180., 90., 740., 180.);
+                    let header = Rect::new(180., 90., 740., 130.);
                     kit::section(ui, header, &room.name, &kit::GLOBE, kit::BOOST);
-                    kit::banner(ui, &room.code, 550., 204., 48, ACCENT);
-                    ui.body_centered(
-                        if room.players[1].is_none() {
-                            "Share this code to invite a friend."
-                        } else if self.seat == 0 {
-                            "Both players are here. Start selection."
-                        } else {
-                            "Waiting for the host to start."
-                        },
-                        Rect::new(200., 224., 700., 32.),
-                        16,
-                        MUTED,
-                    );
+                    kit::banner(ui, &room.code, 550., 202., 48, ACCENT);
                     // One card a side, in the colours the two will fight in.
                     for (p, player) in room.players.iter().enumerate() {
-                        let slot = Rect::new(180. + p as f32 * 395., 300., 345., 150.);
+                        let slot = Rect::new(180. + p as f32 * 395., 250., 345., 150.);
                         kit::card(slot, kit::TEAM[p], false);
                         let tag = ["HOST", "GUEST"][p];
                         let width = kit::chip_width(ui, tag, 16);
@@ -737,26 +712,34 @@ impl Online {
                             if player.is_some() { CREAM } else { MUTED },
                         );
                     }
-                    kit::diamond(ui, 550., 375., 30., "VS", 16);
-                    let full = self.seat == 0 && room.players[1].is_some();
-                    if kit::action(
-                        ui,
-                        Rect::new(370., 500., 360., 52.),
-                        "Start Game",
-                        kit::HEAL,
-                        full,
-                        Some(KeyCode::Enter),
-                    ) {
-                        self.send(Request::Start);
-                    }
-                    if ui.button(
-                        Rect::new(370., 576., 360., 48.),
-                        "Remove Guest",
-                        false,
-                        full,
-                        None,
-                    ) {
-                        self.send(Request::Kick);
+                    kit::diamond(ui, 550., 325., 30., "VS", 16);
+                    if self.seat != 0 {
+                        let slot = Rect::new(370., 450., 360., 52.);
+                        kit::card(slot, ACCENT, false);
+                        ui.body_centered("Waiting for the host", slot, 16, CREAM);
+                    } else {
+                        let full = room.players[1].is_some();
+                        if kit::action(
+                            ui,
+                            Rect::new(370., 450., 360., 52.),
+                            "Start Game",
+                            kit::HEAL,
+                            full,
+                            Some(KeyCode::Enter),
+                        ) {
+                            self.send(Request::Start);
+                        }
+                        if full
+                            && ui.button(
+                                Rect::new(370., 522., 360., 48.),
+                                "Remove Guest",
+                                false,
+                                true,
+                                None,
+                            )
+                        {
+                            self.send(Request::Kick);
+                        }
                     }
                 }
                 Phase::Selection | Phase::Countdown => {
@@ -775,19 +758,13 @@ impl Online {
                             self.send(Request::Select { character });
                         }
                     }
-                    let title = if !selecting {
-                        format!("Starting in {}...", self.countdown)
-                    } else if ready {
-                        "Waiting for the other player".into()
-                    } else {
-                        "Choose your fighter".into()
-                    };
-                    let color = if selecting && !ready {
-                        kit::TEAM[self.seat]
-                    } else {
-                        ACCENT
-                    };
-                    select::title(ui, &title, color);
+                    // Once ready, the two panels say who is still being waited for.
+                    if !selecting {
+                        let countdown = format!("Starting in {}...", self.countdown);
+                        select::title(ui, &countdown, ACCENT);
+                    } else if !ready {
+                        select::title(ui, "Choose your fighter", kit::TEAM[self.seat]);
+                    }
                     if let Some(character) =
                         select::grid(ui, roster, room.selected, selecting && !ready, age)
                     {
@@ -799,13 +776,6 @@ impl Online {
                             owner: room.players[p].as_deref().unwrap_or("Player"),
                             fighter: room.selected[p],
                             ready: room.ready[p],
-                            // A button you can press says what pressing it does; any
-                            // other reports the state.
-                            action: if room.ready[p] == (own && selecting) {
-                                "Not Ready"
-                            } else {
-                                "Ready"
-                            },
                             enabled: own && selecting && mine.is_some(),
                             key: (own && selecting).then_some(KeyCode::Enter),
                         };
@@ -814,19 +784,12 @@ impl Online {
                         }
                     }
                     select::versus(ui);
-                    ui.button(
-                        Rect::new(674., 718., 406., 42.),
-                        "Starts When Both Ready",
-                        false,
-                        false,
-                        None,
-                    );
                 }
                 _ => {}
             }
             if ui.button(
                 Rect::new(830., 20., 230., 40.),
-                "Leave Room",
+                "Leave",
                 false,
                 true,
                 Some(KeyCode::Escape),
@@ -834,21 +797,20 @@ impl Online {
                 self.send(Request::Leave);
             }
         } else {
-            let create = Rect::new(24., 90., 505., 224.);
+            let create = Rect::new(24., 90., 505., 188.);
             kit::section(ui, create, "Create a Room", &kit::PLAY, kit::BOOST);
-            let join = Rect::new(544., 90., 532., 224.);
+            let join = Rect::new(544., 90., 532., 188.);
             kit::section(ui, join, "Join by Code", &kit::DOOR, kit::HEAL);
-            ui.body("Room Name", 40., 172., 16, CREAM);
             Self::input(
                 ui,
-                Rect::new(40., 184., 470., 45.),
+                Rect::new(40., 162., 470., 45.),
                 &mut self.room_name,
                 &mut self.focus,
                 3,
                 15,
             );
             if ui.button(
-                Rect::new(40., 248., 180., 45.),
+                Rect::new(40., 218., 180., 45.),
                 if self.private { "Private" } else { "Public" },
                 self.private,
                 true,
@@ -858,7 +820,7 @@ impl Online {
             }
             if kit::color_button(
                 ui,
-                Rect::new(230., 248., 280., 45.),
+                Rect::new(230., 218., 280., 45.),
                 "Create Room",
                 kit::BOOST,
                 (self.focus != 4).then_some(KeyCode::Enter),
@@ -868,10 +830,9 @@ impl Online {
                     private: self.private,
                 });
             }
-            ui.body("Six-character code", 560., 172., 16, CREAM);
             Self::input(
                 ui,
-                Rect::new(560., 184., 500., 45.),
+                Rect::new(560., 162., 500., 45.),
                 &mut self.code,
                 &mut self.focus,
                 4,
@@ -879,7 +840,7 @@ impl Online {
             );
             if kit::action(
                 ui,
-                Rect::new(560., 248., 500., 45.),
+                Rect::new(560., 218., 500., 45.),
                 "Join Room",
                 kit::HEAL,
                 self.code.len() == 6,
@@ -890,21 +851,12 @@ impl Online {
                 });
             }
             self.code = self.code.trim().to_ascii_uppercase();
-            kit::banner(ui, "Open Rooms", 550., 356., 24, ACCENT);
             if self.rooms.is_empty() {
-                kit::card(Rect::new(40., 378., 1020., 180.), kit::WEAKEN, false);
-                ui.body_centered(
-                    "No open rooms yet",
-                    Rect::new(64., 413., 972., 45.),
-                    24,
-                    CREAM,
-                );
-                ui.body_centered(
-                    "Create a room, or ask your friend for a join code.",
-                    Rect::new(64., 467., 972., 40.),
-                    16,
-                    MUTED,
-                );
+                let empty = Rect::new(40., 310., 1020., 90.);
+                kit::card(empty, kit::WEAKEN, false);
+                ui.body_centered("No open rooms yet", empty, 24, CREAM);
+            } else {
+                kit::banner(ui, "Open Rooms", 550., 324., 24, ACCENT);
             }
             self.list_page = self.list_page.min(self.rooms.len().saturating_sub(1) / 5);
             if get_time() - self.last_list > 2. {
@@ -920,9 +872,9 @@ impl Online {
                 .collect();
             for (row, room) in visible.iter().enumerate() {
                 if ui.button(
-                    Rect::new(40., 378. + row as f32 * 52., 1020., 45.),
+                    Rect::new(40., 342. + row as f32 * 52., 1020., 45.),
                     &format!(
-                        "{} / {} / 1 of 2 players",
+                        "{} / {}",
                         room.name,
                         room.players[0].as_deref().unwrap_or("Host")
                     ),
@@ -943,22 +895,20 @@ impl Online {
                     });
                 }
             }
-            if ui.button(
-                Rect::new(40., 650., 260., 45.),
-                "Previous Rooms",
-                false,
-                self.list_page > 0,
-                None,
-            ) {
+            if self.list_page > 0
+                && ui.button(
+                    Rect::new(40., 612., 200., 45.),
+                    "Previous",
+                    false,
+                    true,
+                    None,
+                )
+            {
                 self.list_page -= 1;
             }
-            if ui.button(
-                Rect::new(800., 650., 260., 45.),
-                "Next Rooms",
-                false,
-                (self.list_page + 1) * 5 < self.rooms.len(),
-                None,
-            ) {
+            if (self.list_page + 1) * 5 < self.rooms.len()
+                && ui.button(Rect::new(860., 612., 200., 45.), "Next", false, true, None)
+            {
                 self.list_page += 1;
             }
         }
@@ -1024,14 +974,9 @@ fn volume_control(ui: &Ui, volume: &mut u8, rect: Rect) {
         *volume = (*volume + 10).min(100);
         sound::play(Sfx::Blip);
     }
-    ui.keyline(
-        "[Left][Right] Adjust Volume",
-        Rect::new(rect.x, rect.y + 140., rect.w, 35.),
-        &ui.font,
-        16,
-        MUTED,
-        24.,
-    );
+    // The keys that move it, one at each end.
+    ui.keycap("Left", bar.x - 46., bar.y + 1., 28., true);
+    ui.keycap("Right", bar.right() + 18., bar.y + 1., 28., true);
     if *volume != previous {
         storage::save("volume.txt", &volume.to_string());
     }
@@ -1145,7 +1090,7 @@ async fn main() {
                 Event::Welcome => {
                     online.connected = true;
                     online.focus = 0;
-                    online.status = "Connected".into();
+                    online.status.clear();
                     online.send(Request::List);
                 }
                 Event::Rooms { rooms }
@@ -1300,8 +1245,6 @@ async fn main() {
                 Rect::new(90., 55., 920., 130.),
                 (((get_time() - menu_started) / 0.4).floor() as f32 + 1.).min(5.) / 5.,
             );
-        } else if page != Page::Battle {
-            ui.wordmark(Rect::new(28., 12., 340., 55.), 46, ACCENT);
         }
         let mut start_local_battle = false;
         match page {
@@ -1375,27 +1318,20 @@ async fn main() {
                 }
             }
             Page::Play => {
-                for (side, (image, label, note, key, destination)) in [
+                for (side, (image, label, key, destination)) in [
                     (
                         "OfflineButton.png",
                         "Offline Play",
-                        "TWO ON ONE KEYBOARD",
                         KeyCode::O,
                         Page::Selection,
                     ),
-                    (
-                        "OnlineButton.png",
-                        "Online Play",
-                        "JOIN A FRIEND'S ROOM",
-                        KeyCode::N,
-                        Page::Online,
-                    ),
+                    ("OnlineButton.png", "Online Play", KeyCode::N, Page::Online),
                 ]
                 .into_iter()
                 .enumerate()
                 {
                     let slide = (1. - kit::arrival(age, side)) * [-640., 640.][side];
-                    let slot = Rect::new([140., 570.][side] + slide, 280., 390., 372.);
+                    let slot = Rect::new([140., 570.][side] + slide, 290., 390., 340.);
                     let hovered = Ui::hovered(slot);
                     let color = kit::TEAM[side];
                     let card = kit::card(slot, color, hovered);
@@ -1415,11 +1351,9 @@ async fn main() {
                         false,
                         WHITE,
                     );
-                    kit::banner(&ui, label, centre, card.y + 252., 24, CREAM);
-                    let width = kit::chip_width(&ui, note, 16);
-                    kit::chip(&ui, note, centre - width / 2., card.y + 276., 16, color);
+                    kit::banner(&ui, label, centre, card.y + 258., 24, CREAM);
                     let cap = ui.keycap_width(key_name(key), 28.);
-                    ui.keycap(key_name(key), centre - cap / 2., card.y + 324., 28., true);
+                    ui.keycap(key_name(key), centre - cap / 2., card.y + 288., 28., true);
                     if hovered {
                         let y = slot.y - 44. + kit::idle(0, 8.);
                         kit::pixel_arrow(centre, y, 6., 3., INK);
@@ -1435,21 +1369,14 @@ async fn main() {
                         }
                     }
                 }
-                kit::diamond(&ui, 550., 462., 34., "OR", 16);
             }
             Page::Options => {
-                let panel = Rect::new(220., 235., 660., 430.);
+                let panel = Rect::new(220., 270., 660., 230.);
                 kit::section(&ui, panel, "Options", &kit::GEAR, kit::WEAKEN);
                 volume_control(
                     &ui,
                     &mut volume,
-                    Rect::new(panel.x + 40., panel.y + 120., panel.w - 80., 190.),
-                );
-                ui.body_centered(
-                    "Volume Is Saved Automatically",
-                    Rect::new(panel.x, panel.y + 350., panel.w, 35.),
-                    16,
-                    MUTED,
+                    Rect::new(panel.x + 40., panel.y + 72., panel.w - 80., 130.),
                 );
             }
             Page::Credits => {
@@ -1488,15 +1415,10 @@ async fn main() {
             Page::Online => online.draw(&ui, &roster, age),
             Page::Disconnected => {
                 draw_rectangle(0., 0., W, H, Color::new(0., 0., 0., 0.55));
-                let panel = Rect::new(200., 260., 700., 240.);
+                let panel = Rect::new(200., 300., 700., 160.);
                 kit::section(&ui, panel, "Disconnected", &kit::DOOR, kit::ATTACK);
-                ui.body_centered(&online.status, Rect::new(224., 340., 652., 60.), 24, CREAM);
-                ui.body_centered(
-                    "Returning to Lobby...",
-                    Rect::new(224., 420., 652., 50.),
-                    16,
-                    MUTED,
-                );
+                // It returns to the lobby by itself, two seconds on.
+                ui.body_centered(&online.status, Rect::new(224., 370., 652., 70.), 24, CREAM);
                 if get_time() >= disconnected_until {
                     page = Page::Online;
                 }
@@ -1578,41 +1500,29 @@ async fn main() {
             }
             page = Page::Menu;
         }
-        draw_rectangle(0., 776., W, 24., INK);
+        // The bottom bar lists only keys that nothing else on screen shows.
+        const ARROWS: &str = "[Left][Up][Down][Right] Choose fighter";
+        let choosing_online = online
+            .room
+            .as_ref()
+            .is_some_and(|r| r.phase == Phase::Selection && !r.ready[online.seat]);
         let hint = match page {
             Page::Battle => battle.as_ref().map_or("", BattleScreen::hint),
-            Page::Disconnected => "Returning to the lobby...",
-            Page::Online
-                if online
-                    .room
-                    .as_ref()
-                    .is_some_and(|r| r.phase == Phase::Lobby) =>
-            {
-                "[Enter] Start game   [Esc] Leave room"
-            }
-            Page::Online if online.room.is_some() => {
-                "[Left][Up][Down][Right] Choose fighter   [Enter] Ready   [Esc] Leave room"
-            }
-            Page::Online if online.down.is_some() => "[Enter] Try again   [Esc] Back",
-            Page::Online if !online.connected => "[Enter] Connect   [Esc] Back",
-            Page::Online => {
-                "[Tab] Change input   [Enter] Create or join   [1]-[5] Public room   [Esc] Back"
-            }
-            Page::Selection => {
-                "[Left][Up][Down][Right] Choose fighter   [Enter] Ready   [Space] Start battle   [F] Reset   [Esc] Back"
-            }
-            Page::Menu => "[Enter] Play   [V] Options   [C] Credits   [N] Lobby",
-            Page::Play => "[O] Offline play   [N] Online play   [Esc] Back",
-            Page::Options | Page::Credits => "[Esc] Back",
+            Page::Selection if selection.choosing() => ARROWS,
+            Page::Online if choosing_online => ARROWS,
+            _ => "",
         };
-        ui.keyline(
-            hint,
-            Rect::new(16., 776., W - 32., 24.),
-            &ui.menu_font,
-            16,
-            WHITE,
-            20.,
-        );
+        if !hint.is_empty() {
+            draw_rectangle(0., 776., W, 24., INK);
+            ui.keyline(
+                hint,
+                Rect::new(16., 776., W - 32., 24.),
+                &ui.menu_font,
+                16,
+                WHITE,
+                20.,
+            );
+        }
         while get_char_pressed().is_some() {}
         effects.flush(f32::from(volume) / 100.);
         next_frame().await;

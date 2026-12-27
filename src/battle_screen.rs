@@ -155,19 +155,14 @@ impl BattleScreen {
         self.play();
     }
 
+    /// The keys that no button or card shows.
     pub fn hint(&self) -> &'static str {
-        if self.paused {
-            "[Space][Esc] Resume   [R] Restart offline battle   [Z] Main menu"
-        } else if self.finished_at.is_some() {
-            if self.networked {
-                "[Space] Return to lobby"
-            } else {
-                "[R] Rematch   [X] Character select   [Z] Main menu"
-            }
-        } else if self.networked {
-            "[1][2][3][4] or click a move   Results advance automatically   [Esc] Pause"
+        if self.paused || self.finished_at.is_some() {
+            ""
+        } else if self.reading && !self.networked {
+            "[Space] Next text   [Esc] Pause"
         } else {
-            "[1][2][3][4] or click a move   [Space] Next text   [Esc] Pause"
+            "[Esc] Pause"
         }
     }
 
@@ -414,7 +409,7 @@ impl BattleScreen {
             let active = (choosing && chooser == seat) || self.actor() == Some(seat);
             self.plate(ui, roster, seat, owner, active);
         }
-        self.badge(ui);
+        diamond(ui, 550., 54., 52., "VS", 24);
         self.splashes(ui);
 
         if self.paused {
@@ -423,7 +418,7 @@ impl BattleScreen {
         if choosing {
             self.moves(ui, roster, chooser, net.is_some())
         } else if self.reading {
-            self.dialogue(ui, roster);
+            self.dialogue(ui);
             None
         } else if let Some(winner) = self.battle.winner {
             self.victory(ui, roster, winner, net.as_ref())
@@ -631,8 +626,13 @@ impl BattleScreen {
 
         const TEXT_X: f32 = 110.;
         const TEXT_W: f32 = 326.;
-        let tag = owner.map_or_else(|| format!("P{}", seat + 1), str::to_uppercase);
-        let tag_width = chip_width(ui, &tag, 14);
+        // A player named after their fighter needs no second copy of the name.
+        let tag = match owner {
+            Some(owner) if owner.eq_ignore_ascii_case(&c.name) => None,
+            Some(owner) => Some(owner.to_uppercase()),
+            None => Some(format!("P{}", seat + 1)),
+        };
+        let tag_width = tag.as_ref().map_or(0., |tag| chip_width(ui, tag, 14));
         let name_size = ui.body_size(&c.name, TEXT_W - tag_width - 8., 24);
         let name_width = ui.body_width(&c.name, name_size);
         ui.body(
@@ -642,14 +642,16 @@ impl BattleScreen {
             name_size,
             CREAM,
         );
-        chip(
-            ui,
-            &tag,
-            place(TEXT_X + TEXT_W - tag_width, tag_width),
-            rect.y + 14.,
-            14,
-            TEAM[seat],
-        );
+        if let Some(tag) = &tag {
+            chip(
+                ui,
+                tag,
+                place(TEXT_X + TEXT_W - tag_width, tag_width),
+                rect.y + 14.,
+                14,
+                TEAM[seat],
+            );
+        }
 
         let max = c.max_hp as f32;
         let ratio = side.bar / max;
@@ -702,14 +704,6 @@ impl BattleScreen {
                 ..Default::default()
             },
         );
-        ui.body(
-            "HP",
-            place(TEXT_X + TEXT_W - 32., 32.),
-            rect.y + 93.,
-            16,
-            TEAM[seat],
-        );
-
         // Status tags hang below the plate, and only for what differs from normal.
         let mut tags = Vec::new();
         for (label, stage) in [
@@ -737,24 +731,6 @@ impl BattleScreen {
         }
     }
 
-    fn badge(&self, ui: &Ui) {
-        diamond(ui, 550., 54., 52., "VS", 24);
-        let label = format!(
-            "{} {}",
-            if self.networked { "ROUND" } else { "TURN" },
-            if self.battle.winner.is_some() && !self.reading {
-                self.turn
-            } else {
-                self.turn + u32::from(!self.reading)
-            }
-            .max(1)
-        );
-        let width = chip_width(ui, &label, 15) + 8.;
-        let tag = Rect::new(550. - width / 2., 116., width, 30.);
-        card(tag, ACCENT, false);
-        ui.centered(&label, tag, &ui.menu_font, 15, CREAM);
-    }
-
     /// Full-width shouts at the start and end of a battle.
     fn splashes(&self, ui: &Ui) {
         let clock = self.clock as f32;
@@ -778,7 +754,7 @@ impl BattleScreen {
         networked: bool,
     ) -> Option<Action> {
         let c = &roster[self.sides[chooser].shown.character];
-        let title = format!("{}, pick your move!", c.name);
+        let title = format!("{}'s move", c.name);
         let width = ui.body_width(&title, 16) + 48.;
         let ribbon = Rect::new(550. - width / 2., 524., width, 32.);
         draw_rectangle(ribbon.x + 4., ribbon.y + 5., ribbon.w, ribbon.h, INK);
@@ -829,29 +805,13 @@ impl BattleScreen {
             || is_key_pressed([KeyCode::Key1, KeyCode::Key2, KeyCode::Key3, KeyCode::Key4][index])
     }
 
-    /// The box every narration sits in, with an optional name tab.
-    fn speech_box(&self, ui: &Ui, speaker: Option<(&str, Color)>) {
-        card(SPEECH, speaker.map_or(ACCENT, |(_, color)| color), false);
-        if let Some((name, color)) = speaker {
-            let width = ui.body_width(name, 16) + 40.;
-            // Mostly above the box, so it never crowds the first line.
-            let tab = Rect::new(36., SPEECH.y - 30., width, 36.);
-            draw_rectangle(tab.x + 4., tab.y + 5., tab.w, tab.h, INK);
-            draw_rectangle(tab.x, tab.y, tab.w, tab.h, color);
-            ui.body_centered(name, tab, 16, INK);
-        }
-    }
-
-    fn dialogue(&mut self, ui: &Ui, roster: &[Character]) {
-        let speaker = match self.actor() {
-            Some(seat) => Some((
-                roster[self.sides[seat].shown.character].name.as_str(),
-                TEAM[seat],
-            )),
-            None if self.introduction() => Some(("Battle start", ACCENT)),
-            None => None,
-        };
-        self.speech_box(ui, speaker);
+    fn dialogue(&mut self, ui: &Ui) {
+        // The narration box is edged in the colour of whoever it is about.
+        card(
+            SPEECH,
+            self.actor().map_or(ACCENT, |seat| TEAM[seat]),
+            false,
+        );
         let elapsed = self.clock - self.message_started;
         let pages = self.pages(ui);
         let (page, on_page) = self.page_at(&pages, elapsed);
@@ -880,10 +840,6 @@ impl BattleScreen {
             if left == 0 {
                 break;
             }
-        }
-        if pages.len() > 1 {
-            let number = format!("{}/{}", page + 1, pages.len());
-            ui.body(&number, 960., 744., 16, ACCENT);
         }
         let count = self.battle.messages.len();
         if count > 1 {
@@ -928,7 +884,7 @@ impl BattleScreen {
     }
 
     fn waiting(&self, ui: &Ui) {
-        self.speech_box(ui, None);
+        card(SPEECH, ACCENT, false);
         let dots = &"..."[..(self.clock * 3.) as usize % 4];
         banner(
             ui,
@@ -958,12 +914,8 @@ impl BattleScreen {
                 Sfx::Victory
             });
         }
-        let owner = net.map_or_else(
-            || format!("Player {}", winner + 1),
-            |n| n.players[winner].clone().unwrap_or_else(|| "Player".into()),
-        );
         let name = &roster[self.sides[winner].shown.character].name;
-        self.speech_box(ui, Some((&owner, TEAM[winner])));
+        card(SPEECH, TEAM[winner], false);
         let text = format!("{name} wins!");
         // Offline, the line types itself out; Space finishes it.
         let typed = if self.networked || is_key_down(KeyCode::Space) {
@@ -1018,11 +970,12 @@ impl BattleScreen {
 
     fn pause_menu(&mut self, ui: &Ui, volume: &mut u8) -> Option<Action> {
         draw_rectangle(0., 0., W, H, Color::new(0., 0., 0., 0.7));
-        let panel = Rect::new(180., 150., 740., 500.);
+        let height = if self.networked { 390. } else { 450. };
+        let panel = Rect::new(180., 150., 740., height);
         section(ui, panel, "Paused", &GEAR, WEAKEN);
-        volume_control(ui, volume, Rect::new(220., 235., 660., 155.));
+        volume_control(ui, volume, Rect::new(220., 222., 660., 130.));
         if ui.button(
-            Rect::new(370., 432., 360., 48.),
+            Rect::new(370., 388., 360., 48.),
             "Resume",
             false,
             true,
@@ -1031,17 +984,21 @@ impl BattleScreen {
             self.paused = false;
         }
         let mut action = None;
-        if ui.button(
-            Rect::new(370., 496., 360., 48.),
-            "Restart Battle",
-            false,
-            !self.networked,
-            Some(KeyCode::R),
-        ) {
-            action = Some(Action::Rematch);
+        let mut y = 452.;
+        if !self.networked {
+            if ui.button(
+                Rect::new(370., y, 360., 48.),
+                "Restart Battle",
+                false,
+                true,
+                Some(KeyCode::R),
+            ) {
+                action = Some(Action::Rematch);
+            }
+            y += 64.;
         }
         if ui.button(
-            Rect::new(370., 560., 360., 48.),
+            Rect::new(370., y, 360., 48.),
             "Main Menu",
             false,
             true,
@@ -1056,20 +1013,15 @@ impl BattleScreen {
 /// A move's description above its card's column, clear of the cards and the ribbon.
 fn tooltip(ui: &Ui, m: &Move, x: f32) {
     let lines = ui.wrapped_lines(&m.description, 498., 16);
-    let height = 72. + lines.len() as f32 * 20.;
+    // The card below already names the move.
+    let height = 28. + lines.len() as f32 * 20.;
     let rect = Rect::new(x, 508. - height, 530., height);
     card(rect, move_style(m).0, false);
-    ui.body_centered(
-        &m.name,
-        Rect::new(rect.x + 8., rect.y + 12., rect.w - 16., 27.),
-        16,
-        ACCENT,
-    );
     for (row, line) in lines.iter().enumerate() {
         ui.body(
             line,
             rect.x + 16.,
-            rect.y + 72. + row as f32 * 20.,
+            rect.y + 30. + row as f32 * 20.,
             16,
             CREAM,
         );

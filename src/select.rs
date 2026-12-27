@@ -1,7 +1,7 @@
 //! Character select, drawn like the battle. Offline and online play share every piece.
 
 use crate::kit::{
-    ATTACK, BOOST, GOOD, HEAL, NIGHT, NIGHT_LIGHT, TEAM, arrival, banner, card, chip, chip_width,
+    ATTACK, GOOD, HEAL, NIGHT, NIGHT_LIGHT, TEAM, arrival, banner, card, chip, chip_width,
     color_button, diamond, fade, idle, move_card, pixel_arrow, pixel_ellipse, platform,
 };
 use crate::sound::{self, Sfx};
@@ -152,12 +152,11 @@ pub fn grid(
 
 /// What one half of character select shows.
 pub struct Side<'a> {
-    /// "Player 1" offline, the player's own name online.
+    /// "P1" offline, the player's own name online: the same tag as their battle plate.
     pub owner: &'a str,
     pub fighter: Option<usize>,
     pub ready: bool,
-    /// The ready button's label, whether this viewer may press it, and its key.
-    pub action: &'static str,
+    /// Whether this viewer may press the ready button, and its key.
     pub enabled: bool,
     pub key: Option<KeyCode>,
 }
@@ -175,19 +174,14 @@ pub fn panel(
     let slide = (1. - arrival(age, 1)) * if p == 0 { -620. } else { 620. };
     let x = 16. + p as f32 * 548. + slide;
     card(Rect::new(x, 312., 520., 390.), TEAM[p], false);
-    let tag = chip(ui, ["P1", "P2"][p], x + 14., 320., 16, TEAM[p]);
-    ui.body(side.owner, x + 26. + tag, 339., 16, CREAM);
-    let (state, color) = if side.ready {
-        ("READY", HEAL)
-    } else {
-        ("CHOOSING", BOOST)
-    };
-    let width = chip_width(ui, state, 16);
-    chip(ui, state, x + 506. - width, 320., 16, color);
+    // A player named after their fighter needs no second copy of the name.
+    let fighter = side.fighter.map(|i| roster[i].name.as_str());
+    if !fighter.is_some_and(|name| side.owner.eq_ignore_ascii_case(name)) {
+        chip(ui, &side.owner.to_uppercase(), x + 14., 320., 16, TEAM[p]);
+    }
 
     let Some(c) = side.fighter.map(|i| &roster[i]) else {
         platform(ui, x + 260., 570., 264.);
-        ui.body_centered("Choose a fighter", Rect::new(x, 440., 520., 40.), 16, MUTED);
         pixel_arrow(x + 260., 504. + idle(p, 8.), 6., 0., TEAM[p]);
         return false;
     };
@@ -201,9 +195,6 @@ pub fn panel(
         p == 1,
         WHITE,
     );
-    if side.ready {
-        banner(ui, "READY!", x + 84., 478., 24, ACCENT);
-    }
 
     banner(ui, &c.name, x + 334., 374., 24, CREAM);
     // Bars compare the fighters with each other: the roster's lowest fills three blocks.
@@ -220,7 +211,7 @@ pub fn panel(
         let filled = 3 + (share * 7.).round() as usize;
         ui.centered(
             label,
-            Rect::new(x + 160., y - 3., 60., 20.),
+            Rect::new(x + 190., y - 3., 60., 20.),
             &ui.menu_font,
             16,
             MUTED,
@@ -228,25 +219,25 @@ pub fn panel(
         // Blocks fill one after another as the panel arrives.
         let shown = (arrival(age, 4 + row) * filled as f32).round() as usize;
         for block in 0..10 {
-            let at = x + 220. + block as f32 * 20.;
+            let at = x + 250. + block as f32 * 20.;
             draw_rectangle(at + 2., y + 3., 17., 12., INK);
             let fill = if block < shown { color } else { NIGHT_LIGHT };
             draw_rectangle(at, y, 17., 12., fill);
         }
-        ui.centered(
-            &value(c).to_string(),
-            Rect::new(x + 424., y - 3., 72., 20.),
-            &ui.menu_font,
-            16,
-            CREAM,
-        );
     }
 
+    // The one place that says where this player stands.
     let button = Rect::new(x + 172., 448., 326., 32.);
-    let pressed = if side.enabled && !side.ready {
-        color_button(ui, button, side.action, TEAM[p], side.key)
-    } else {
-        ui.button(button, side.action, side.ready, side.enabled, side.key)
+    let pressed = match (side.ready, side.enabled) {
+        (false, true) => color_button(ui, button, "Lock In", TEAM[p], side.key),
+        (false, false) => ui.button(button, "Choosing...", false, false, None),
+        // Online, a second press takes it back.
+        (true, true) => color_button(ui, button, "Ready", HEAL, side.key),
+        (true, false) => {
+            card(button, HEAL, false);
+            ui.body_centered("Ready", button, 16, CREAM);
+            false
+        }
     };
 
     let keys = if p == 0 {
@@ -304,6 +295,11 @@ pub struct Selection {
 }
 
 impl Selection {
+    /// Whether anyone is still choosing.
+    pub fn choosing(&self) -> bool {
+        !self.confirmed[1]
+    }
+
     pub fn new() -> Self {
         Self {
             selected: [0, 1],
@@ -332,9 +328,7 @@ impl Selection {
             }
         }
         let both = self.confirmed.iter().all(|c| *c);
-        if both {
-            title(ui, "Both players ready. Start your battle.", ACCENT);
-        } else {
+        if !both {
             let text = [
                 "Player 1: choose your fighter",
                 "Player 2: choose your fighter",
@@ -350,13 +344,12 @@ impl Selection {
                 self.previewed[player] = true;
             }
         }
-        for (p, owner) in ["Player 1", "Player 2"].into_iter().enumerate() {
+        for (p, owner) in ["P1", "P2"].into_iter().enumerate() {
             let turn = p == player && !self.confirmed[p];
             let side = Side {
                 owner,
                 fighter: self.previewed[p].then_some(self.selected[p]),
                 ready: self.confirmed[p],
-                action: "Ready",
                 enabled: turn,
                 key: (turn && shown[p]).then_some(KeyCode::Enter),
             };
@@ -367,7 +360,7 @@ impl Selection {
         versus(ui);
         if ui.button(
             Rect::new(16., 718., 320., 42.),
-            "Reset Selections",
+            "Reset",
             false,
             true,
             Some(KeyCode::F),
