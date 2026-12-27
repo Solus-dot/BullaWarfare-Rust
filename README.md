@@ -90,6 +90,6 @@ Windows and Linux builds have not been checked. There are no automated tests.
 
 ## UI Presentation
 
-Menus, character select and battle share one look: navy cards with coloured edges and icon blocks, gold highlights and mint/coral player colours, with cards that slide in and lift under the pointer. Panels, text boxes, fields and keycaps are dark with coloured borders. Press Start 2P is used for menus, move names, move descriptions and narration; Silkscreen handles numeric stats, tags and key hints. The title is lettered in Jersey 25 small capitals, from a font file cut down to those letters. All three fonts are under the SIL Open Font License (`assets/fonts/*-OFL.txt`).
+Menus, character select and battle share one look: navy cards with coloured edges and icon blocks, gold highlights and mint/coral player colours, with cards that slide in and lift under the pointer. Panels, text boxes, fields and keycaps are dark with coloured borders. Press Start 2P is used for menus, move names, battle tooltips and narration; Silkscreen handles numeric stats, tags, key hints and the move descriptions on character select. The title is lettered in Jersey 25 small capitals, from a font file cut down to those letters. All three fonts are under the SIL Open Font License (`assets/fonts/*-OFL.txt`).
 
 The online player name saves automatically in `player.txt` beside the executable, alongside `volume.txt`. Keep the app in a writable location. `BULLAWARFARE_SERVER` overrides the built-in server address.
