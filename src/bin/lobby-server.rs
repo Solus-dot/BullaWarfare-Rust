@@ -4,6 +4,7 @@ use std::{
     collections::HashMap,
     io::{self, Read, Write},
     net::{IpAddr, TcpListener, TcpStream},
+    process::Command,
     sync::{
         Arc,
         atomic::{AtomicUsize, Ordering},
@@ -458,10 +459,17 @@ fn connection(stream: TcpStream, id: u64, central: SyncSender<Input>) {
     }
 }
 
+/// `lobby-server [ADDRESS] [--local]`: serves, and publishes the port with
+/// Tailscale Funnel unless told to stay local.
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let address = std::env::args()
-        .nth(1)
-        .unwrap_or_else(|| "127.0.0.1:8787".into());
+    let mut address = "127.0.0.1:8787".to_owned();
+    let mut local = false;
+    for argument in std::env::args().skip(1) {
+        match argument.as_str() {
+            "--local" => local = true,
+            _ => address = argument,
+        }
+    }
     let listener = TcpListener::bind(&address)?;
     listener.set_nonblocking(true)?;
     let (send, receive) = mpsc::sync_channel(512);
@@ -475,6 +483,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     let mut tick = Instant::now();
     println!("BullaWarfare lobby and relay listening at ws://{address}");
+    // Started only once the port is ours. It shares the terminal, so Ctrl+C or
+    // closing the window stops it along with the server.
+    let mut funnel = if local {
+        None
+    } else {
+        let port = listener.local_addr()?.port().to_string();
+        let child = Command::new("tailscale")
+            .args(["funnel", &port])
+            .spawn()
+            .map_err(|e| format!("Cannot run tailscale ({e}). Use --local to go without."))?;
+        Some(child)
+    };
     loop {
         match listener.accept() {
             Ok((stream, _)) => {
@@ -536,6 +556,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if tick.elapsed() >= Duration::from_secs(1) {
             server.tick();
             tick = Instant::now();
+            // Without it nobody outside can reach the server.
+            if let Some(funnel) = &mut funnel
+                && funnel.try_wait()?.is_some()
+            {
+                return Err("Tailscale Funnel stopped. Use --local to go without.".into());
+            }
         }
         server.drop_stuck();
     }

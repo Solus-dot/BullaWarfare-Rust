@@ -14,14 +14,15 @@ Assets are embedded in the executable. Volume is saved in `volume.txt` beside th
 
 ## Multiplayer service
 
-The independent lobby and relay service replaces Unity Lobby and Relay. For internet play, run it on the host Mac and publish it with Tailscale Funnel, in two terminals:
+The independent lobby and relay service replaces Unity Lobby and Relay. For internet play, run it on the host Mac:
 
 ```sh
-cargo run --release --bin lobby-server -- 127.0.0.1:8787
-tailscale funnel 8787
+cargo run --release --bin lobby-server
 ```
 
-The game connects to `wss://sohoms-macbook-pro.taild9aaa2.ts.net` by default (`DEFAULT_SERVER` in `src/main.rs`). Only the host Mac needs Tailscale. It must stay awake, with both commands running, while anyone plays. For local play without Funnel, start the desktop game with `BULLAWARFARE_SERVER=ws://127.0.0.1:8787`.
+It listens on `127.0.0.1:8787` and publishes that port with Tailscale Funnel; Ctrl+C stops both. Add `-- --local` to serve without the Funnel, or pass another address. If the server is ended some other way, such as `kill`, the Funnel can be left running: `pkill -f 'tailscale funnel'` stops it.
+
+The game connects to `wss://sohoms-macbook-pro.taild9aaa2.ts.net` by default (`DEFAULT_SERVER` in `src/main.rs`). Only the host Mac needs Tailscale. It must stay awake, with the server running, while anyone plays. For local play, run the server with `--local` and start the desktop game with `BULLAWARFARE_SERVER=ws://127.0.0.1:8787`.
 
 **Restart the server after updating the game**: it rejects players running another version.
 
