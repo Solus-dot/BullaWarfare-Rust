@@ -2,7 +2,7 @@
 
 use crate::kit::{
     ATTACK, GOOD, HEAL, NIGHT, NIGHT_LIGHT, TEAM, arrival, banner, card, chip, chip_width,
-    color_button, emblem, fade, idle, move_card, pixel_arrow, pixel_ellipse, platform,
+    color_button, fade, idle, move_card, pixel_arrow, pixel_ellipse, platform,
 };
 use crate::sound::{self, Sfx};
 use crate::{ACCENT, CREAM, INK, MUTED, Ui, W};
@@ -167,13 +167,13 @@ pub fn panel(
     roster: &[Character],
     p: usize,
     side: Side,
-    browse: &mut Browse,
+    browse: &mut usize,
     age: f64,
 ) -> bool {
-    // The two halves slide in from their own edges.
+    // The two halves slide in from their own edges, and leave room between them for the VS.
     let slide = (1. - arrival(age, 1)) * if p == 0 { -620. } else { 620. };
-    let x = 16. + p as f32 * 548. + slide;
-    card(Rect::new(x, 312., 520., 390.), TEAM[p], false);
+    let x = 12. + p as f32 * 576. + slide;
+    card(Rect::new(x, 312., 500., 390.), TEAM[p], false);
     // A player named after their fighter needs no second copy of the name.
     let fighter = side.fighter.map(|i| roster[i].name.as_str());
     if !fighter.is_some_and(|name| side.owner.eq_ignore_ascii_case(name)) {
@@ -181,8 +181,8 @@ pub fn panel(
     }
 
     let Some(c) = side.fighter.map(|i| &roster[i]) else {
-        platform(ui, x + 260., 570., 264.);
-        pixel_arrow(x + 260., 504. + idle(p, 8.), 6., 0., TEAM[p]);
+        platform(ui, x + 250., 570., 264.);
+        pixel_arrow(x + 250., 504. + idle(p, 8.), 6., 0., TEAM[p]);
         return false;
     };
 
@@ -196,7 +196,7 @@ pub fn panel(
         WHITE,
     );
 
-    banner(ui, &c.name, x + 334., 374., 24, CREAM);
+    banner(ui, &c.name, x + 324., 374., 24, CREAM);
     // Bars compare the fighters with each other: the roster's lowest fills three blocks.
     let stats: [(&str, Color, Stat); 3] = [
         ("HP", GOOD, |c| c.max_hp),
@@ -226,7 +226,7 @@ pub fn panel(
         }
         ui.centered(
             &value(c).to_string(),
-            Rect::new(x + 424., y - 3., 72., 20.),
+            Rect::new(x + 418., y - 3., 72., 20.),
             &ui.menu_font,
             16,
             CREAM,
@@ -234,7 +234,7 @@ pub fn panel(
     }
 
     // The one place that says where this player stands.
-    let button = Rect::new(x + 172., 448., 326., 32.);
+    let button = Rect::new(x + 172., 448., 308., 32.);
     let pressed = match (side.ready, side.enabled) {
         (false, true) => color_button(ui, button, "Lock In", TEAM[p], side.key),
         (false, false) => ui.button(button, "Choosing...", false, false, None),
@@ -254,65 +254,55 @@ pub fn panel(
     };
     // Slim buttons showing just their key, either side of the move.
     if ui.button(
-        Rect::new(x + 8., 492., 32., 84.),
+        Rect::new(x + 4., 488., 28., 84.),
         "",
         false,
         true,
         Some(keys[0]),
     ) {
-        browse.index = (browse.index + 3) % 4;
+        *browse = (*browse + 3) % 4;
     }
     if ui.button(
-        Rect::new(x + 480., 492., 32., 84.),
+        Rect::new(x + 468., 488., 28., 84.),
         "",
         false,
         true,
         Some(keys[1]),
     ) {
-        browse.index = (browse.index + 1) % 4;
+        *browse = (*browse + 1) % 4;
     }
-    let m = &c.moves[browse.index];
-    let slot = Rect::new(x + 46., 492., 428., 84.);
+    let m = &c.moves[*browse];
+    let slot = Rect::new(x + 38., 488., 424., 84.);
     move_card(ui, m, slot, None, Ui::hovered(slot));
-    // Long descriptions turn their own pages, from the first each time.
-    let showing = Some((side.fighter.unwrap_or(0), browse.index));
-    if browse.showing != showing {
-        browse.showing = showing;
-        browse.since = get_time();
-    }
-    let pages = ui.pages(&m.description, 490., 16, 5);
-    let page = ((get_time() - browse.since) / 4.) as usize % pages.len();
-    for (row, line) in pages[page].iter().enumerate() {
-        ui.body(line, x + 16., 600. + row as f32 * 20., 16, CREAM);
-    }
-    if pages.len() > 1 {
-        for dot in 0..pages.len() {
-            let at = x + 508. - (pages.len() - dot) as f32 * 14.;
-            draw_rectangle(at, 690., 8., 8., if dot == page { ACCENT } else { MUTED });
-        }
+    // The whole description at once, in the narrower menu lettering.
+    let lines = ui.wrapped_lines(&m.description, &ui.menu_font, 470., 16);
+    for (row, line) in lines.iter().enumerate() {
+        draw_text_ex(
+            line,
+            (x + 16.).round(),
+            592. + row as f32 * 17.,
+            TextParams {
+                font: Some(&ui.menu_font),
+                font_size: 16,
+                color: CREAM,
+                ..Default::default()
+            },
+        );
     }
     pressed
 }
 
 /// The badge between the two halves.
 pub fn versus(ui: &Ui) {
-    emblem(ui, 550., 408., 32.);
-}
-
-/// Which of a fighter's moves a panel is showing.
-#[derive(Clone, Copy, Default)]
-pub struct Browse {
-    index: usize,
-    /// The fighter and move on show, and since when.
-    showing: Option<(usize, usize)>,
-    since: f64,
+    crate::kit::versus(ui, 550., 408.);
 }
 
 pub struct Selection {
     pub selected: [usize; 2],
     confirmed: [bool; 2],
     previewed: [bool; 2],
-    moves: [Browse; 2],
+    /// Which of its fighter's moves each panel is showing.
+    moves: [usize; 2],
 }
 
 impl Selection {
@@ -380,7 +370,7 @@ impl Selection {
         }
         versus(ui);
         if ui.button(
-            Rect::new(16., 718., 320., 42.),
+            Rect::new(12., 718., 320., 42.),
             "Reset",
             false,
             true,
@@ -388,7 +378,7 @@ impl Selection {
         ) {
             *self = Self::new();
         }
-        let start = Rect::new(674., 718., 406., 42.);
+        let start = Rect::new(682., 718., 406., 42.);
         if both {
             color_button(ui, start, "Start Battle", HEAL, Some(KeyCode::Space))
         } else {

@@ -476,9 +476,27 @@ pub fn action(
     }
 }
 
-/// The VS emblem between two sides: a gold-rimmed diamond cut by a slash into their two
+/// Chunky lettering, ringed in ink over a hard shadow, from its left edge and baseline.
+fn struck(ui: &Ui, text: &str, x: f32, y: f32, size: u16, color: Color) {
+    for dx in [-3., 0., 3.] {
+        for dy in [-3., 0., 3.] {
+            ui.body(text, x + dx, y + dy, size, INK);
+        }
+    }
+    ui.body(text, x + 4., y + 5., size, INK);
+    ui.body(text, x, y, size, color);
+}
+
+/// The small VS between two cards: each letter in its side's colour, V high and S low.
+pub fn versus(ui: &Ui, x: f32, y: f32) {
+    struck(ui, "V", x - 31., y + 10., 32, TEAM[0]);
+    struck(ui, "S", x + 1., y + 22., 32, TEAM[1]);
+}
+
+/// The battle's VS emblem: a gold-rimmed diamond cut by a slash into the two sides'
 /// colours, with chunky letters struck across it.
-pub fn emblem(ui: &Ui, x: f32, y: f32, radius: f32) {
+pub fn emblem(ui: &Ui, x: f32, y: f32) {
+    let radius = 52.;
     draw_poly(x + 4., y + 6., 4, radius, 0., fade(INK, 0.6));
     draw_poly(x, y, 4, radius, 0., ACCENT);
     draw_poly(x, y, 4, radius - 5., 0., INK);
@@ -495,18 +513,10 @@ pub fn emblem(ui: &Ui, x: f32, y: f32, radius: f32) {
     draw_line(from.x, from.y, to.x, to.y, radius * 0.16, INK);
     draw_line(from.x, from.y, to.x, to.y, radius * 0.07, CREAM);
     // V sits high and S low, as fighting games strike them.
-    let size: u16 = if radius > 40. { 40 } else { 24 };
-    let half = f32::from(size) / 2.;
-    for (letter, side, drop) in [("V", -0.38, 0.5), ("S", 0.38, 1.3)] {
+    let size: u16 = 40;
+    for (letter, side, drop) in [("V", -0.38, 10.), ("S", 0.38, 26.)] {
         let left = x + radius * side - ui.body_width(letter, size) / 2.;
-        let baseline = y + half * drop;
-        for dx in [-3., 0., 3.] {
-            for dy in [-3., 0., 3.] {
-                ui.body(letter, left + dx, baseline + dy, size, INK);
-            }
-        }
-        ui.body(letter, left + 4., baseline + 5., size, INK);
-        ui.body(letter, left, baseline, size, ACCENT);
+        struck(ui, letter, left, y + drop, size, ACCENT);
     }
 }
 

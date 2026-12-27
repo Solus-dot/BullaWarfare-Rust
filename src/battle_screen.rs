@@ -735,7 +735,7 @@ impl BattleScreen {
     }
 
     fn badge(&self, ui: &Ui) {
-        emblem(ui, 550., 56., 52.);
+        emblem(ui, 550., 56.);
         let label = format!(
             "TURN {}",
             if self.battle.winner.is_some() && !self.reading {
@@ -1023,7 +1023,7 @@ impl BattleScreen {
 
 /// A move's description above its card's column, clear of the cards and the ribbon.
 fn tooltip(ui: &Ui, m: &Move, x: f32) {
-    let lines = ui.wrapped_lines(&m.description, 498., 16);
+    let lines = ui.wrapped_lines(&m.description, &ui.font, 498., 16);
     // The card below already names the move.
     let height = 28. + lines.len() as f32 * 20.;
     let rect = Rect::new(x, 508. - height, 530., height);

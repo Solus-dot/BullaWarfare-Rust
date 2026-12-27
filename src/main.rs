@@ -16,7 +16,7 @@ use macroquad::audio::{
     PlaySoundParams, Sound, load_sound_from_bytes, play_sound, set_sound_volume, stop_sound,
 };
 use macroquad::prelude::*;
-use select::{Browse, Selection, Side};
+use select::{Selection, Side};
 use sound::Sfx;
 use std::{cell::Cell, collections::HashMap};
 
@@ -331,7 +331,7 @@ impl Ui {
         );
     }
 
-    fn wrapped_lines(&self, s: &str, width: f32, size: u16) -> Vec<String> {
+    fn wrapped_lines(&self, s: &str, font: &Font, width: f32, size: u16) -> Vec<String> {
         let mut lines = Vec::new();
         for paragraph in s.split('\n') {
             let mut line = String::new();
@@ -341,7 +341,7 @@ impl Ui {
                 } else {
                     format!("{line} {word}")
                 };
-                if self.body_width(&next, size) > width && !line.is_empty() {
+                if measure_text(&next, Some(font), size, 1.).width > width && !line.is_empty() {
                     lines.push(line);
                     line = word.to_owned();
                 } else {
@@ -356,7 +356,7 @@ impl Ui {
     /// `s` wrapped to `width` and cut into pages of `rows` lines: long text turns pages
     /// instead of shrinking, so it is the same size for every move.
     fn pages(&self, s: &str, width: f32, size: u16, rows: usize) -> Vec<Vec<String>> {
-        self.wrapped_lines(s, width, size)
+        self.wrapped_lines(s, &self.font, width, size)
             .chunks(rows)
             .map(<[String]>::to_vec)
             .collect()
@@ -507,7 +507,7 @@ struct Online {
     focus: usize,
     list_page: usize,
     last_list: f64,
-    move_index: [Browse; 2],
+    move_index: [usize; 2],
     /// Fighter asked for and not yet confirmed by the server, so quick presses add up.
     picking: Option<usize>,
     /// The room is gone, but its finished battle is still being watched.
@@ -722,7 +722,7 @@ impl Online {
                     kit::banner(ui, &room.code, 550., 202., 48, ACCENT);
                     // One card a side, in the colours the two will fight in.
                     for (p, player) in room.players.iter().enumerate() {
-                        let slot = Rect::new(180. + p as f32 * 395., 250., 345., 150.);
+                        let slot = Rect::new(180. + p as f32 * 405., 250., 335., 150.);
                         kit::card(slot, kit::TEAM[p], false);
                         let tag = ["HOST", "GUEST"][p];
                         let width = kit::chip_width(ui, tag, 16);
@@ -735,7 +735,7 @@ impl Online {
                             if player.is_some() { CREAM } else { MUTED },
                         );
                     }
-                    kit::emblem(ui, 550., 325., 32.);
+                    kit::versus(ui, 550., 325.);
                     if self.seat != 0 {
                         let slot = Rect::new(370., 450., 360., 52.);
                         kit::card(slot, ACCENT, false);
