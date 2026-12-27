@@ -1158,13 +1158,6 @@ async fn main() {
     // Entrances play from the moment the screen changes.
     let mut scene = (Page::Menu, false);
     let mut scene_since = get_time();
-    // Two fighters keep the main menu company, a new pair on each visit.
-    let pair = || {
-        let first = rand::gen_range(0, roster.len());
-        let second = (first + 1 + rand::gen_range(0, roster.len() - 1)) % roster.len();
-        [first, second]
-    };
-    let mut mascots = pair();
     let mut disconnected_until = 0.;
     // Everything is loaded, music included: the page can offer to start.
     #[cfg(target_arch = "wasm32")]
@@ -1269,7 +1262,6 @@ async fn main() {
         );
         if menu_scene && !was_menu_scene {
             menu_started = get_time();
-            mascots = pair();
         }
         was_menu_scene = menu_scene;
         clear_background(INK);
@@ -1349,20 +1341,6 @@ async fn main() {
         let mut start_local_battle = false;
         match page {
             Page::Menu => {
-                // Fighters idle on their platforms either side of the menu.
-                for (side, &fighter) in mascots.iter().enumerate() {
-                    let enter = (1. - kit::arrival(age, 2)) * [-320., 320.][side];
-                    let x = [170., 930.][side] + enter;
-                    // Placed exactly as a fighter stands in battle.
-                    kit::platform(&ui, x, 620., 264.);
-                    kit::pixel_ellipse(x, 616., vec2(104., 16.), kit::fade(INK, 0.35));
-                    ui.image(
-                        &roster[fighter].sprite,
-                        Rect::new(x - 128., 386. + kit::idle(side, kit::PIXEL), 256., 256.),
-                        side == 1,
-                        WHITE,
-                    );
-                }
                 // Cards slide up one after another, like the moves in battle.
                 let rise = |slot: Rect, order| {
                     let y = slot.y + (1. - kit::arrival(age, order)) * 520.;
