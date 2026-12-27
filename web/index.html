@@ -17,12 +17,18 @@
             justify-content: center;
             color: rgb(255, 240, 205);
             font: 20px monospace;
+            /* The campus around the game, made by tools/make_border.py. Centred and as tall
+               as the window, so its pillars meet the sides of the canvas. */
+            background: rgb(15, 23, 42) url(border.png) center / auto 100% no-repeat;
+            image-rendering: pixelated;
         }
         /* Keep the game's 1100 x 800 shape at any window size. */
         canvas {
             width: min(100vw, 137.5vh);
             height: min(100vh, 72.7272vw);
             outline: none;
+            /* Not the border's: the game scales its own pixels. */
+            image-rendering: auto;
             /* The WebGL canvas is translucent; black behind it keeps the colours true. */
             background: black;
         }

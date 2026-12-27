@@ -8,7 +8,7 @@ cargo build --release --target wasm32-unknown-unknown --bin bulla-warfare
 
 out=dist/web
 mkdir -p "$out"
-cp web/index.html web/bulla.js "$out/"
+cp web/index.html web/bulla.js web/border.png "$out/"
 cp "${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/release/bulla-warfare.wasm" "$out/"
 
 # The loader scripts must match the crate versions in Cargo.lock.

@@ -79,6 +79,7 @@ Windows and Linux builds have not been checked. There are no automated tests.
 - `src/select.rs`: character select, shared by offline and online play.
 - `src/kit.rs`: the cards, chips, icons and animation shared by the menus and the battle.
 - `src/sound.rs`: button, knock-out, victory and defeat effects. `tools/make_sounds.py` synthesizes them into `assets/sfx`; they are original to this project.
+- `tools/make_border.py`: draws `web/border.png`, the IIT Kanpur campus that surrounds the game on the website. It needs Pillow.
 - `src/battle_screen.rs`: battle presentation: health plates, fighters, move cards, dialogue and effects.
 - `src/net.rs`: game connection worker. `src/net_web.rs` with `src/web.rs` and `web/bulla.js` is its browser counterpart.
 - `src/storage.rs`: saved preferences.
