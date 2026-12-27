@@ -5,12 +5,11 @@ use crate::kit::{
     color_button, diamond, fade, idle, move_card, pixel_arrow, pixel_ellipse, platform,
 };
 use crate::sound::{self, Sfx};
-use crate::{ACCENT, CREAM, INK, Ui, W};
+use crate::{ACCENT, CREAM, INK, MUTED, Ui, W};
 use bulla_warfare::battle::Character;
 use macroquad::prelude::*;
 
 const DEFENCE: Color = Color::from_rgba(92, 154, 236, 255);
-const FAINT: Color = Color::from_rgba(160, 172, 204, 255);
 /// Reads one of a fighter's numbers.
 type Stat = fn(&Character) -> i32;
 
@@ -188,7 +187,7 @@ pub fn panel(
 
     let Some(c) = side.fighter.map(|i| &roster[i]) else {
         platform(ui, x + 260., 570., 264.);
-        ui.body_centered("Choose a fighter", Rect::new(x, 440., 520., 40.), 16, FAINT);
+        ui.body_centered("Choose a fighter", Rect::new(x, 440., 520., 40.), 16, MUTED);
         pixel_arrow(x + 260., 504. + idle(p, 8.), 6., 0., TEAM[p]);
         return false;
     };
@@ -224,7 +223,7 @@ pub fn panel(
             Rect::new(x + 160., y - 3., 60., 20.),
             &ui.menu_font,
             16,
-            FAINT,
+            MUTED,
         );
         // Blocks fill one after another as the panel arrives.
         let shown = (arrival(age, 4 + row) * filled as f32).round() as usize;
@@ -286,7 +285,7 @@ pub fn panel(
     if pages.len() > 1 {
         for dot in 0..pages.len() {
             let at = x + 508. - (pages.len() - dot) as f32 * 14.;
-            draw_rectangle(at, 690., 8., 8., if dot == page { ACCENT } else { FAINT });
+            draw_rectangle(at, 690., 8., 8., if dot == page { ACCENT } else { MUTED });
         }
     }
     pressed

@@ -135,7 +135,7 @@ pub fn chip(ui: &Ui, text: &str, x: f32, y: f32, size: u16, fill: Color) -> f32 
         Rect::new(x - 12., y, width + 24., height),
         &ui.menu_font,
         size,
-        if fill == GOOD || fill == ACCENT || fill == CREAM || fill == MINT || fill == CORAL {
+        if fill == GOOD || fill == ACCENT || fill == MINT || fill == CORAL {
             INK
         } else {
             WHITE
@@ -334,6 +334,22 @@ pub fn card(slot: Rect, edge: Color, hovered: bool) -> Rect {
     rect
 }
 
+/// A sunken field: a dark slot edged in `edge`.
+pub fn well(rect: Rect, edge: Color) {
+    draw_rectangle(rect.x, rect.y, rect.w, rect.h, edge);
+    draw_rectangle(rect.x + 3., rect.y + 3., rect.w - 6., rect.h - 6., INK);
+}
+
+/// A titled panel: a card edged in `color`, under a band of it with an icon and `title`.
+pub fn section(ui: &Ui, rect: Rect, title: &str, symbol: &Icon, color: Color) {
+    card(rect, color, false);
+    draw_rectangle(rect.x + 4., rect.y + 4., rect.w - 8., 52., color);
+    draw_rectangle(rect.x + 4., rect.y + 4., rect.w - 8., 3., fade(WHITE, 0.2));
+    icon(symbol, rect.x + 21., rect.y + 16., 4., INK);
+    icon(symbol, rect.x + 18., rect.y + 12., 4., CREAM);
+    banner(ui, title, rect.x + rect.w / 2., rect.y + 41., 24, CREAM);
+}
+
 /// A card's coloured icon block on the left, `width` wide, its icon hopping on hover.
 fn icon_block(rect: Rect, width: f32, symbol: &Icon, color: Color, hovered: bool) {
     draw_rectangle(rect.x + 4., rect.y + 4., width, rect.h - 8., color);
@@ -448,6 +464,22 @@ pub fn color_button(ui: &Ui, slot: Rect, label: &str, color: Color, key: Option<
         sound::play(Sfx::Click);
     }
     pressed
+}
+
+/// A screen's main action: the coloured card while it can be pressed, a dull one otherwise.
+pub fn action(
+    ui: &Ui,
+    slot: Rect,
+    label: &str,
+    color: Color,
+    enabled: bool,
+    key: Option<KeyCode>,
+) -> bool {
+    if enabled {
+        color_button(ui, slot, label, color, key)
+    } else {
+        ui.button(slot, label, false, false, key)
+    }
 }
 
 /// The gold diamond the battle puts between two sides.

@@ -2,11 +2,12 @@
 //! Combat rules live in battle.rs; this only plays back what they report.
 
 use crate::kit::{
-    ATTACK, BAD, BOOST, GOOD, HEAL, NIGHT, NIGHT_LIGHT, PIXEL, TEAM, WEAKEN, banner, chip,
-    chip_width, diamond, ease_out, fade, move_card, pixel_arrow, pixel_ellipse, platform, snap,
+    ATTACK, BAD, BOOST, GEAR, GOOD, HEAL, NIGHT, NIGHT_LIGHT, PIXEL, TEAM, WEAKEN, banner, card,
+    chip, chip_width, diamond, ease_out, fade, move_card, move_style, pixel_arrow, pixel_ellipse,
+    platform, section, snap, well,
 };
 use crate::sound::{self, Sfx};
-use crate::{ACCENT, CORAL, CREAM, H, INK, LEADING, MINT, TEXT_ACCENT, Ui, W, volume_control};
+use crate::{ACCENT, CORAL, CREAM, EDGE, H, INK, LEADING, MINT, MUTED, Ui, W, volume_control};
 use bulla_warfare::battle::{Battle, Character, Fighter, Move};
 use macroquad::prelude::*;
 use std::f32::consts::PI;
@@ -651,8 +652,7 @@ impl BattleScreen {
         let max = c.max_hp as f32;
         let ratio = side.bar / max;
         let bar = Rect::new(place(TEXT_X, TEXT_W), rect.y + 45., TEXT_W, 26.);
-        draw_rectangle(bar.x, bar.y, bar.w, bar.h, CREAM);
-        draw_rectangle(bar.x + 3., bar.y + 3., bar.w - 6., bar.h - 6., INK);
+        well(bar, EDGE);
         let inner = Rect::new(bar.x + 3., bar.y + 3., bar.w - 6., bar.h - 6.);
         let fill = |amount: f32, color: Color| {
             let width = inner.w * (amount / max).clamp(0., 1.);
@@ -664,7 +664,7 @@ impl BattleScreen {
             draw_rectangle(x, inner.y, width, inner.h, color);
             draw_rectangle(x, inner.y, width, 5., fade(WHITE, 0.3));
         };
-        fill(side.ghost, CREAM);
+        fill(side.ghost, WHITE);
         let danger = (self.clock * 6.) as u32 % 2 == 0;
         fill(
             side.bar,
@@ -747,8 +747,10 @@ impl BattleScreen {
             }
             .max(1)
         );
-        let width = chip_width(ui, &label, 15);
-        chip(ui, &label, 550. - width / 2., 120., 15, CREAM);
+        let width = chip_width(ui, &label, 15) + 8.;
+        let tag = Rect::new(550. - width / 2., 116., width, 30.);
+        card(tag, ACCENT, false);
+        ui.centered(&label, tag, &ui.menu_font, 15, CREAM);
     }
 
     /// Full-width shouts at the start and end of a battle.
@@ -827,7 +829,7 @@ impl BattleScreen {
 
     /// The box every narration sits in, with an optional name tab.
     fn speech_box(&self, ui: &Ui, speaker: Option<(&str, Color)>) {
-        ui.panel(SPEECH);
+        card(SPEECH, speaker.map_or(ACCENT, |(_, color)| color), false);
         if let Some((name, color)) = speaker {
             let width = ui.body_width(name, 16) + 40.;
             // Mostly above the box, so it never crowds the first line.
@@ -870,7 +872,7 @@ impl BattleScreen {
                 // The first line's capitals start 28 pixels inside the box.
                 SPEECH.y + 49. + row as f32 * 24. * LEADING,
                 24,
-                INK,
+                CREAM,
             );
             left = left.saturating_sub(line.chars().count() + 1);
             if left == 0 {
@@ -879,7 +881,7 @@ impl BattleScreen {
         }
         if pages.len() > 1 {
             let number = format!("{}/{}", page + 1, pages.len());
-            ui.body(&number, 960., 744., 16, TEXT_ACCENT);
+            ui.body(&number, 960., 744., 16, ACCENT);
         }
         let count = self.battle.messages.len();
         if count > 1 {
@@ -892,7 +894,7 @@ impl BattleScreen {
                     SPEECH.y - 17.,
                     8.,
                     8.,
-                    if i > self.message { MINT } else { CREAM },
+                    if i > self.message { MINT } else { MUTED },
                 );
             }
         }
@@ -903,7 +905,7 @@ impl BattleScreen {
                 } else {
                     4.
                 };
-            pixel_arrow(1048., y, 4., 0., TEXT_ACCENT);
+            pixel_arrow(1048., y, 4., 0., ACCENT);
         }
         let skip = is_key_pressed(KeyCode::Space)
             || (Ui::hovered(SPEECH) && is_mouse_button_pressed(MouseButton::Left));
@@ -1014,8 +1016,8 @@ impl BattleScreen {
 
     fn pause_menu(&mut self, ui: &Ui, volume: &mut u8) -> Option<Action> {
         draw_rectangle(0., 0., W, H, Color::new(0., 0., 0., 0.7));
-        ui.panel(Rect::new(180., 150., 740., 500.));
-        ui.body_centered("Paused", Rect::new(180., 180., 740., 60.), 24, TEXT_ACCENT);
+        let panel = Rect::new(180., 150., 740., 500.);
+        section(ui, panel, "Paused", &GEAR, WEAKEN);
         volume_control(ui, volume, Rect::new(220., 235., 660., 155.));
         if ui.button(
             Rect::new(370., 432., 360., 48.),
@@ -1054,15 +1056,20 @@ fn tooltip(ui: &Ui, m: &Move, x: f32) {
     let lines = ui.wrapped_lines(&m.description, 498., 16);
     let height = 72. + lines.len() as f32 * 20.;
     let rect = Rect::new(x, 508. - height, 530., height);
-    ui.panel(rect);
-    draw_rectangle(rect.x, rect.y, rect.w, 3., ACCENT);
+    card(rect, move_style(m).0, false);
     ui.body_centered(
         &m.name,
         Rect::new(rect.x + 8., rect.y + 12., rect.w - 16., 27.),
         16,
-        TEXT_ACCENT,
+        ACCENT,
     );
     for (row, line) in lines.iter().enumerate() {
-        ui.body(line, rect.x + 16., rect.y + 72. + row as f32 * 20., 16, INK);
+        ui.body(
+            line,
+            rect.x + 16.,
+            rect.y + 72. + row as f32 * 20.,
+            16,
+            CREAM,
+        );
     }
 }

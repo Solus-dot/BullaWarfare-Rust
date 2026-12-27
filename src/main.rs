@@ -25,19 +25,15 @@ const DEFAULT_SERVER: &str = "wss://sohoms-macbook-pro.taild9aaa2.ts.net";
 const W: f32 = 1100.;
 const H: f32 = 800.;
 const INK: Color = Color::from_rgba(15, 23, 42, 255);
-const PANEL: Color = CREAM;
 const EDGE: Color = Color::from_rgba(65, 83, 111, 255);
 const CREAM: Color = Color::from_rgba(255, 240, 205, 255);
 /// Line height of text box copy, as a multiple of its size.
 const LEADING: f32 = 1.25;
 const ACCENT: Color = Color::from_rgba(255, 200, 87, 255);
-const TEXT_ACCENT: Color = Color::from_rgba(125, 73, 28, 255);
 const MINT: Color = Color::from_rgba(128, 224, 177, 255);
 const CORAL: Color = Color::from_rgba(255, 143, 143, 255);
-const MUTED: Color = Color::from_rgba(81, 91, 111, 255);
-const KEY_FACE: Color = Color::from_rgba(255, 250, 235, 255);
-/// Light enough to show the key's depth on dark backgrounds too.
-const KEY_SIDE: Color = Color::from_rgba(146, 160, 190, 255);
+/// Secondary text on the dark panels.
+const MUTED: Color = Color::from_rgba(160, 172, 204, 255);
 /// Space between a keycap and what follows it.
 const CAP_GAP: f32 = 2.;
 /// An arrow key's symbol, pointing left.
@@ -162,31 +158,6 @@ impl Ui {
         }
     }
 
-    fn frame(&self, rect: Rect, fill: Color, edge: Color) {
-        draw_rectangle(rect.x + 4., rect.y + 6., rect.w, rect.h, INK);
-        draw_rectangle(rect.x + 4., rect.y, rect.w - 8., rect.h, edge);
-        draw_rectangle(rect.x, rect.y + 4., rect.w, rect.h - 8., edge);
-        draw_rectangle(rect.x + 3., rect.y + 4., rect.w - 6., rect.h - 8., fill);
-        draw_rectangle(
-            rect.x + 8.,
-            rect.y + 4.,
-            rect.w - 16.,
-            2.,
-            Color::new(1., 1., 1., 0.20),
-        );
-        draw_rectangle(
-            rect.x + 8.,
-            rect.bottom() - 6.,
-            rect.w - 16.,
-            2.,
-            Color::new(INK.r, INK.g, INK.b, 0.25),
-        );
-    }
-
-    fn panel(&self, rect: Rect) {
-        self.frame(rect, PANEL, EDGE);
-    }
-
     /// Keys as tall as a move card's carry larger lettering.
     fn keycap_text(height: f32) -> u16 {
         if height >= 28. { 16 } else { 8 }
@@ -204,14 +175,17 @@ impl Ui {
     fn keycap(&self, name: &str, x: f32, y: f32, height: f32, enabled: bool) {
         let width = self.keycap_width(name, height);
         let (x, y) = (x.round(), y.round());
-        // Outline with clipped corners, the key's sides, then its face sitting high.
+        // Outline with clipped corners, a coloured border, then a face sitting high.
+        let (edge, fill, ink) = if enabled {
+            (MUTED, kit::NIGHT_LIGHT, CREAM)
+        } else {
+            (EDGE, kit::NIGHT, MUTED)
+        };
         draw_rectangle(x + 2., y, width - 4., height, INK);
         draw_rectangle(x, y + 2., width, height - 4., INK);
-        draw_rectangle(x + 2., y + 2., width - 4., height - 4., KEY_SIDE);
-        let face = Rect::new(x + 4., y + 2., width - 8., height - 8.);
-        let fill = if enabled { KEY_FACE } else { PANEL };
+        draw_rectangle(x + 2., y + 2., width - 4., height - 4., edge);
+        let face = Rect::new(x + 4., y + 4., width - 8., height - 10.);
         draw_rectangle(face.x, face.y, face.w, face.h, fill);
-        let ink = if enabled { INK } else { MUTED };
         if matches!(name, "Left" | "Right" | "Up" | "Down") {
             let left = (x + (width - 7.) / 2.).round();
             let top = (face.y + (face.h - 7.) / 2.).round();
@@ -592,10 +566,9 @@ impl Online {
                     let color = match cell {
                         b'#' => INK,
                         b'o' => Color::from_rgba(183, 193, 214, 255),
-                        b's' => MUTED,
                         // The case lights blink.
                         b'r' if get_time() % 1. < 0.5 => CORAL,
-                        b'r' => EDGE,
+                        b's' | b'r' => EDGE,
                         b'y' => ACCENT,
                         b'g' => MUTED,
                         _ => continue,
@@ -604,26 +577,26 @@ impl Online {
                 }
             }
         };
-        ui.panel(Rect::new(180., 110., 740., 530.));
-        paint(&SAD_SERVER, 422., 144.);
-        paint(&UNPLUGGED, 638., 280.);
+        let panel = Rect::new(180., 110., 740., 530.);
+        kit::section(ui, panel, "Server down", &kit::GLOBE, kit::ATTACK);
+        paint(&SAD_SERVER, 422., 200.);
+        paint(&UNPLUGGED, 638., 336.);
         if get_time() % 0.6 < 0.4 {
-            paint(&SPARK, 390., 136.);
-            paint(&SPARK, 674., 160.);
+            paint(&SPARK, 390., 192.);
+            paint(&SPARK, 674., 216.);
         }
-        ui.body_centered("Server down", Rect::new(200., 344., 700., 48.), 32, INK);
-        ui.body_centered(why, Rect::new(200., 412., 700., 28.), 16, MUTED);
+        ui.body_centered(why, Rect::new(200., 418., 700., 28.), 16, CREAM);
         ui.body_centered(
             "Offline play still works.",
-            Rect::new(200., 444., 700., 28.),
+            Rect::new(200., 450., 700., 28.),
             16,
             MUTED,
         );
-        if ui.button(
+        if kit::color_button(
+            ui,
             Rect::new(370., 540., 360., 52.),
             "Try Again",
-            false,
-            true,
+            kit::BOOST,
             Some(KeyCode::Enter),
         ) {
             self.connect();
@@ -648,11 +621,7 @@ impl Online {
         if Ui::hovered(rect) && is_mouse_button_pressed(MouseButton::Left) {
             *focus = field;
         }
-        ui.frame(
-            rect,
-            Color::from_rgba(244, 225, 187, 255),
-            if *focus == field { ACCENT } else { EDGE },
-        );
+        kit::well(rect, if *focus == field { ACCENT } else { EDGE });
         if *focus == field {
             if (is_key_down(KeyCode::LeftSuper) || is_key_down(KeyCode::LeftControl))
                 && is_key_pressed(KeyCode::A)
@@ -673,10 +642,10 @@ impl Online {
             shown = &shown[shown.chars().next().map_or(0, char::len_utf8)..];
         }
         // Capitals stand seven eighths of the size above the baseline.
-        ui.body(shown, rect.x + 12., rect.y + (rect.h + 14.) / 2., 16, INK);
+        ui.body(shown, rect.x + 12., rect.y + (rect.h + 14.) / 2., 16, CREAM);
         if *focus == field && get_time() % 1. < 0.5 {
             let x = rect.x + 14. + ui.body_width(shown, 16);
-            draw_rectangle(x, rect.y + (rect.h - 18.) / 2., 2., 18., INK);
+            draw_rectangle(x, rect.y + (rect.h - 18.) / 2., 2., 18., CREAM);
         }
     }
     fn draw(&mut self, ui: &Ui, roster: &[Character], age: f64) {
@@ -693,25 +662,19 @@ impl Online {
         } else if !self.connected {
             let panel = Rect::new(180., 190., 740., 370.);
             let content = Rect::new(panel.x + 40., panel.y, panel.w - 80., panel.h);
-            ui.panel(panel);
-            ui.body_centered(
-                "Play Together",
-                Rect::new(content.x, panel.y + 28., content.w, 48.),
-                24,
-                TEXT_ACCENT,
-            );
+            kit::section(ui, panel, "Play Together", &kit::GLOBE, kit::BOOST);
             ui.body(
                 "Player Name (15 Characters)",
                 content.x,
-                panel.y + 120.,
+                panel.y + 110.,
                 16,
-                INK,
+                CREAM,
             );
             // The only field, so it always has the keyboard.
             self.focus = 2;
             Self::input(
                 ui,
-                Rect::new(content.x, panel.y + 140., content.w, 45.),
+                Rect::new(content.x, panel.y + 130., content.w, 45.),
                 &mut self.name,
                 &mut self.focus,
                 2,
@@ -723,14 +686,15 @@ impl Online {
                 16,
                 MUTED,
             );
-            if ui.button(
+            if kit::action(
+                ui,
                 Rect::new(panel.x + (panel.w - 360.) / 2., panel.y + 220., 360., 52.),
                 if self.connection.is_some() {
                     "Connecting..."
                 } else {
                     "Connect"
                 },
-                false,
+                kit::BOOST,
                 self.connection.is_none(),
                 Some(KeyCode::Enter),
             ) {
@@ -743,51 +707,53 @@ impl Online {
         } else if let Some(room) = self.room.clone() {
             match room.phase {
                 Phase::Lobby => {
-                    ui.body_centered(
-                        &format!("{} / Code: {}", room.name, room.code),
-                        Rect::new(40., 78., 1020., 48.),
-                        24,
-                        ACCENT,
-                    );
-                    ui.panel(Rect::new(180., 150., 740., 390.));
+                    let header = Rect::new(180., 90., 740., 180.);
+                    kit::section(ui, header, &room.name, &kit::GLOBE, kit::BOOST);
+                    kit::banner(ui, &room.code, 550., 204., 48, ACCENT);
                     ui.body_centered(
                         if room.players[1].is_none() {
-                            "Share the code above to invite a friend."
+                            "Share this code to invite a friend."
                         } else if self.seat == 0 {
                             "Both players are here. Start selection."
                         } else {
                             "Waiting for the host to start."
                         },
-                        Rect::new(220., 160., 660., 40.),
+                        Rect::new(200., 224., 700., 32.),
                         16,
                         MUTED,
                     );
-                    for p in 0..2 {
+                    // One card a side, in the colours the two will fight in.
+                    for (p, player) in room.players.iter().enumerate() {
+                        let slot = Rect::new(180. + p as f32 * 395., 300., 345., 150.);
+                        kit::card(slot, kit::TEAM[p], false);
+                        let tag = ["HOST", "GUEST"][p];
+                        let width = kit::chip_width(ui, tag, 16);
+                        let x = slot.x + (slot.w - width) / 2.;
+                        kit::chip(ui, tag, x, slot.y + 24., 16, kit::TEAM[p]);
                         ui.body_centered(
-                            &format!(
-                                "{}: {}",
-                                if p == 0 { "Host" } else { "Guest" },
-                                room.players[p].as_deref().unwrap_or("Waiting...")
-                            ),
-                            Rect::new(220., 205. + p as f32 * 55., 660., 44.),
+                            player.as_deref().unwrap_or("Waiting..."),
+                            Rect::new(slot.x + 16., slot.y + 70., slot.w - 32., 48.),
                             24,
-                            INK,
+                            if player.is_some() { CREAM } else { MUTED },
                         );
                     }
-                    if ui.button(
-                        Rect::new(370., 350., 360., 52.),
+                    kit::diamond(ui, 550., 375., 30., "VS", 16);
+                    let full = self.seat == 0 && room.players[1].is_some();
+                    if kit::action(
+                        ui,
+                        Rect::new(370., 500., 360., 52.),
                         "Start Game",
-                        false,
-                        self.seat == 0 && room.players[1].is_some(),
+                        kit::HEAL,
+                        full,
                         Some(KeyCode::Enter),
                     ) {
                         self.send(Request::Start);
                     }
                     if ui.button(
-                        Rect::new(370., 420., 360., 52.),
+                        Rect::new(370., 576., 360., 48.),
                         "Remove Guest",
                         false,
-                        self.seat == 0 && room.players[1].is_some(),
+                        full,
                         None,
                     ) {
                         self.send(Request::Kick);
@@ -868,19 +834,21 @@ impl Online {
                 self.send(Request::Leave);
             }
         } else {
-            ui.panel(Rect::new(24., 95., 505., 180.));
-            ui.panel(Rect::new(544., 95., 532., 180.));
-            ui.body("Room Name", 40., 135., 16, INK);
+            let create = Rect::new(24., 90., 505., 224.);
+            kit::section(ui, create, "Create a Room", &kit::PLAY, kit::BOOST);
+            let join = Rect::new(544., 90., 532., 224.);
+            kit::section(ui, join, "Join by Code", &kit::DOOR, kit::HEAL);
+            ui.body("Room Name", 40., 172., 16, CREAM);
             Self::input(
                 ui,
-                Rect::new(40., 145., 470., 45.),
+                Rect::new(40., 184., 470., 45.),
                 &mut self.room_name,
                 &mut self.focus,
                 3,
                 15,
             );
             if ui.button(
-                Rect::new(40., 205., 180., 45.),
+                Rect::new(40., 248., 180., 45.),
                 if self.private { "Private" } else { "Public" },
                 self.private,
                 true,
@@ -888,11 +856,11 @@ impl Online {
             ) {
                 self.private = !self.private;
             }
-            if ui.button(
-                Rect::new(230., 205., 280., 45.),
+            if kit::color_button(
+                ui,
+                Rect::new(230., 248., 280., 45.),
                 "Create Room",
-                false,
-                true,
+                kit::BOOST,
                 (self.focus != 4).then_some(KeyCode::Enter),
             ) {
                 self.send(Request::Create {
@@ -900,19 +868,20 @@ impl Online {
                     private: self.private,
                 });
             }
-            ui.body("Join with a six-character code", 560., 135., 16, INK);
+            ui.body("Six-character code", 560., 172., 16, CREAM);
             Self::input(
                 ui,
-                Rect::new(560., 145., 500., 45.),
+                Rect::new(560., 184., 500., 45.),
                 &mut self.code,
                 &mut self.focus,
                 4,
                 6,
             );
-            if ui.button(
-                Rect::new(560., 205., 500., 45.),
+            if kit::action(
+                ui,
+                Rect::new(560., 248., 500., 45.),
                 "Join Room",
-                false,
+                kit::HEAL,
                 self.code.len() == 6,
                 (self.focus == 4).then_some(KeyCode::Enter),
             ) {
@@ -921,18 +890,18 @@ impl Online {
                 });
             }
             self.code = self.code.trim().to_ascii_uppercase();
-            ui.body("Open Rooms", 40., 320., 24, ACCENT);
+            kit::banner(ui, "Open Rooms", 550., 356., 24, ACCENT);
             if self.rooms.is_empty() {
-                ui.panel(Rect::new(40., 350., 1020., 180.));
+                kit::card(Rect::new(40., 378., 1020., 180.), kit::WEAKEN, false);
                 ui.body_centered(
                     "No open rooms yet",
-                    Rect::new(64., 385., 972., 45.),
+                    Rect::new(64., 413., 972., 45.),
                     24,
-                    INK,
+                    CREAM,
                 );
                 ui.body_centered(
                     "Create a room, or ask your friend for a join code.",
-                    Rect::new(64., 439., 972., 40.),
+                    Rect::new(64., 467., 972., 40.),
                     16,
                     MUTED,
                 );
@@ -951,7 +920,7 @@ impl Online {
                 .collect();
             for (row, room) in visible.iter().enumerate() {
                 if ui.button(
-                    Rect::new(40., 350. + row as f32 * 52., 1020., 45.),
+                    Rect::new(40., 378. + row as f32 * 52., 1020., 45.),
                     &format!(
                         "{} / {} / 1 of 2 players",
                         room.name,
@@ -975,7 +944,7 @@ impl Online {
                 }
             }
             if ui.button(
-                Rect::new(40., 630., 260., 45.),
+                Rect::new(40., 650., 260., 45.),
                 "Previous Rooms",
                 false,
                 self.list_page > 0,
@@ -984,7 +953,7 @@ impl Online {
                 self.list_page -= 1;
             }
             if ui.button(
-                Rect::new(800., 630., 260., 45.),
+                Rect::new(800., 650., 260., 45.),
                 "Next Rooms",
                 false,
                 (self.list_page + 1) * 5 < self.rooms.len(),
@@ -997,8 +966,8 @@ impl Online {
             storage::save("player.txt", &self.name);
         }
         if !self.status.is_empty() {
-            draw_rectangle(40., 734., 1020., 28., PANEL);
-            ui.body_centered(&self.status, Rect::new(52., 734., 996., 28.), 16, INK);
+            kit::card(Rect::new(40., 728., 1020., 34.), ACCENT, false);
+            ui.body_centered(&self.status, Rect::new(52., 728., 996., 34.), 16, CREAM);
         }
     }
 }
@@ -1021,12 +990,11 @@ fn volume_control(ui: &Ui, volume: &mut u8, rect: Rect) {
         Rect::new(rect.x, rect.y, rect.w, 48.),
         &ui.menu_font,
         34,
-        INK,
+        CREAM,
     );
     let bar = Rect::new(rect.x + 90., rect.y + 82., rect.w - 180., 30.);
-    ui.frame(bar, INK, EDGE);
+    kit::well(bar, EDGE);
     let inner = Rect::new(bar.x + 8., bar.y + 8., bar.w - 16., bar.h - 16.);
-    draw_rectangle(inner.x, inner.y, inner.w, inner.h, INK);
     draw_rectangle(
         inner.x,
         inner.y,
@@ -1035,11 +1003,8 @@ fn volume_control(ui: &Ui, volume: &mut u8, rect: Rect) {
         ACCENT,
     );
     let knob = inner.x + inner.w * f32::from(*volume) / 100.;
-    ui.frame(
-        Rect::new(knob - 9., bar.y - 5., 18., bar.h + 10.),
-        CREAM,
-        ACCENT,
-    );
+    draw_rectangle(knob - 9., bar.y - 5., 18., bar.h + 10., INK);
+    draw_rectangle(knob - 6., bar.y - 2., 12., bar.h + 4., ACCENT);
     let previous = *volume;
     if (Ui::hovered(Rect::new(
         bar.x - 12.,
@@ -1474,13 +1439,7 @@ async fn main() {
             }
             Page::Options => {
                 let panel = Rect::new(220., 235., 660., 430.);
-                ui.panel(panel);
-                ui.body_centered(
-                    "Options",
-                    Rect::new(panel.x, panel.y + 26., panel.w, 48.),
-                    24,
-                    TEXT_ACCENT,
-                );
+                kit::section(&ui, panel, "Options", &kit::GEAR, kit::WEAKEN);
                 volume_control(
                     &ui,
                     &mut volume,
@@ -1495,52 +1454,48 @@ async fn main() {
             }
             Page::Credits => {
                 let panel = Rect::new(220., 215., 660., 475.);
-                ui.panel(panel);
-                ui.body_centered(
-                    "Credits",
-                    Rect::new(panel.x, panel.y + 24., panel.w, 45.),
-                    24,
-                    TEXT_ACCENT,
-                );
-                for (row, (role, name)) in [
-                    ("Moveset Concepts and Messages", "HVA"),
-                    ("Sprites", "Khushal"),
-                    ("Characters", "Sabun Users and Co."),
-                    ("Everything Else (That Guy)", "Sohom"),
+                kit::section(&ui, panel, "Credits", &kit::STAR, kit::HEAL);
+                for (row, (role, name, color)) in [
+                    ("Moveset Concepts and Messages", "HVA", kit::ATTACK),
+                    ("Sprites", "Khushal", kit::BOOST),
+                    ("Characters", "Sabun Users and Co.", kit::WEAKEN),
+                    ("Everything Else (That Guy)", "Sohom", kit::HEAL),
                 ]
                 .into_iter()
                 .enumerate()
                 {
-                    let y = panel.y + 94. + row as f32 * 94.;
+                    let slot = Rect::new(
+                        panel.x + 24.,
+                        panel.y + 72. + row as f32 * 100.,
+                        panel.w - 48.,
+                        86.,
+                    );
+                    kit::card(slot, color, false);
                     ui.body_centered(
                         role,
-                        Rect::new(panel.x + 32., y, panel.w - 64., 30.),
+                        Rect::new(slot.x + 12., slot.y + 12., slot.w - 24., 26.),
                         16,
                         MUTED,
                     );
                     ui.body_centered(
                         name,
-                        Rect::new(panel.x + 32., y + 32., panel.w - 64., 36.),
+                        Rect::new(slot.x + 12., slot.y + 44., slot.w - 24., 30.),
                         24,
-                        INK,
+                        CREAM,
                     );
                 }
             }
             Page::Online => online.draw(&ui, &roster, age),
             Page::Disconnected => {
                 draw_rectangle(0., 0., W, H, Color::new(0., 0., 0., 0.55));
-                ui.panel(Rect::new(200., 270., 700., 230.));
-                ui.body_centered(
-                    &online.status,
-                    Rect::new(224., 300., 652., 70.),
-                    24,
-                    TEXT_ACCENT,
-                );
+                let panel = Rect::new(200., 260., 700., 240.);
+                kit::section(&ui, panel, "Disconnected", &kit::DOOR, kit::ATTACK);
+                ui.body_centered(&online.status, Rect::new(224., 340., 652., 60.), 24, CREAM);
                 ui.body_centered(
                     "Returning to Lobby...",
-                    Rect::new(224., 390., 652., 50.),
-                    24,
-                    INK,
+                    Rect::new(224., 420., 652., 50.),
+                    16,
+                    MUTED,
                 );
                 if get_time() >= disconnected_until {
                     page = Page::Online;
