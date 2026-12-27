@@ -536,6 +536,8 @@ impl BattleScreen {
                 tint,
                 DrawTextureParams {
                     dest_size: Some(vec2(FIGHTER, FIGHTER)),
+                    // The right-hand fighter faces back at the left, as in character select.
+                    flip_x: seat == 1,
                     rotation,
                     ..Default::default()
                 },
@@ -623,7 +625,7 @@ impl BattleScreen {
         ui.image(
             &c.sprite,
             Rect::new(portrait + 3., rect.y + 13., 82., 82.),
-            false,
+            mirrored,
             if hurt < 0.3 { RED } else { WHITE },
         );
 
