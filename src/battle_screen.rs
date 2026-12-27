@@ -409,7 +409,7 @@ impl BattleScreen {
             let active = (choosing && chooser == seat) || self.actor() == Some(seat);
             self.plate(ui, roster, seat, owner, active);
         }
-        diamond(ui, 550., 54., 52., "VS", 24);
+        self.badge(ui);
         self.splashes(ui);
 
         if self.paused {
@@ -729,6 +729,24 @@ impl BattleScreen {
             chip(ui, &text, place(used, width), rect.bottom() + 8., 16, color);
             used += width + 8.;
         }
+    }
+
+    fn badge(&self, ui: &Ui) {
+        diamond(ui, 550., 54., 52., "VS", 24);
+        let label = format!(
+            "{} {}",
+            if self.networked { "ROUND" } else { "TURN" },
+            if self.battle.winner.is_some() && !self.reading {
+                self.turn
+            } else {
+                self.turn + u32::from(!self.reading)
+            }
+            .max(1)
+        );
+        let width = chip_width(ui, &label, 15) + 8.;
+        let tag = Rect::new(550. - width / 2., 116., width, 30.);
+        card(tag, ACCENT, false);
+        ui.centered(&label, tag, &ui.menu_font, 15, CREAM);
     }
 
     /// Full-width shouts at the start and end of a battle.

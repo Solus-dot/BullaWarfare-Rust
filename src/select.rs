@@ -211,7 +211,7 @@ pub fn panel(
         let filled = 3 + (share * 7.).round() as usize;
         ui.centered(
             label,
-            Rect::new(x + 190., y - 3., 60., 20.),
+            Rect::new(x + 160., y - 3., 60., 20.),
             &ui.menu_font,
             16,
             MUTED,
@@ -219,11 +219,18 @@ pub fn panel(
         // Blocks fill one after another as the panel arrives.
         let shown = (arrival(age, 4 + row) * filled as f32).round() as usize;
         for block in 0..10 {
-            let at = x + 250. + block as f32 * 20.;
+            let at = x + 220. + block as f32 * 20.;
             draw_rectangle(at + 2., y + 3., 17., 12., INK);
             let fill = if block < shown { color } else { NIGHT_LIGHT };
             draw_rectangle(at, y, 17., 12., fill);
         }
+        ui.centered(
+            &value(c).to_string(),
+            Rect::new(x + 424., y - 3., 72., 20.),
+            &ui.menu_font,
+            16,
+            CREAM,
+        );
     }
 
     // The one place that says where this player stands.
