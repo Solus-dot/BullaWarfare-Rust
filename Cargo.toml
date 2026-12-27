@@ -1,8 +1,15 @@
 [package]
 name = "bulla-warfare"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 default-run = "bulla-warfare"
+
+# The web build is downloaded by every player: keep it small.
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
 
 [dependencies]
 macroquad = { version = "0.4.16", features = ["audio"] }

@@ -16,9 +16,9 @@ use macroquad::audio::{
     PlaySoundParams, Sound, load_sound_from_bytes, play_sound, set_sound_volume, stop_sound,
 };
 use macroquad::prelude::*;
-use select::{Selection, Side};
+use select::{Browse, Selection, Side};
 use sound::Sfx;
-use std::collections::HashMap;
+use std::{cell::Cell, collections::HashMap};
 
 /// Tailscale Funnel address of the machine running `lobby-server`.
 const DEFAULT_SERVER: &str = "wss://sohoms-macbook-pro.taild9aaa2.ts.net";
@@ -88,6 +88,8 @@ struct Ui {
     menu_font: Font,
     /// The title.
     jersey: Font,
+    /// The volume slider is being held.
+    dragging: Cell<bool>,
 }
 
 impl Ui {
@@ -505,7 +507,11 @@ struct Online {
     focus: usize,
     list_page: usize,
     last_list: f64,
-    move_index: [usize; 2],
+    move_index: [Browse; 2],
+    /// Fighter asked for and not yet confirmed by the server, so quick presses add up.
+    picking: Option<usize>,
+    /// The room is gone, but its finished battle is still being watched.
+    closed: bool,
 }
 impl Online {
     fn new() -> Self {
@@ -529,7 +535,9 @@ impl Online {
             focus: 0,
             list_page: 0,
             last_list: 0.,
-            move_index: [0; 2],
+            move_index: Default::default(),
+            picking: None,
+            closed: false,
         }
     }
     fn connect(&mut self) {
@@ -548,6 +556,13 @@ impl Online {
         self.rooms.clear();
         self.down = None;
         self.status.clear();
+        self.picking = None;
+        self.closed = false;
+    }
+    fn pick(&mut self, character: usize) {
+        if self.send(Request::Select { character }) {
+            self.picking = Some(character);
+        }
     }
     /// The server stopped answering, or never did.
     fn server_down(&mut self) {
@@ -622,16 +637,24 @@ impl Online {
         }
         kit::well(rect, if *focus == field { ACCENT } else { EDGE });
         if *focus == field {
-            if (is_key_down(KeyCode::LeftSuper) || is_key_down(KeyCode::LeftControl))
-                && is_key_pressed(KeyCode::A)
-            {
+            let command = [
+                KeyCode::LeftSuper,
+                KeyCode::RightSuper,
+                KeyCode::LeftControl,
+                KeyCode::RightControl,
+            ]
+            .into_iter()
+            .any(is_key_down);
+            if command && is_key_pressed(KeyCode::A) {
                 value.clear();
             }
             if is_key_pressed(KeyCode::Backspace) {
                 value.pop();
             }
             while let Some(c) = get_char_pressed() {
-                if !c.is_control() && value.chars().count() < limit {
+                // macOS reports arrow and function keys as private-use characters.
+                let symbol = c.is_control() || ('\u{F700}'..='\u{F8FF}').contains(&c);
+                if !command && !symbol && value.chars().count() < limit {
                     value.push(c);
                 }
             }
@@ -747,15 +770,16 @@ impl Online {
                     let mine = room.selected[self.seat];
                     let ready = room.ready[self.seat];
                     if selecting && !ready {
-                        let current = mine.unwrap_or(0);
+                        let chosen = self.picking.or(mine);
+                        let current = chosen.unwrap_or(0);
                         let character = select::navigation(current, roster.len()).or_else(|| {
-                            (mine.is_none() && is_key_pressed(KeyCode::Enter)).then(|| {
+                            (chosen.is_none() && is_key_pressed(KeyCode::Enter)).then(|| {
                                 sound::play(Sfx::Blip);
                                 current
                             })
                         });
                         if let Some(character) = character {
-                            self.send(Request::Select { character });
+                            self.pick(character);
                         }
                     }
                     // Once ready, the two panels say who is still being waited for.
@@ -768,7 +792,7 @@ impl Online {
                     if let Some(character) =
                         select::grid(ui, roster, room.selected, selecting && !ready, age)
                     {
-                        self.send(Request::Select { character });
+                        self.pick(character);
                     }
                     for p in 0..2 {
                         let own = p == self.seat;
@@ -945,6 +969,11 @@ fn volume_control(ui: &Ui, volume: &mut u8, rect: Rect) {
     let bar = Rect::new(rect.x + 90., rect.y + 82., rect.w - 180., 30.);
     kit::well(bar, EDGE);
     let inner = Rect::new(bar.x + 8., bar.y + 8., bar.w - 16., bar.h - 16.);
+    // Only a press that starts on the bar drags it, never one carried from another screen.
+    let grab = Rect::new(bar.x - 12., bar.y - 16., bar.w + 24., bar.h + 32.);
+    if is_mouse_button_pressed(MouseButton::Left) && Ui::hovered(grab) {
+        ui.dragging.set(true);
+    }
     draw_rectangle(
         inner.x,
         inner.y,
@@ -956,13 +985,7 @@ fn volume_control(ui: &Ui, volume: &mut u8, rect: Rect) {
     draw_rectangle(knob - 9., bar.y - 5., 18., bar.h + 10., INK);
     draw_rectangle(knob - 6., bar.y - 2., 12., bar.h + 4., ACCENT);
     let previous = *volume;
-    if (Ui::hovered(Rect::new(
-        bar.x - 12.,
-        bar.y - 16.,
-        bar.w + 24.,
-        bar.h + 32.,
-    ))) && is_mouse_button_down(MouseButton::Left)
-    {
+    if ui.dragging.get() {
         let mouse_x = mouse_position().0 * W / screen_width();
         *volume = (((mouse_x - inner.x) / inner.w * 10.).round().clamp(0., 10.) as u8) * 10;
     }
@@ -1022,8 +1045,9 @@ async fn main() {
                 return;
             }
         };
+    // Jersey 25 cut down to the title's letters.
     let jersey =
-        match load_ttf_font_from_bytes(include_bytes!("../assets/fonts/Jersey25-Regular.ttf")) {
+        match load_ttf_font_from_bytes(include_bytes!("../assets/fonts/Jersey25-title.ttf")) {
             Ok(font) => font,
             Err(error) => {
                 eprintln!("Cannot load Jersey font: {error}");
@@ -1035,16 +1059,26 @@ async fn main() {
         font,
         menu_font,
         jersey,
+        dragging: Cell::new(false),
     };
     ui.font.set_filter(FilterMode::Nearest);
     ui.menu_font.set_filter(FilterMode::Nearest);
     ui.jersey.set_filter(FilterMode::Nearest);
-    let mut music: Vec<Option<Sound>> = Vec::new();
-    for bytes in [
+    // The browser downloads the music, so it gets MP3; the native decoder cannot read it.
+    #[cfg(target_arch = "wasm32")]
+    let tracks = [
+        include_bytes!("../assets/menu.mp3").as_slice(),
+        include_bytes!("../assets/selection.mp3").as_slice(),
+        include_bytes!("../assets/battle.mp3").as_slice(),
+    ];
+    #[cfg(not(target_arch = "wasm32"))]
+    let tracks = [
         include_bytes!("../assets/menu.wav").as_slice(),
         include_bytes!("../assets/selection.wav").as_slice(),
         include_bytes!("../assets/battle.wav").as_slice(),
-    ] {
+    ];
+    let mut music: Vec<Option<Sound>> = Vec::new();
+    for bytes in tracks {
         music.push(match load_sound_from_bytes(bytes).await {
             Ok(sound) => Some(sound),
             Err(error) => {
@@ -1063,16 +1097,25 @@ async fn main() {
     let mut selection = Selection::new();
     let mut battle: Option<BattleScreen> = None;
     let mut online = Online::new();
+    // Everything is loaded, music included: the page can offer to start. Entrances
+    // and music then wait for the click that does.
+    #[cfg(target_arch = "wasm32")]
+    {
+        web::ready();
+        while !web::started() {
+            next_frame().await;
+        }
+    }
     let mut menu_started = get_time();
     let mut was_menu_scene = true;
     // Entrances play from the moment the screen changes.
     let mut scene = (Page::Menu, false);
     let mut scene_since = get_time();
     let mut disconnected_until = 0.;
-    // Everything is loaded, music included: the page can offer to start.
-    #[cfg(target_arch = "wasm32")]
-    web::ready();
     loop {
+        if !is_mouse_button_down(MouseButton::Left) {
+            ui.dragging.set(false);
+        }
         while let Some(event) = online.connection.as_ref().and_then(net::Connection::poll) {
             let event = match event {
                 Ok(event) => event,
@@ -1103,6 +1146,12 @@ async fn main() {
                         page = Page::Online;
                         battle = None;
                     }
+                    if room.phase != Phase::Selection || room.selected[seat] == online.picking {
+                        online.picking = None;
+                    }
+                    if room.phase != Phase::Countdown {
+                        online.countdown = 3;
+                    }
                     online.seat = seat;
                     online.room = Some(room);
                     online.status.clear();
@@ -1114,6 +1163,7 @@ async fn main() {
                     if selected.iter().all(|i| *i < roster.len()) && online.room.is_some() =>
                 {
                     battle = Some(BattleScreen::new(Battle::new(selected, &roster), true));
+                    online.closed = false;
                     page = Page::Battle;
                 }
                 Event::Battle {
@@ -1128,11 +1178,20 @@ async fn main() {
                     }
                     if let Some(room) = &mut online.room {
                         room.round = round;
-                        room.submitted = [false; 2];
                     }
                 }
+                // The result is in: let it be watched to the end.
+                Event::Left { reason }
+                    if !reason.is_empty()
+                        && page == Page::Battle
+                        && battle.as_ref().is_some_and(BattleScreen::decided) =>
+                {
+                    online.closed = true;
+                }
                 Event::Left { reason } => {
-                    page = if online.room.is_some() || page == Page::Battle {
+                    // No reason: the player asked to leave, so nothing needs saying.
+                    page = if !reason.is_empty() && (online.room.is_some() || page == Page::Battle)
+                    {
                         disconnected_until = get_time() + 2.;
                         Page::Disconnected
                     } else {
@@ -1420,6 +1479,7 @@ async fn main() {
                 // It returns to the lobby by itself, two seconds on.
                 ui.body_centered(&online.status, Rect::new(224., 370., 652., 70.), 24, CREAM);
                 if get_time() >= disconnected_until {
+                    online.status.clear();
                     page = Page::Online;
                 }
             }
@@ -1432,7 +1492,6 @@ async fn main() {
                 let net = online.room.as_ref().map(|room| NetInfo {
                     seat: online.seat,
                     players: &room.players,
-                    submitted: room.submitted[online.seat],
                 });
                 let action = battle
                     .as_mut()
@@ -1452,15 +1511,18 @@ async fn main() {
                         }
                     }
                     Some(Action::ReturnLobby) => {
-                        online.send(Request::ReturnLobby);
+                        if online.closed {
+                            online.closed = false;
+                            online.room = None;
+                            battle = None;
+                            page = Page::Online;
+                        } else {
+                            online.send(Request::ReturnLobby);
+                        }
                     }
                     Some(Action::Submit(index)) => {
                         let round = online.room.as_ref().map_or(0, |r| r.round);
-                        if online.send(Request::Move { round, index })
-                            && let Some(room) = &mut online.room
-                        {
-                            room.submitted[online.seat] = true;
-                        }
+                        online.send(Request::Move { round, index });
                     }
                     None => {}
                 }

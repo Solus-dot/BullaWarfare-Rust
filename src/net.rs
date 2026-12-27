@@ -25,7 +25,9 @@ impl Connection {
                 if !secure && uri.scheme_str() != Some("ws") {
                     return Err("Use a ws:// or wss:// endpoint".into());
                 }
+                // An IPv6 address is bracketed in a URL but not to the resolver.
                 let host = uri.host().ok_or("Endpoint has no host")?;
+                let host = host.trim_matches(['[', ']']);
                 let port = uri.port_u16().unwrap_or(if secure { 443 } else { 80 });
                 let mut stream = None;
                 for address in (host, port)
@@ -82,7 +84,11 @@ impl Connection {
                 Ok(socket)
             };
             match connect() {
-                Ok(socket) => wire::pump(socket, requests, |event| events.try_send(event).is_ok()),
+                Ok(socket) => {
+                    wire::pump(socket, requests, None, |event| {
+                        events.try_send(event).is_ok()
+                    });
+                }
                 Err(error) => {
                     let _ = events.try_send(Err(error));
                 }

@@ -21,8 +21,8 @@ pub struct Room {
     pub players: [Option<String>; 2],
     pub selected: [Option<usize>; 2],
     pub ready: [bool; 2],
-    pub submitted: [bool; 2],
     pub phase: Phase,
+    /// Moves played so far in the battle.
     pub round: u64,
 }
 #[derive(Serialize, Deserialize)]
@@ -44,13 +44,30 @@ pub enum Request {
 #[serde(tag = "type", deny_unknown_fields)]
 pub enum Event {
     Welcome,
-    Rooms { rooms: Vec<Room> },
-    Room { room: Room, seat: usize },
-    Countdown { seconds: u8 },
-    Started { selected: [usize; 2] },
-    Battle { round: u64, battle: Battle },
-    Left { reason: String },
-    Error { message: String },
+    Rooms {
+        rooms: Vec<Room>,
+    },
+    Room {
+        room: Room,
+        seat: usize,
+    },
+    Countdown {
+        seconds: u8,
+    },
+    Started {
+        selected: [usize; 2],
+    },
+    Battle {
+        round: u64,
+        battle: Battle,
+    },
+    /// Out of the room. No reason means the player asked for it.
+    Left {
+        reason: String,
+    },
+    Error {
+        message: String,
+    },
 }
 
 pub fn valid_name(name: &str) -> bool {

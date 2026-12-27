@@ -266,61 +266,8 @@ impl Battle {
         }
     }
 
-    // MPBattleSystem resolves both submitted moves, host first, using base stats.
-    pub fn online_round(
-        &mut self,
-        moves: [usize; 2],
-        roster: &[Character],
-        mut roll: impl FnMut(u32) -> u32,
-    ) {
-        if self.winner.is_some() || moves.iter().any(|i| *i >= 4) {
-            return;
-        }
-        self.messages.clear();
-        self.message_states.clear();
-        self.message_flashes.clear();
-        for actor in 0..2 {
-            let target = 1 - actor;
-            let c = &roster[self.fighters[actor].character];
-            let opponent = &roster[self.fighters[target].character];
-            let m = c.moves[moves[actor]].resolved(&mut roll);
-            let mut message = m.message.replace("(opp_name)", &opponent.name);
-            let mut flashes = [0; 2];
-            if roll(100) < u32::from(c.base_accuracy) * u32::from(m.accuracy) / 100 {
-                flashes = m.hit_flashes(actor);
-                if m.damaging {
-                    let damage = m.damage * c.attack / opponent.defense + m.true_damage;
-                    self.fighters[target].hp = (self.fighters[target].hp - damage).max(0);
-                    // The original online critical hit changes the message after applying HP damage.
-                    let shown = if roll(99) == 0 {
-                        message.push_str(" It was a crit hit! It dealt double damage!");
-                        damage * 2
-                    } else {
-                        damage
-                    };
-                    message = message.replace("(value)", &shown.to_string());
-                }
-                self.apply_stats(actor, &m);
-                self.apply_healing(actor, &m, roster);
-            } else {
-                message = m
-                    .miss_message
-                    .as_deref()
-                    .unwrap_or("The move missed!")
-                    .replace("(opp_name)", &opponent.name);
-            }
-            self.messages.push(message);
-            self.message_states.push(self.fighters.clone());
-            self.message_flashes.push(flashes);
-        }
-        self.winner = if self.fighters.iter().any(|f| f.hp == 0) {
-            Some(if self.fighters[0].hp > 0 { 0 } else { 1 })
-        } else {
-            None
-        };
-    }
-
-    // The caller supplies random rolls. Presentation cannot change combat results.
+    /// Plays the move of whoever's turn it is, offline and online alike. The caller
+    /// supplies random rolls; presentation cannot change combat results.
     pub fn act(&mut self, index: usize, roster: &[Character], mut roll: impl FnMut(u32) -> u32) {
         if self.winner.is_some() || index >= 4 {
             return;
@@ -334,8 +281,9 @@ impl Battle {
         self.message_states.clear();
         self.message_flashes.clear();
         let mut flashes = [0; 2];
-        // Unity rejects this action before recoil, healing, or any other effects.
-        if m.recoil > 0.0 && m.recoil * c.max_hp as f32 >= self.fighters[actor].hp as f32 {
+        let recoil = (c.max_hp as f32 * m.recoil).ceil() as i32;
+        // A move whose recoil would knock its user out is refused before any effect.
+        if recoil > 0 && recoil >= self.fighters[actor].hp {
             self.messages.push(format!(
                 "{} is not healthy enough to use this move!",
                 c.name
@@ -369,9 +317,8 @@ impl Battle {
                     .replace("(opp_name)", &opponent.name);
             }
             self.messages.push(message);
-            // Unity applies recoil and recharge even after a miss.
-            self.fighters[actor].hp =
-                (self.fighters[actor].hp - (c.max_hp as f32 * m.recoil).ceil() as i32).max(0);
+            // Recoil and recharge apply even after a miss.
+            self.fighters[actor].hp -= recoil;
             self.fighters[actor].recharge = m.recharge;
             if m.recoil > 0. {
                 flashes[actor] = -1;

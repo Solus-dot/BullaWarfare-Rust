@@ -2,7 +2,8 @@ use bulla_warfare::{battle, protocol, wire};
 use protocol::{Event, Phase, Request, Room};
 use std::{
     collections::HashMap,
-    net::{TcpListener, TcpStream},
+    io::{self, Read, Write},
+    net::{IpAddr, TcpListener, TcpStream},
     sync::{
         Arc,
         atomic::{AtomicUsize, Ordering},
@@ -10,22 +11,32 @@ use std::{
     },
     time::{Duration, Instant},
 };
+use tungstenite::handshake::server::Request as Handshake;
+
+/// Connections one internet address may hold; friends behind one router share it.
+const MAX_PER_ADDRESS: usize = 8;
+/// How long a silent connection lasts before it has introduced itself, and after.
+const HELLO_TIME: Duration = Duration::from_secs(10);
+const IDLE_TIME: Duration = Duration::from_secs(15 * 60);
+/// Bytes a connection may send per second. Real players send a few hundred.
+const BYTES_PER_SECOND: usize = 131_072;
 
 struct Peer {
     send: SyncSender<Event>,
     name: Option<String>,
     room: Option<String>,
-    connected: Instant,
+    address: Option<IpAddr>,
+    /// When the last request arrived, or the connection opened.
+    active: Instant,
 }
 struct HostedRoom {
     view: Room,
     peers: [Option<u64>; 2],
-    moves: [Option<usize>; 2],
     countdown: Option<Instant>,
     battle: Option<battle::Battle>,
 }
 enum Input {
-    Connected(u64, SyncSender<Event>),
+    Connected(u64, Option<IpAddr>, SyncSender<Event>),
     Message(u64, Request),
     Closed(u64),
 }
@@ -33,6 +44,8 @@ struct Server {
     peers: HashMap<u64, Peer>,
     rooms: HashMap<String, HostedRoom>,
     roster: Vec<battle::Character>,
+    /// Peers that stopped taking messages, dropped once the current work is done.
+    stuck: Vec<u64>,
 }
 
 impl Server {
@@ -42,8 +55,17 @@ impl Server {
             .get(&id)
             .is_some_and(|p| p.send.try_send(event).is_err())
         {
-            self.leave(id, "Connection is too slow");
-            self.peers.remove(&id);
+            self.stuck.push(id);
+        }
+    }
+    fn drop_peer(&mut self, id: u64, reason: &str) {
+        self.leave(id, reason);
+        self.peers.remove(&id);
+    }
+    /// Not done inside `send`: its callers are part way through updating a room.
+    fn drop_stuck(&mut self) {
+        while let Some(id) = self.stuck.pop() {
+            self.drop_peer(id, "Connection is too slow");
         }
     }
     fn room_update(&mut self, code: &str) {
@@ -89,8 +111,6 @@ impl Server {
             room.view.phase = Phase::Lobby;
             room.view.ready = [false; 2];
             room.view.selected = [None; 2];
-            room.view.submitted = [false; 2];
-            room.moves = [None; 2];
             room.countdown = None;
             room.battle = None;
             self.rooms.insert(code.clone(), room);
@@ -146,7 +166,6 @@ impl Server {
                     players: [Some(name), None],
                     selected: [None; 2],
                     ready: [false; 2],
-                    submitted: [false; 2],
                     phase: Phase::Lobby,
                     round: 0,
                 };
@@ -155,7 +174,6 @@ impl Server {
                     HostedRoom {
                         view: room,
                         peers: [Some(id), None],
-                        moves: [None; 2],
                         countdown: None,
                         battle: None,
                     },
@@ -182,7 +200,7 @@ impl Server {
                 self.send(
                     id,
                     Event::Left {
-                        reason: "You left the room".into(),
+                        reason: String::new(),
                     },
                 );
             }
@@ -197,7 +215,7 @@ impl Server {
                     return Err("Not a room member".into());
                 };
                 match request {
-                    Request::Kick if seat == 0 => {
+                    Request::Kick if seat == 0 && room.view.phase == Phase::Lobby => {
                         let guest = room.peers[1].ok_or("No guest to remove")?;
                         self.leave(guest, "Removed by host");
                         self.send(
@@ -220,55 +238,53 @@ impl Server {
                             && !room.view.ready[seat]
                             && character < self.roster.len() =>
                     {
-                        room.view.selected[seat] = Some(character);
-                        self.room_update(&code);
+                        // Repeating a choice must not repeat messages to the opponent.
+                        if room.view.selected[seat] != Some(character) {
+                            room.view.selected[seat] = Some(character);
+                            self.room_update(&code);
+                        }
                     }
                     Request::Ready { ready }
                         if room.view.phase == Phase::Selection
                             && room.view.selected[seat].is_some() =>
                     {
-                        room.view.ready[seat] = ready;
-                        if room.view.ready == [true; 2] {
-                            room.view.phase = Phase::Countdown;
-                            room.countdown = Some(Instant::now());
+                        if room.view.ready[seat] != ready {
+                            room.view.ready[seat] = ready;
+                            if room.view.ready == [true; 2] {
+                                room.view.phase = Phase::Countdown;
+                                room.countdown = Some(Instant::now());
+                            }
+                            self.room_update(&code);
                         }
-                        self.room_update(&code);
                     }
                     Request::Move { round, index }
                         if room.view.phase == Phase::Battle
                             && round == room.view.round
-                            && index < 4
-                            && room.moves[seat].is_none() =>
+                            && index < 4 =>
                     {
-                        room.moves[seat] = Some(index);
-                        room.view.submitted[seat] = true;
-                        if let [Some(a), Some(b)] = room.moves {
-                            let battle = room.battle.as_mut().ok_or("No battle in progress")?;
-                            battle.online_round([a, b], &self.roster, |max| {
-                                rand::random_range(0..max)
-                            });
-                            room.view.round = room
-                                .view
-                                .round
-                                .checked_add(1)
-                                .ok_or("Round limit reached")?;
-                            room.moves = [None; 2];
-                            room.view.submitted = [false; 2];
-                            if battle.winner.is_some() {
-                                room.view.phase = Phase::Finished;
-                            }
-                            let battle = battle.clone();
-                            let round = room.view.round;
-                            let peers = room.peers;
-                            for peer in peers.into_iter().flatten() {
-                                self.send(
-                                    peer,
-                                    Event::Battle {
-                                        round,
-                                        battle: battle.clone(),
-                                    },
-                                );
-                            }
+                        let battle = room.battle.as_mut().ok_or("No battle in progress")?;
+                        if battle.turn != seat {
+                            return Err("It is not your turn".into());
+                        }
+                        battle.act(index, &self.roster, |max| rand::random_range(0..max));
+                        room.view.round = room
+                            .view
+                            .round
+                            .checked_add(1)
+                            .ok_or("Round limit reached")?;
+                        if battle.winner.is_some() {
+                            room.view.phase = Phase::Finished;
+                        }
+                        let battle = battle.clone();
+                        let round = room.view.round;
+                        for peer in room.peers.into_iter().flatten() {
+                            self.send(
+                                peer,
+                                Event::Battle {
+                                    round,
+                                    battle: battle.clone(),
+                                },
+                            );
                         }
                         self.room_update(&code);
                     }
@@ -279,12 +295,12 @@ impl Server {
                             if let Some(p) = self.peers.get_mut(&peer) {
                                 p.room = None;
                             }
-                            self.send(
-                                peer,
-                                Event::Left {
-                                    reason: "Returning to lobby...".into(),
-                                },
-                            );
+                            let reason = if peer == id {
+                                String::new()
+                            } else {
+                                "Opponent returned to the lobby".into()
+                            };
+                            self.send(peer, Event::Left { reason });
                         }
                     }
                     _ => return Err("Action is not allowed now".into()),
@@ -298,11 +314,18 @@ impl Server {
         let expired: Vec<_> = self
             .peers
             .iter()
-            .filter(|(_, p)| p.name.is_none() && p.connected.elapsed() > Duration::from_secs(10))
+            .filter(|(_, p)| {
+                let allowed = if p.name.is_some() {
+                    IDLE_TIME
+                } else {
+                    HELLO_TIME
+                };
+                p.active.elapsed() > allowed
+            })
             .map(|(&id, _)| id)
             .collect();
         for id in expired {
-            self.peers.remove(&id);
+            self.drop_peer(id, "Opponent was away too long");
         }
         let codes: Vec<_> = self
             .rooms
@@ -338,21 +361,96 @@ impl Server {
     }
 }
 
+/// A socket with a budget: bytes per second, and a deadline for the handshake.
+/// Both count raw reads, so fragments and trickles cannot slip past.
+struct Metered {
+    stream: TcpStream,
+    window: Instant,
+    used: usize,
+    deadline: Option<Instant>,
+}
+
+impl Read for Metered {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        if self.deadline.is_some_and(|d| Instant::now() > d) {
+            return Err(io::ErrorKind::TimedOut.into());
+        }
+        if self.window.elapsed() >= Duration::from_secs(1) {
+            self.window = Instant::now();
+            self.used = 0;
+        }
+        let read = self.stream.read(buffer)?;
+        self.used += read;
+        if self.used > BYTES_PER_SECOND {
+            return Err(io::Error::other("Too much data"));
+        }
+        Ok(read)
+    }
+}
+
+impl Write for Metered {
+    fn write(&mut self, buffer: &[u8]) -> io::Result<usize> {
+        self.stream.write(buffer)
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        self.stream.flush()
+    }
+}
+
+/// Whose connection this is, for the per-address limit. Behind a proxy on this
+/// machine (Tailscale Funnel) that is the address the proxy forwards; a local
+/// connection without one is not limited.
+fn address(peer: Option<IpAddr>, forwarded: Option<&str>) -> Option<IpAddr> {
+    match peer {
+        Some(ip) if ip.is_loopback() => forwarded?.rsplit(',').next()?.trim().parse().ok(),
+        ip => ip,
+    }
+}
+
 fn connection(stream: TcpStream, id: u64, central: SyncSender<Input>) {
+    // macOS hands the listener's non-blocking mode to accepted sockets, which would
+    // fail any handshake whose request has not arrived yet.
+    if stream.set_nonblocking(false).is_err() {
+        return;
+    }
     let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
     let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
-    let socket = tungstenite::accept_with_config(stream, Some(wire::config()));
-    if let Ok(socket) = socket {
-        if socket.get_ref().set_nonblocking(true).is_err() {
+    let peer = stream.peer_addr().ok().map(|a| a.ip());
+    let mut forwarded = None;
+    let metered = Metered {
+        stream,
+        window: Instant::now(),
+        used: 0,
+        deadline: Some(Instant::now() + HELLO_TIME),
+    };
+    #[allow(clippy::result_large_err)] // The callback type is tungstenite's.
+    let socket = tungstenite::accept_hdr_with_config(
+        metered,
+        |request: &Handshake, response| {
+            forwarded = request
+                .headers()
+                .get("x-forwarded-for")
+                .and_then(|v| v.to_str().ok())
+                .map(str::to_owned);
+            Ok(response)
+        },
+        Some(wire::config()),
+    );
+    if let Ok(mut socket) = socket {
+        socket.get_mut().deadline = None;
+        if socket.get_ref().stream.set_nonblocking(true).is_err() {
             return;
         }
         let (send, receive) = mpsc::sync_channel(64);
-        if central.send(Input::Connected(id, send)).is_err() {
+        let address = address(peer, forwarded.as_deref());
+        if central.send(Input::Connected(id, address, send)).is_err() {
             return;
         }
-        wire::pump(socket, receive, |request| match request {
-            Ok(request) => central.try_send(Input::Message(id, request)).is_ok(),
-            Err(_) => {
+        // A full queue makes this thread wait, rather than cutting its player off.
+        wire::pump(socket, receive, Some(60), |request| match request {
+            Ok(request) => central.send(Input::Message(id, request)).is_ok(),
+            Err(reason) => {
+                println!("Connection {id} ended: {reason}");
                 let _ = central.send(Input::Closed(id));
                 false
             }
@@ -373,6 +471,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         peers: HashMap::new(),
         rooms: HashMap::new(),
         roster: battle::load_characters(include_str!("../../assets/characters.json"))?,
+        stuck: Vec::new(),
     };
     let mut tick = Instant::now();
     println!("BullaWarfare lobby and relay listening at ws://{address}");
@@ -391,28 +490,44 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     });
                 }
             }
-            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {}
-            Err(e) => return Err(e.into()),
+            Err(e) if e.kind() == io::ErrorKind::WouldBlock => {}
+            // Running out of files or an aborted connection passes; matches must not end.
+            Err(e) => {
+                eprintln!("Cannot accept a connection: {e}");
+                std::thread::sleep(Duration::from_millis(100));
+            }
         }
         match receive.recv_timeout(Duration::from_millis(10)) {
-            Ok(Input::Connected(id, send)) => {
-                server.peers.insert(
-                    id,
-                    Peer {
-                        send,
-                        name: None,
-                        room: None,
-                        connected: Instant::now(),
-                    },
-                );
+            Ok(Input::Connected(id, address, send)) => {
+                let held = server
+                    .peers
+                    .values()
+                    .filter(|p| address.is_some() && p.address == address)
+                    .count();
+                // Dropping `send` closes a connection over the limit.
+                if held < MAX_PER_ADDRESS {
+                    if let Some(address) = address {
+                        println!("Player connected from {address}");
+                    }
+                    server.peers.insert(
+                        id,
+                        Peer {
+                            send,
+                            name: None,
+                            room: None,
+                            address,
+                            active: Instant::now(),
+                        },
+                    );
+                }
             }
-            Ok(Input::Closed(id)) => {
-                server.leave(id, "Opponent disconnected");
-                server.peers.remove(&id);
-            }
+            Ok(Input::Closed(id)) => server.drop_peer(id, "Opponent disconnected"),
             Ok(Input::Message(id, request)) => {
-                if let Err(message) = server.request(id, request) {
-                    server.send(id, Event::Error { message });
+                if let Some(peer) = server.peers.get_mut(&id) {
+                    peer.active = Instant::now();
+                    if let Err(message) = server.request(id, request) {
+                        server.send(id, Event::Error { message });
+                    }
                 }
             }
             Err(mpsc::RecvTimeoutError::Timeout) => {}
@@ -422,5 +537,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             server.tick();
             tick = Instant::now();
         }
+        server.drop_stuck();
     }
 }

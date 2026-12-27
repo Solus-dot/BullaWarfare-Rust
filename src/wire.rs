@@ -11,6 +11,8 @@ pub fn config() -> WebSocketConfig {
         .max_message_size(Some(65_536))
         .max_frame_size(Some(65_536))
         .max_write_buffer_size(262_144)
+        // The default 128 KiB is cleared on every poll, and messages here are small.
+        .read_buffer_size(4096)
 }
 
 fn blocked(error: &Error) -> bool {
@@ -20,6 +22,8 @@ fn blocked(error: &Error) -> bool {
 pub fn pump<S: Read + Write, In: DeserializeOwned, Out: Serialize>(
     mut socket: WebSocket<S>,
     outgoing: Receiver<Out>,
+    // Messages accepted per second; only the server limits its peers.
+    limit: Option<u32>,
     mut incoming: impl FnMut(Result<In, String>) -> bool,
 ) {
     let mut last_read = Instant::now();
@@ -54,7 +58,7 @@ pub fn pump<S: Read + Write, In: DeserializeOwned, Out: Serialize>(
                             count = 0;
                         }
                         count += 1;
-                        if count > 60 {
+                        if limit.is_some_and(|limit| count > limit) {
                             return Err("Too many messages".into());
                         }
                         match message {

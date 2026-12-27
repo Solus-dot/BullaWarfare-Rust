@@ -167,7 +167,7 @@ pub fn panel(
     roster: &[Character],
     p: usize,
     side: Side,
-    move_index: &mut usize,
+    browse: &mut Browse,
     age: f64,
 ) -> bool {
     // The two halves slide in from their own edges.
@@ -260,7 +260,7 @@ pub fn panel(
         true,
         Some(keys[0]),
     ) {
-        *move_index = (*move_index + 3) % 4;
+        browse.index = (browse.index + 3) % 4;
     }
     if ui.button(
         Rect::new(x + 480., 492., 32., 84.),
@@ -269,14 +269,19 @@ pub fn panel(
         true,
         Some(keys[1]),
     ) {
-        *move_index = (*move_index + 1) % 4;
+        browse.index = (browse.index + 1) % 4;
     }
-    let m = &c.moves[*move_index];
+    let m = &c.moves[browse.index];
     let slot = Rect::new(x + 46., 492., 428., 84.);
     move_card(ui, m, slot, None, Ui::hovered(slot));
-    // Long descriptions turn their own pages.
+    // Long descriptions turn their own pages, from the first each time.
+    let showing = Some((side.fighter.unwrap_or(0), browse.index));
+    if browse.showing != showing {
+        browse.showing = showing;
+        browse.since = get_time();
+    }
     let pages = ui.pages(&m.description, 490., 16, 5);
-    let page = (get_time() / 4.) as usize % pages.len();
+    let page = ((get_time() - browse.since) / 4.) as usize % pages.len();
     for (row, line) in pages[page].iter().enumerate() {
         ui.body(line, x + 16., 600. + row as f32 * 20., 16, CREAM);
     }
@@ -294,11 +299,20 @@ pub fn versus(ui: &Ui) {
     diamond(ui, 550., 408., 30., "VS", 16);
 }
 
+/// Which of a fighter's moves a panel is showing.
+#[derive(Clone, Copy, Default)]
+pub struct Browse {
+    index: usize,
+    /// The fighter and move on show, and since when.
+    showing: Option<(usize, usize)>,
+    since: f64,
+}
+
 pub struct Selection {
     pub selected: [usize; 2],
     confirmed: [bool; 2],
     previewed: [bool; 2],
-    moves: [usize; 2],
+    moves: [Browse; 2],
 }
 
 impl Selection {
@@ -312,7 +326,7 @@ impl Selection {
             selected: [0, 1],
             confirmed: [false; 2],
             previewed: [false; 2],
-            moves: [0; 2],
+            moves: Default::default(),
         }
     }
 

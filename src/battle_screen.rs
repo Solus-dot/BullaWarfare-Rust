@@ -10,7 +10,7 @@ use crate::sound::{self, Sfx};
 use crate::{ACCENT, CORAL, CREAM, EDGE, H, INK, LEADING, MINT, MUTED, Ui, W, volume_control};
 use bulla_warfare::battle::{Battle, Character, Fighter, Move};
 use macroquad::prelude::*;
-use std::f32::consts::PI;
+use std::{collections::VecDeque, f32::consts::PI};
 
 /// Where fighters stand; high enough to leave the banner and boxes clear of the platforms.
 const FLOOR: f32 = 476.;
@@ -40,7 +40,6 @@ pub enum Action {
 pub struct NetInfo<'a> {
     pub seat: usize,
     pub players: &'a [Option<String>; 2],
-    pub submitted: bool,
 }
 
 /// One fighter as currently on screen, which lags the rules until a move lands.
@@ -88,10 +87,16 @@ struct Particle {
 
 pub struct BattleScreen {
     battle: Battle,
+    /// Results of moves that wait for the current one to be told.
+    pending: VecDeque<Battle>,
     networked: bool,
-    /// Moves (offline) or rounds (online) played so far.
+    /// Online, our move is on its way to the server.
+    submitted: bool,
+    /// The current message, as pages of the speech box.
+    pages: Vec<Vec<String>>,
+    /// Moves played so far.
     turn: u32,
-    /// Seat that made the latest offline move.
+    /// Seat that made the latest move.
     acting: usize,
     /// Seconds of unpaused time; every animation runs on this.
     clock: f64,
@@ -127,11 +132,14 @@ impl BattleScreen {
             Side::new(&battle.fighters[1]),
         ];
         Self {
-            // Offline battles open on the introduction; online ones on the move choice.
-            reading: !networked,
-            impact_pending: !networked,
+            // A battle opens on the introduction.
+            reading: true,
+            impact_pending: true,
             battle,
+            pending: VecDeque::new(),
             networked,
+            submitted: false,
+            pages: Vec::new(),
             turn: 0,
             acting: 0,
             clock: 0.,
@@ -148,18 +156,22 @@ impl BattleScreen {
         }
     }
 
-    /// The server's result for an online round.
+    /// The server's result for an online move, by either player.
     pub fn receive(&mut self, battle: Battle) {
-        self.battle = battle;
-        self.turn += 1;
-        self.play();
+        self.pending.push_back(battle);
+        self.submitted = false;
+    }
+
+    /// Whether the winner is already known, even if not yet shown.
+    pub fn decided(&self) -> bool {
+        self.pending.back().unwrap_or(&self.battle).winner.is_some()
     }
 
     /// The keys that no button or card shows.
     pub fn hint(&self) -> &'static str {
         if self.paused || self.finished_at.is_some() {
             ""
-        } else if self.reading && !self.networked {
+        } else if self.reading && !self.introduction() {
             "[Space] Next text   [Esc] Pause"
         } else {
             "[Esc] Pause"
@@ -171,26 +183,21 @@ impl BattleScreen {
         self.finished_at.is_some()
     }
 
-    /// The current message as pages of the speech box.
-    fn pages(&self, ui: &Ui) -> Vec<Vec<String>> {
+    fn wrap(&self, ui: &Ui) -> Vec<Vec<String>> {
         ui.pages(&self.battle.messages[self.message], 984., 24, 5)
     }
 
     /// The page showing `elapsed` seconds into a message, and the seconds into that page.
-    fn page_at(&self, pages: &[Vec<String>], elapsed: f64) -> (usize, f64) {
+    fn page_at(&self, elapsed: f64) -> (usize, f64) {
         let mut left = elapsed;
-        for (i, page) in pages.iter().enumerate().take(pages.len() - 1) {
-            let time = if self.networked {
-                2.5
-            } else {
-                typing(page) + 2.
-            };
+        for (i, page) in self.pages.iter().enumerate().take(self.pages.len() - 1) {
+            let time = typing(page) + 2.;
             if left < time {
                 return (i, left);
             }
             left -= time;
         }
-        (pages.len() - 1, left)
+        (self.pages.len() - 1, left)
     }
 
     fn play(&mut self) {
@@ -198,22 +205,17 @@ impl BattleScreen {
         self.reading = true;
         self.message_started = self.clock;
         self.impact_pending = true;
+        self.pages.clear();
     }
 
     fn introduction(&self) -> bool {
-        !self.networked && self.reading && self.turn == 0
+        self.reading && self.turn == 0
     }
 
     /// Who made the move now being narrated, if the message narrates a move.
     fn actor(&self) -> Option<usize> {
-        if !self.reading || self.turn == 0 {
-            None
-        } else if self.networked {
-            // Online rounds report the host's move, then the guest's.
-            Some(self.message.min(1))
-        } else {
-            (self.message == 0).then_some(self.acting)
-        }
+        // Later messages report turns that were skipped.
+        (self.reading && self.turn > 0 && self.message == 0).then_some(self.acting)
     }
 
     fn popup(&mut self, seat: usize, row: usize, text: String, color: Color, size: u16) {
@@ -259,7 +261,8 @@ impl BattleScreen {
             if change < 0 {
                 self.popup(seat, row, change.to_string(), BAD, 48);
                 row += 1;
-                if critical {
+                // Recoil from a critical hit is not one itself.
+                if critical && seat != self.acting {
                     self.popup(seat, row, "CRITICAL!".into(), ACCENT, 24);
                     row += 1;
                 }
@@ -309,29 +312,35 @@ impl BattleScreen {
 
     fn update(&mut self, ui: &Ui, roster: &[Character], dt: f32) {
         self.clock += f64::from(dt);
+        if !self.reading
+            && let Some(next) = self.pending.pop_front()
+        {
+            self.acting = self.battle.turn;
+            self.battle = next;
+            self.turn += 1;
+            self.play();
+        }
         if self.reading {
             let delay = if self.actor().is_some() { IMPACT } else { 0. };
             if self.impact_pending && self.clock - self.message_started >= delay {
                 self.land(roster);
             }
-            let pages = self.pages(ui);
-            let (page, on_page) = self.page_at(&pages, self.clock - self.message_started);
-            // How long the last page stays.
-            let duration = if !self.networked {
-                typing(&pages[page]) + 2.
-            } else if self.message + 1 == self.battle.messages.len() && self.battle.winner.is_none()
-            {
-                2.
-            } else {
-                1.
-            };
-            if page + 1 == pages.len() && on_page >= duration {
+            if self.pages.is_empty() {
+                self.pages = self.wrap(ui);
+            }
+            let (page, on_page) = self.page_at(self.clock - self.message_started);
+            if page + 1 == self.pages.len() && on_page >= typing(&self.pages[page]) + 2. {
                 if self.message + 1 == self.battle.messages.len() {
                     self.reading = false;
+                    // Flags spent on a skipped turn clear after its message: show that.
+                    for (side, fighter) in self.sides.iter_mut().zip(&self.battle.fighters) {
+                        side.shown = fighter.clone();
+                    }
                 } else {
                     self.message += 1;
                     self.message_started = self.clock;
                     self.impact_pending = true;
+                    self.pages = self.wrap(ui);
                 }
             }
         }
@@ -390,9 +399,13 @@ impl BattleScreen {
         };
         self.update(ui, roster, dt);
 
-        let submitted = net.as_ref().is_some_and(|n| n.submitted);
-        let choosing = !self.reading && self.battle.winner.is_none() && !submitted;
-        let chooser = net.as_ref().map_or(self.battle.turn, |n| n.seat);
+        let chooser = self.battle.turn;
+        let choosing = !self.reading
+            && self.pending.is_empty()
+            && self.battle.winner.is_none()
+            && net
+                .as_ref()
+                .is_none_or(|n| n.seat == chooser && !self.submitted);
         if choosing {
             self.choosing_since.get_or_insert(self.clock);
         } else {
@@ -734,8 +747,7 @@ impl BattleScreen {
     fn badge(&self, ui: &Ui) {
         diamond(ui, 550., 54., 52., "VS", 24);
         let label = format!(
-            "{} {}",
-            if self.networked { "ROUND" } else { "TURN" },
+            "TURN {}",
             if self.battle.winner.is_some() && !self.reading {
                 self.turn
             } else {
@@ -805,13 +817,12 @@ impl BattleScreen {
         let index = chosen?;
         sound::play(Sfx::Click);
         if networked {
+            self.submitted = true;
             return Some(Action::Submit(index));
         }
-        self.acting = self.battle.turn;
-        self.battle
-            .act(index, roster, |max| rand::gen_range(0, max));
-        self.turn += 1;
-        self.play();
+        let mut next = self.battle.clone();
+        next.act(index, roster, |max| rand::gen_range(0, max));
+        self.pending.push_back(next);
         None
     }
 
@@ -831,15 +842,10 @@ impl BattleScreen {
             false,
         );
         let elapsed = self.clock - self.message_started;
-        let pages = self.pages(ui);
-        let (page, on_page) = self.page_at(&pages, elapsed);
-        let lines = &pages[page];
+        let (page, on_page) = self.page_at(elapsed);
+        let lines = &self.pages[page];
         let length: usize = lines.iter().map(|line| line.chars().count() + 1).sum();
-        let visible = if self.networked {
-            length
-        } else {
-            (on_page / 0.05) as usize + 1
-        };
+        let visible = (on_page / 0.05) as usize + 1;
         let mut left = visible;
         for (row, line) in lines.iter().enumerate() {
             let shown = line
@@ -885,13 +891,13 @@ impl BattleScreen {
         }
         let skip = is_key_pressed(KeyCode::Space)
             || (Ui::hovered(SPEECH) && is_mouse_button_pressed(MouseButton::Left));
-        if skip && !self.networked && !self.introduction() {
+        if skip && !self.introduction() {
             // Finish typing this page, then turn to the next; the last leaves a second.
             let page_started = self.message_started + (elapsed - on_page);
             let wait = if visible < length {
                 Some(typing(lines) + 1.)
             } else {
-                (page + 1 < pages.len()).then(|| typing(lines) + 2.)
+                (page + 1 < self.pages.len()).then(|| typing(lines) + 2.)
             };
             if let Some(wait) = wait {
                 let turned = page_started - self.message_started;
@@ -935,12 +941,8 @@ impl BattleScreen {
         let name = &roster[self.sides[winner].shown.character].name;
         card(SPEECH, TEAM[winner], false);
         let text = format!("{name} wins!");
-        // Offline, the line types itself out; Space finishes it.
-        let typed = if self.networked || is_key_down(KeyCode::Space) {
-            text.len()
-        } else {
-            (age / 0.05) as usize + 1
-        };
+        // The line types itself out.
+        let typed = (age / 0.05) as usize + 1;
         let shown = text
             .char_indices()
             .nth(typed)
@@ -958,6 +960,10 @@ impl BattleScreen {
             ACCENT,
         );
         if self.networked {
+            // Space also skips narration: a last tap must not skip the result too.
+            if !self.fanfare {
+                return None;
+            }
             return ui
                 .button(
                     Rect::new(370., 682., 360., 52.),

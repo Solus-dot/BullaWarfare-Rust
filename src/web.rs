@@ -10,12 +10,13 @@ unsafe extern "C" {
     fn bulla_storage_set(key: *const u8, key_len: usize, value: *const u8, value_len: usize);
     fn bulla_take(to: *mut u8);
     fn bulla_ready();
+    fn bulla_started() -> i32;
 }
 
 /// Lets the loader check that bulla.js matches this build.
 #[unsafe(no_mangle)]
 pub extern "C" fn bulla_crate_version() -> u32 {
-    1
+    2
 }
 
 fn take(len: i32) -> Option<String> {
@@ -53,6 +54,12 @@ pub fn ws_poll(id: i32) -> Option<Result<String, String>> {
 pub fn ready() {
     // SAFETY: takes no pointers.
     unsafe { bulla_ready() }
+}
+
+/// Whether the player has dismissed the start screen.
+pub fn started() -> bool {
+    // SAFETY: takes no pointers.
+    unsafe { bulla_started() != 0 }
 }
 
 pub fn ws_close(id: i32) {

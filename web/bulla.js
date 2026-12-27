@@ -6,6 +6,7 @@
     const decoder = new TextDecoder();
     let next_id = 1;
     let pending = null;
+    let started = false;
 
     const read = (ptr, len) => decoder.decode(new Uint8Array(wasm_memory.buffer, ptr, len));
 
@@ -21,7 +22,7 @@
         const url = read(url_ptr, url_len);
         const hello = read(hello_ptr, hello_len);
         // Each queued entry starts with "m" (server message) or "e" (error).
-        const state = { socket: null, queue: [] };
+        const state = { socket: null, queue: [], heard: 0, polled: 0, probed: 0 };
         sockets.set(id, state);
         try {
             const socket = new WebSocket(url);
@@ -30,13 +31,39 @@
                 opened = true;
                 socket.send(hello);
             };
-            socket.onmessage = (event) => state.queue.push("m" + event.data);
+            socket.onmessage = (event) => {
+                state.heard = performance.now();
+                state.queue.push("m" + event.data);
+            };
             socket.onclose = () => state.queue.push(opened ? "eConnection closed" : "eCannot reach the lobby server");
             state.socket = socket;
         } catch (error) {
             state.queue.push("eUse a ws:// or wss:// endpoint");
         }
         return id;
+    }
+
+    // Scripts never see the server's pings, so a quiet connection is asked for the
+    // room list, and one that stays quiet is dead.
+    function poll(id) {
+        const state = sockets.get(id);
+        if (!state) return -1;
+        const now = performance.now();
+        // A hidden tab is not polled; its silence proves nothing.
+        if (now - state.polled > 2000 && state.heard) state.heard = now;
+        state.polled = now;
+        if (state.heard && state.socket.readyState === WebSocket.OPEN) {
+            const quiet = now - state.heard;
+            if (quiet > 40000) {
+                state.heard = 0;
+                state.queue.push("eConnection closed");
+                state.socket.close();
+            } else if (quiet > 15000 && now - state.probed > 5000) {
+                state.probed = now;
+                state.socket.send('{"type":"List"}');
+            }
+        }
+        return offer(state.queue.shift());
     }
 
     function send(id, ptr, len) {
@@ -84,6 +111,7 @@
             event.preventDefault();
             event.stopImmediatePropagation();
             audio_context.resume();
+            started = true;
             window.removeEventListener("keydown", start, true);
             gate.remove();
             document.querySelector("#glcanvas").focus();
@@ -94,17 +122,18 @@
 
     miniquad_add_plugin({
         name: "bulla",
-        version: 1,
+        version: 2,
         register_plugin(importObject) {
             Object.assign(importObject.env, {
                 bulla_ws_connect: connect,
                 bulla_ws_send: send,
-                bulla_ws_poll: (id) => offer(sockets.get(id)?.queue.shift()),
+                bulla_ws_poll: poll,
                 bulla_ws_close: close,
                 bulla_storage_get: storage_get,
                 bulla_storage_set: storage_set,
                 bulla_take: (ptr) => new Uint8Array(wasm_memory.buffer, ptr, pending.length).set(pending),
                 bulla_ready: ready,
+                bulla_started: () => (started ? 1 : 0),
             });
         },
     });

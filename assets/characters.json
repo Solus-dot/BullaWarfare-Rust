@@ -366,7 +366,7 @@
       },
       {
         "name": "Music Club Rage",
-        "description": "Plays sharp notes on his keyboard to stun the opponent then slams the keyboard into the opponent's face, Deals huge damage but has very low PP",
+        "description": "Plays sharp notes on his keyboard to stun the opponent then slams the keyboard into the opponent's face, Deals huge damage.",
         "message": "Mclub Secy Khushal Wadhwa shows his Keyboard Skills to (opp_name) who boos him. Enraged, Khushal slams his keyboard straight into (opp_name)'s face. Ouch! (value) damage dealt!",
         "recharge": false,
         "accuracy": 100,
@@ -666,7 +666,7 @@
     "moves": [
       {
         "name": "Dangerous Drink",
-        "description": "Himanshu makes up a disgusting concoction of a Red Bull, Frappe and Russian Vodka and gulps it in one go. The pure amount of energy gives Himanshu a +3 ATK Boost!, but he loses 33% of his Total HP because of the damage to his liver.",
+        "description": "Himanshu makes up a disgusting concoction of a Red Bull, Frappe and Russian Vodka and gulps it in one go. The pure amount of energy gives Himanshu a +3 ATK Boost!, but he loses 25% of his Total HP because of the damage to his liver.",
         "message": "Himanshu takes out his steel glass and starts pouring a full can of Red Bull, a Frappe from CCD and 100% original Russian Vodka. (opp_name) is left speechless when Himanshu drinks up this drink in one gulp. Though he looks pale, Himanshu's body is flowing with energy! Attack boosted by 3 stages! Himanshu loses HP!",
         "recharge": false,
         "accuracy": 100,
@@ -695,7 +695,7 @@
       },
       {
         "name": "Gambling is Fun",
-        "description": "Himanshu offers a diabolical gamble to the opponent, a coin toss, whose winner heals 15% of his total HP. Little does the opponent know it is a biased coin to favour himself.",
+        "description": "Himanshu offers a diabolical gamble to the opponent, a coin toss: Himanshu heals 20% of his total HP if he wins, and the opponent heals 15% if they do. Little does the opponent know it is a biased coin to favour himself.",
         "message": "Himanshu switches on his gambling mode, approaching the opponent with a coin. The rules are simple, the winner gets a free oreo shake from the loser. The coin goes in the air and... ",
         "recharge": false,
         "accuracy": 100,
@@ -908,7 +908,7 @@
             "opp_defense": 0,
             "flinch": 0,
             "weight": 20,
-            "message": "Skinny Legs Aaryaman summons a football, and starts performing a volley with skill, hitting the opponent repeatedly with the ballHe shoots it twice, dealing (value) damage!"
+            "message": "Skinny Legs Aaryaman summons a football, and starts performing a volley with skill, hitting the opponent repeatedly with the ball. He shoots it twice, dealing (value) damage!"
           },
           {
             "damage": 75,
@@ -918,7 +918,7 @@
             "opp_defense": 0,
             "flinch": 0,
             "weight": 20,
-            "message": "Skinny Legs Aaryaman summons a football, and starts performing a volley with skill, hitting the opponent repeatedly with the ballHe shoots it thrice, dealing (value) damage!"
+            "message": "Skinny Legs Aaryaman summons a football, and starts performing a volley with skill, hitting the opponent repeatedly with the ball. He shoots it thrice, dealing (value) damage!"
           },
           {
             "damage": 100,
@@ -928,7 +928,7 @@
             "opp_defense": 0,
             "flinch": 0,
             "weight": 20,
-            "message": "Skinny Legs Aaryaman summons a football, and starts performing a volley with skill, hitting the opponent repeatedly with the ballHe shoots it 4 times, dealing (value) damage!"
+            "message": "Skinny Legs Aaryaman summons a football, and starts performing a volley with skill, hitting the opponent repeatedly with the ball. He shoots it 4 times, dealing (value) damage!"
           },
           {
             "damage": 125,
@@ -938,7 +938,7 @@
             "opp_defense": 0,
             "flinch": 0,
             "weight": 20,
-            "message": "Skinny Legs Aaryaman summons a football, and starts performing a volley with skill, hitting the opponent repeatedly with the ballHe shoots it 5 times, dealing (value) damage!"
+            "message": "Skinny Legs Aaryaman summons a football, and starts performing a volley with skill, hitting the opponent repeatedly with the ball. He shoots it 5 times, dealing (value) damage!"
           },
           {
             "damage": 150,
@@ -948,7 +948,7 @@
             "opp_defense": 0,
             "flinch": 0,
             "weight": 19,
-            "message": "Skinny Legs Aaryaman summons a football, and starts performing a volley with skill, hitting the opponent repeatedly with the ballHe shoots it 6 times, dealing (value) damage!"
+            "message": "Skinny Legs Aaryaman summons a football, and starts performing a volley with skill, hitting the opponent repeatedly with the ball. He shoots it 6 times, dealing (value) damage!"
           }
         ]
       }
