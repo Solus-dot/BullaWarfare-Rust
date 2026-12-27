@@ -2,9 +2,9 @@
 //! Combat rules live in battle.rs; this only plays back what they report.
 
 use crate::kit::{
-    ATTACK, BAD, BOOST, GEAR, GOOD, HEAL, NIGHT, NIGHT_LIGHT, PIXEL, TEAM, WEAKEN, banner, card,
-    chip, chip_width, diamond, ease_out, fade, move_card, move_style, pixel_arrow, pixel_ellipse,
-    platform, section, snap, well,
+    ATTACK, BAD, BOOST, GEAR, GOOD, HEAL, NIGHT, PIXEL, TEAM, WEAKEN, banner, card, chip,
+    chip_width, ease_out, emblem, fade, move_card, move_style, pixel_arrow, pixel_ellipse,
+    platform, ribbon, section, snap, well,
 };
 use crate::sound::{self, Sfx};
 use crate::{ACCENT, CORAL, CREAM, EDGE, H, INK, LEADING, MINT, MUTED, Ui, W, volume_control};
@@ -627,18 +627,8 @@ impl BattleScreen {
         draw_rectangle(rect.x, rect.y, rect.w, rect.h, TEAM[seat]);
         draw_rectangle(rect.x + 4., rect.y + 4., rect.w - 8., rect.h - 8., NIGHT);
 
-        let portrait = place(10., 88.);
-        draw_rectangle(portrait, rect.y + 10., 88., 88., TEAM[seat]);
-        draw_rectangle(portrait + 3., rect.y + 13., 82., 82., NIGHT_LIGHT);
-        ui.image(
-            &c.sprite,
-            Rect::new(portrait + 3., rect.y + 13., 82., 82.),
-            mirrored,
-            if hurt < 0.3 { RED } else { WHITE },
-        );
-
-        const TEXT_X: f32 = 110.;
-        const TEXT_W: f32 = 326.;
+        const TEXT_X: f32 = 18.;
+        const TEXT_W: f32 = 414.;
         // A player named after their fighter needs no second copy of the name.
         let tag = match owner {
             Some(owner) if owner.eq_ignore_ascii_case(&c.name) => None,
@@ -745,7 +735,7 @@ impl BattleScreen {
     }
 
     fn badge(&self, ui: &Ui) {
-        diamond(ui, 550., 54., 52., "VS", 24);
+        emblem(ui, 550., 56., 52.);
         let label = format!(
             "TURN {}",
             if self.battle.winner.is_some() && !self.reading {
@@ -755,10 +745,7 @@ impl BattleScreen {
             }
             .max(1)
         );
-        let width = chip_width(ui, &label, 15) + 8.;
-        let tag = Rect::new(550. - width / 2., 116., width, 30.);
-        card(tag, ACCENT, false);
-        ui.centered(&label, tag, &ui.menu_font, 15, CREAM);
+        ribbon(ui, &label, 550., 102.);
     }
 
     /// Full-width shouts at the start and end of a battle.

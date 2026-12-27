@@ -2,7 +2,7 @@
 
 use crate::kit::{
     ATTACK, GOOD, HEAL, NIGHT, NIGHT_LIGHT, TEAM, arrival, banner, card, chip, chip_width,
-    color_button, diamond, fade, idle, move_card, pixel_arrow, pixel_ellipse, platform,
+    color_button, emblem, fade, idle, move_card, pixel_arrow, pixel_ellipse, platform,
 };
 use crate::sound::{self, Sfx};
 use crate::{ACCENT, CREAM, INK, MUTED, Ui, W};
@@ -296,7 +296,7 @@ pub fn panel(
 
 /// The badge between the two halves.
 pub fn versus(ui: &Ui) {
-    diamond(ui, 550., 408., 30., "VS", 16);
+    emblem(ui, 550., 408., 32.);
 }
 
 /// Which of a fighter's moves a panel is showing.

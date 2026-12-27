@@ -476,10 +476,64 @@ pub fn action(
     }
 }
 
-/// The gold diamond the battle puts between two sides.
-pub fn diamond(ui: &Ui, x: f32, y: f32, radius: f32, text: &str, size: u16) {
+/// The VS emblem between two sides: a gold-rimmed diamond cut by a slash into their two
+/// colours, with chunky letters struck across it.
+pub fn emblem(ui: &Ui, x: f32, y: f32, radius: f32) {
     draw_poly(x + 4., y + 6., 4, radius, 0., fade(INK, 0.6));
     draw_poly(x, y, 4, radius, 0., ACCENT);
-    draw_poly(x, y, 4, radius - 7., 0., NIGHT);
-    banner(ui, text, x + 2., y + f32::from(size) / 2., size, ACCENT);
+    draw_poly(x, y, 4, radius - 5., 0., INK);
+    let inner = radius - 9.;
+    let at = |dx: f32, dy: f32| vec2(x + dx * inner, y + dy * inner);
+    // Cut parallel to the edges, so each letter has a half of its own.
+    let (high, low) = (at(0.5, -0.5), at(-0.5, 0.5));
+    draw_triangle(at(0., -1.), high, low, HEAL);
+    draw_triangle(at(0., -1.), low, at(-1., 0.), HEAL);
+    draw_triangle(high, at(1., 0.), at(0., 1.), ATTACK);
+    draw_triangle(high, at(0., 1.), low, ATTACK);
+    // The slash runs on past the rim.
+    let (from, to) = (at(0.85, -0.85), at(-0.85, 0.85));
+    draw_line(from.x, from.y, to.x, to.y, radius * 0.16, INK);
+    draw_line(from.x, from.y, to.x, to.y, radius * 0.07, CREAM);
+    // V sits high and S low, as fighting games strike them.
+    let size: u16 = if radius > 40. { 40 } else { 24 };
+    let half = f32::from(size) / 2.;
+    for (letter, side, drop) in [("V", -0.38, 0.5), ("S", 0.38, 1.3)] {
+        let left = x + radius * side - ui.body_width(letter, size) / 2.;
+        let baseline = y + half * drop;
+        for dx in [-3., 0., 3.] {
+            for dy in [-3., 0., 3.] {
+                ui.body(letter, left + dx, baseline + dy, size, INK);
+            }
+        }
+        ui.body(letter, left + 4., baseline + 5., size, INK);
+        ui.body(letter, left, baseline, size, ACCENT);
+    }
+}
+
+/// A gold ribbon with notched ends folded behind it, `y` at its top.
+pub fn ribbon(ui: &Ui, text: &str, x: f32, y: f32) {
+    let text_width = ui.body_width(text, 16);
+    let width = text_width + 18.;
+    for side in [-1., 1.] {
+        let inner = x + side * (width / 2. - 6.);
+        let outer = x + side * (width / 2. + 20.);
+        for (shift, color) in [(vec2(3., 4.), fade(INK, 0.6)), (Vec2::ZERO, BOOST)] {
+            let notch = vec2(outer - side * 9., y + 23.) + shift;
+            let corners = [
+                vec2(inner, y + 8.) + shift,
+                vec2(outer, y + 8.) + shift,
+                vec2(outer, y + 38.) + shift,
+                vec2(inner, y + 38.) + shift,
+            ];
+            for (a, b) in [(0, 1), (2, 3), (3, 0)] {
+                draw_triangle(notch, corners[a], corners[b], color);
+            }
+        }
+    }
+    let left = x - width / 2.;
+    draw_rectangle(left + 3., y + 4., width, 30., fade(INK, 0.6));
+    draw_rectangle(left, y, width, 30., INK);
+    draw_rectangle(left + 3., y + 3., width - 6., 24., ACCENT);
+    draw_rectangle(left + 3., y + 3., width - 6., 3., fade(WHITE, 0.5));
+    ui.body(text, x - text_width / 2., y + 23., 16, INK);
 }

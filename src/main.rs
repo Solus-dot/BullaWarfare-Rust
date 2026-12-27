@@ -735,7 +735,7 @@ impl Online {
                             if player.is_some() { CREAM } else { MUTED },
                         );
                     }
-                    kit::diamond(ui, 550., 325., 30., "VS", 16);
+                    kit::emblem(ui, 550., 325., 32.);
                     if self.seat != 0 {
                         let slot = Rect::new(370., 450., 360., 52.);
                         kit::card(slot, ACCENT, false);
