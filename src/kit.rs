@@ -409,20 +409,14 @@ pub fn menu_card(
 ) -> bool {
     let hovered = Ui::hovered(slot);
     let rect = card(slot, color, hovered);
-    let block = if rect.w < 300. { 46. } else { rect.h - 8. };
+    let block = rect.h - 8.;
     icon_block(rect, block, symbol, color, hovered);
     let name = crate::key_name(key);
     let cap = ui.keycap_width(name, 24.);
     let cap_x = rect.right() - cap - 12.;
     ui.keycap(name, cap_x, rect.y + (rect.h - 24.) / 2., 24., true);
     let left = rect.x + block + 14.;
-    let largest = if rect.h >= 80. {
-        32
-    } else if rect.w >= 300. {
-        24
-    } else {
-        16
-    };
+    let largest = if rect.h >= 80. { 32 } else { 24 };
     let size = ui.body_size(label, cap_x - left - 6., largest);
     ui.body(
         label,

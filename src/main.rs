@@ -1335,12 +1335,21 @@ async fn main() {
                 ) {
                     page = Page::Options;
                 }
+                if kit::menu_card(
+                    &ui,
+                    rise(Rect::new(330., 478., 440., 68.), 2),
+                    "Credits",
+                    &kit::STAR,
+                    kit::HEAL,
+                    KeyCode::C,
+                ) {
+                    page = Page::Credits;
+                }
                 // A browser tab cannot be closed by the game, so it has no Exit button.
-                let web = cfg!(target_arch = "wasm32");
-                if !web
+                if !cfg!(target_arch = "wasm32")
                     && kit::menu_card(
                         &ui,
-                        rise(Rect::new(330., 478., 440., 68.), 2),
+                        rise(Rect::new(330., 562., 440., 68.), 3),
                         "Exit",
                         &kit::DOOR,
                         kit::ATTACK,
@@ -1349,31 +1358,15 @@ async fn main() {
                 {
                     break;
                 }
-                let row = if web { 478. } else { 562. };
-                if kit::menu_card(
-                    &ui,
-                    rise(Rect::new(330., row, 214., 68.), 3),
-                    "Credits",
-                    &kit::STAR,
-                    kit::HEAL,
-                    KeyCode::C,
-                ) {
-                    page = Page::Credits;
-                }
-                if kit::menu_card(
-                    &ui,
-                    rise(Rect::new(556., row, 214., 68.), 4),
-                    "Lobby",
-                    &kit::GLOBE,
-                    kit::BOOST,
-                    KeyCode::N,
-                ) {
-                    page = Page::Online;
-                }
+                // The Play screen's two keys work from here too.
                 if is_key_pressed(KeyCode::O) {
                     sound::play(Sfx::Click);
                     selection = Selection::new();
                     page = Page::Selection;
+                }
+                if is_key_pressed(KeyCode::N) {
+                    sound::play(Sfx::Click);
+                    page = Page::Online;
                 }
             }
             Page::Play => {
