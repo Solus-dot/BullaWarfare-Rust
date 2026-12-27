@@ -377,7 +377,7 @@ pub fn move_card(ui: &Ui, m: &Move, slot: Rect, number: Option<&str>, hovered: b
     let (block, name_size, tag_size) = if number.is_some() {
         (70., 24, 16)
     } else {
-        (56., 16, 14)
+        (56., 16, 12)
     };
     icon_block(rect, block, symbol, color, hovered);
 

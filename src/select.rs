@@ -173,7 +173,7 @@ pub fn panel(
     // The two halves slide in from their own edges, and leave room between them for the VS.
     let slide = (1. - arrival(age, 1)) * if p == 0 { -620. } else { 620. };
     let x = 12. + p as f32 * 576. + slide;
-    card(Rect::new(x, 312., 500., 390.), TEAM[p], false);
+    card(Rect::new(x, 312., 500., 398.), TEAM[p], false);
     // A player named after their fighter needs no second copy of the name.
     let fighter = side.fighter.map(|i| roster[i].name.as_str());
     if !fighter.is_some_and(|name| side.owner.eq_ignore_ascii_case(name)) {
@@ -234,7 +234,7 @@ pub fn panel(
     }
 
     // The one place that says where this player stands.
-    let button = Rect::new(x + 172., 448., 308., 32.);
+    let button = Rect::new(x + 172., 446., 314., 32.);
     let pressed = match (side.ready, side.enabled) {
         (false, true) => color_button(ui, button, "Lock In", TEAM[p], side.key),
         (false, false) => ui.button(button, "Choosing...", false, false, None),
@@ -254,7 +254,7 @@ pub fn panel(
     };
     // Slim buttons showing just their key, either side of the move.
     if ui.button(
-        Rect::new(x + 4., 488., 28., 84.),
+        Rect::new(x + 14., 486., 28., 84.),
         "",
         false,
         true,
@@ -263,7 +263,7 @@ pub fn panel(
         *browse = (*browse + 3) % 4;
     }
     if ui.button(
-        Rect::new(x + 468., 488., 28., 84.),
+        Rect::new(x + 458., 486., 28., 84.),
         "",
         false,
         true,
@@ -272,15 +272,15 @@ pub fn panel(
         *browse = (*browse + 1) % 4;
     }
     let m = &c.moves[*browse];
-    let slot = Rect::new(x + 38., 488., 424., 84.);
+    let slot = Rect::new(x + 50., 486., 400., 84.);
     move_card(ui, m, slot, None, Ui::hovered(slot));
     // The whole description at once, in the narrower menu lettering.
-    let lines = ui.wrapped_lines(&m.description, &ui.menu_font, 470., 16);
+    let lines = ui.wrapped_lines(&m.description, &ui.menu_font, 468., 16);
     for (row, line) in lines.iter().enumerate() {
         draw_text_ex(
             line,
             (x + 16.).round(),
-            592. + row as f32 * 17.,
+            590. + row as f32 * 17.,
             TextParams {
                 font: Some(&ui.menu_font),
                 font_size: 16,
@@ -370,7 +370,7 @@ impl Selection {
         }
         versus(ui);
         if ui.button(
-            Rect::new(12., 718., 320., 42.),
+            Rect::new(12., 722., 320., 42.),
             "Reset",
             false,
             true,
@@ -378,7 +378,7 @@ impl Selection {
         ) {
             *self = Self::new();
         }
-        let start = Rect::new(682., 718., 406., 42.);
+        let start = Rect::new(682., 722., 406., 42.);
         if both {
             color_button(ui, start, "Start Battle", HEAL, Some(KeyCode::Space))
         } else {
