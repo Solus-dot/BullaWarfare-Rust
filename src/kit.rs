@@ -476,74 +476,98 @@ pub fn action(
     }
 }
 
-/// Chunky lettering, ringed in ink over a hard shadow, from its left edge and baseline.
+/// One block of the VS emblem's and the turn ribbon's pixel art.
+const BLOCK: f32 = 4.;
+
+/// Lettering ringed in ink one font pixel wide, from its left edge and baseline.
 fn struck(ui: &Ui, text: &str, x: f32, y: f32, size: u16, color: Color) {
-    for dx in [-3., 0., 3.] {
-        for dy in [-3., 0., 3.] {
+    let pixel = f32::from(size) / 8.;
+    for dx in [-pixel, 0., pixel] {
+        for dy in [-pixel, 0., pixel] {
             ui.body(text, x + dx, y + dy, size, INK);
         }
     }
-    ui.body(text, x + 4., y + 5., size, INK);
     ui.body(text, x, y, size, color);
 }
 
 /// The small VS between two cards: each letter in its side's colour, V high and S low.
 pub fn versus(ui: &Ui, x: f32, y: f32) {
-    struck(ui, "V", x - 31., y + 10., 32, TEAM[0]);
-    struck(ui, "S", x + 1., y + 22., 32, TEAM[1]);
+    struck(ui, "V", x - 30., y + 10., 32, TEAM[0]);
+    struck(ui, "S", x + 2., y + 22., 32, TEAM[1]);
 }
 
-/// The battle's VS emblem: a gold-rimmed diamond cut by a slash into the two sides'
-/// colours, with chunky letters struck across it.
+/// The battle's VS emblem, built block by block: a gold-rimmed diamond cut by a slash
+/// into the two sides' colours, with chunky letters struck across it.
 pub fn emblem(ui: &Ui, x: f32, y: f32) {
-    let radius = 52.;
-    draw_poly(x + 4., y + 6., 4, radius, 0., fade(INK, 0.6));
-    draw_poly(x, y, 4, radius, 0., ACCENT);
-    draw_poly(x, y, 4, radius - 5., 0., INK);
-    let inner = radius - 9.;
-    let at = |dx: f32, dy: f32| vec2(x + dx * inner, y + dy * inner);
-    // Cut parallel to the edges, so each letter has a half of its own.
-    let (high, low) = (at(0.5, -0.5), at(-0.5, 0.5));
-    draw_triangle(at(0., -1.), high, low, HEAL);
-    draw_triangle(at(0., -1.), low, at(-1., 0.), HEAL);
-    draw_triangle(high, at(1., 0.), at(0., 1.), ATTACK);
-    draw_triangle(high, at(0., 1.), low, ATTACK);
+    // The block at the diamond's centre. Everything else counts from it.
+    let (left, top) = (x - BLOCK / 2., y - BLOCK / 2.);
+    // One row of blocks, from column `from` to column `to` inclusive.
+    let run = |from: i32, to: i32, row: i32, color: Color| {
+        draw_rectangle(
+            left + from as f32 * BLOCK,
+            top + row as f32 * BLOCK,
+            (to - from + 1) as f32 * BLOCK,
+            BLOCK,
+            color,
+        );
+    };
+    // Shadow, outline, gold rim and inner line, each drawn over the last.
+    for (radius, shift, color) in [
+        (14, 1, fade(INK, 0.6)),
+        (14, 0, INK),
+        (13, 0, ACCENT),
+        (11, 0, INK),
+    ] {
+        for row in -radius..=radius {
+            let half: i32 = radius - i32::abs(row);
+            run(shift - half, shift + half, row + shift, color);
+        }
+    }
+    // Upper left is one side's colour, lower right the other's.
+    for row in -9..=9 {
+        let half: i32 = 9 - i32::abs(row);
+        let cut = (-row).clamp(-half, half + 1);
+        run(-half, cut - 1, row, HEAL);
+        run(cut, half, row, ATTACK);
+    }
     // The slash runs on past the rim.
-    let (from, to) = (at(0.85, -0.85), at(-0.85, 0.85));
-    draw_line(from.x, from.y, to.x, to.y, radius * 0.16, INK);
-    draw_line(from.x, from.y, to.x, to.y, radius * 0.07, CREAM);
-    // V sits high and S low, as fighting games strike them.
-    let size: u16 = 40;
-    for (letter, side, drop) in [("V", -0.38, 10.), ("S", 0.38, 26.)] {
-        let left = x + radius * side - ui.body_width(letter, size) / 2.;
-        struck(ui, letter, left, y + drop, size, ACCENT);
+    for column in -9..=9 {
+        run(column - 2, column + 1, -column, INK);
+        run(column - 1, column, -column, CREAM);
+    }
+    // V sits high and S low, as fighting games strike them. At this size one pixel of
+    // the font is one block.
+    for (letter, column, row) in [("V", -8, 3), ("S", 2, 7)] {
+        let left = left + column as f32 * BLOCK;
+        struck(ui, letter, left, top + row as f32 * BLOCK, 32, ACCENT);
     }
 }
 
 /// A gold ribbon with notched ends folded behind it, `y` at its top.
 pub fn ribbon(ui: &Ui, text: &str, x: f32, y: f32) {
     let text_width = ui.body_width(text, 16);
-    let width = text_width + 18.;
-    for side in [-1., 1.] {
-        let inner = x + side * (width / 2. - 6.);
-        let outer = x + side * (width / 2. + 20.);
-        for (shift, color) in [(vec2(3., 4.), fade(INK, 0.6)), (Vec2::ZERO, BOOST)] {
-            let notch = vec2(outer - side * 9., y + 23.) + shift;
-            let corners = [
-                vec2(inner, y + 8.) + shift,
-                vec2(outer, y + 8.) + shift,
-                vec2(outer, y + 38.) + shift,
-                vec2(inner, y + 38.) + shift,
-            ];
-            for (a, b) in [(0, 1), (2, 3), (3, 0)] {
-                draw_triangle(notch, corners[a], corners[b], color);
-            }
+    let width = text_width + 24.;
+    let edge = width / 2.;
+    // Each tail is eight rows of blocks, stepping in to a notch at its outer end.
+    for (shift, color) in [(BLOCK, fade(INK, 0.6)), (0., BOOST)] {
+        for row in 0..8 {
+            let from = edge - 2. * BLOCK;
+            let to = edge + (6 - row.min(7 - row)) as f32 * BLOCK;
+            let top = y + (row + 2) as f32 * BLOCK + shift;
+            draw_rectangle(x + from + shift, top, to - from, BLOCK, color);
+            draw_rectangle(x - to + shift, top, to - from, BLOCK, color);
         }
     }
-    let left = x - width / 2.;
-    draw_rectangle(left + 3., y + 4., width, 30., fade(INK, 0.6));
-    draw_rectangle(left, y, width, 30., INK);
-    draw_rectangle(left + 3., y + 3., width - 6., 24., ACCENT);
-    draw_rectangle(left + 3., y + 3., width - 6., 3., fade(WHITE, 0.5));
-    ui.body(text, x - text_width / 2., y + 23., 16, INK);
+    let left = x - edge;
+    draw_rectangle(left + BLOCK, y + BLOCK, width, 32., fade(INK, 0.6));
+    draw_rectangle(left, y, width, 32., INK);
+    draw_rectangle(left + BLOCK, y + BLOCK, width - 2. * BLOCK, 24., ACCENT);
+    draw_rectangle(
+        left + BLOCK,
+        y + BLOCK,
+        width - 2. * BLOCK,
+        BLOCK,
+        fade(WHITE, 0.5),
+    );
+    ui.body(text, x - text_width / 2., y + 24., 16, INK);
 }
