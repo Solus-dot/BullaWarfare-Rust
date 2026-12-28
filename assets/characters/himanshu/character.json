@@ -1,6 +1,6 @@
 {
   "name": "Himanshu",
-  "max_hp": 460,
+  "max_hp": 440,
   "attack": 300,
   "defense": 270,
   "base_accuracy": 100,
@@ -8,7 +8,7 @@
   "moves": [
     {
       "name": "Dangerous Drink",
-      "description": "Himanshu makes up a disgusting concoction of a Red Bull, Frappe and Russian Vodka and gulps it in one go. The pure amount of energy gives Himanshu a +3 ATK Boost!, but he loses 25% of his Total HP because of the damage to his liver.",
+      "description": "Himanshu makes up a disgusting concoction of a Red Bull, Frappe and Russian Vodka and gulps it in one go. The pure amount of energy gives Himanshu a +3 ATK Boost!, but he loses 10% of his Total HP because of the damage to his liver.",
       "message": "Himanshu takes out his steel glass and starts pouring a full can of Red Bull, a Frappe from CCD and 100% original Russian Vodka. (opp_name) is left speechless when Himanshu drinks up this drink in one gulp. Though he looks pale, Himanshu's body is flowing with energy! Attack boosted by 3 stages! Himanshu loses HP!",
       "recharge": false,
       "accuracy": 100,
@@ -16,7 +16,7 @@
       "self_defense": 0,
       "opp_attack": 0,
       "opp_defense": 0,
-      "recoil": 0.25
+      "recoil": 0.1
     },
     {
       "name": "Memories, Bro!",
@@ -64,7 +64,7 @@
       "message": "Himanshu the Master Debater starts a debate with (opp_name). THAT (opp_name) should hurt himself. Himanshu goes on a long ramble and makes up a solid argument for the House. (opp_name) realises he can't win this debate so he just complies and hurts himself. (value) damage dealt!",
       "recharge": false,
       "accuracy": 100,
-      "damage": 100
+      "damage": 115
     }
   ]
 }

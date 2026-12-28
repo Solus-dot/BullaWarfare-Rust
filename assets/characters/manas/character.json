@@ -1,18 +1,19 @@
 {
   "name": "Manas",
-  "max_hp": 480,
-  "attack": 295,
+  "max_hp": 500,
+  "attack": 285,
   "defense": 255,
   "base_accuracy": 100,
   "cooldown_message": "Manas has exhausted himself with the lethal spew of insults he threw so furiously. He can't move this turn!",
   "moves": [
     {
       "name": "Mosquito Rack-hit",
-      "description": "Uses his trusty mosquito racket to shock the opponent, Deals damage to the opponent.",
-      "message": "Manas whips out his famed mosquito racket, and shocks (opp_name). Dealt (value) damage.",
+      "description": "Zaps the opponent with his trusty mosquito racket. Low damage, but a 50% chance to flinch.",
+      "message": "Manas whips out his famed mosquito racket. BZZT! (opp_name) is zapped for (value) damage.",
       "recharge": false,
       "accuracy": 100,
-      "damage": 50
+      "damage": 30,
+      "flinch": 50
     },
     {
       "name": "Silly Pookie",
@@ -28,14 +29,14 @@
     },
     {
       "name": "Toxic Rant",
-      "description": "Unleashes a barrage of savage roasts to dishearten the opponent. Lowers both ATK and DEF of the opponent, but Manas can't use a move next turn.",
-      "message": "Manas unleashes a roast of legendary proportions. Dear God! What am I even hearing? (opp_name) questions his will, Attack and Defense dropped by 1!",
+      "description": "Unleashes a barrage of savage roasts that crushes the opponent's will. Lowers the opponent's ATK and DEF by 2 stages, but Manas can't move next turn.",
+      "message": "Manas unleashes a roast of legendary proportions. Dear God! What am I even hearing? (opp_name) questions his entire existence, Attack and Defense dropped by 2!",
       "recharge": true,
       "accuracy": 100,
       "self_attack": 0,
       "self_defense": 0,
-      "opp_attack": -1,
-      "opp_defense": -1
+      "opp_attack": -2,
+      "opp_defense": -2
     },
     {
       "name": "Cooler Throw",

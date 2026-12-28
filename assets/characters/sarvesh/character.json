@@ -1,6 +1,6 @@
 {
   "name": "Sarvesh",
-  "max_hp": 450,
+  "max_hp": 420,
   "attack": 310,
   "defense": 270,
   "base_accuracy": 100,
@@ -19,11 +19,11 @@
     },
     {
       "name": "Veteran Climber",
-      "description": "Sarvesh uses his veteran climbing abilities and takes the high ground and rests, Sarvesh recovers 75% of total HP but is unable to attack the next turn.",
-      "message": "Sarvesh spots an unclaimed high land and quickly rushes to it and climbs it, (opp_name) watches in silence as Sarvesh takes a rest. 75% HP recovered, Sarvesh can't attack next turn!!",
+      "description": "Sarvesh uses his veteran climbing abilities and takes the high ground and rests, Sarvesh recovers 30% of total HP but is unable to attack the next turn.",
+      "message": "Sarvesh spots an unclaimed high land and quickly rushes to it and climbs it, (opp_name) watches in silence as Sarvesh takes a rest. 30% HP recovered, Sarvesh can't attack next turn!!",
       "recharge": true,
       "accuracy": 100,
-      "heal": 75
+      "heal": 30
     },
     {
       "name": "WOOOOOW",

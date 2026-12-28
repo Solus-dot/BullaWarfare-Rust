@@ -1,7 +1,7 @@
 {
   "name": "Daksh",
-  "max_hp": 490,
-  "attack": 285,
+  "max_hp": 530,
+  "attack": 320,
   "defense": 255,
   "base_accuracy": 100,
   "cooldown_message": "",
@@ -35,7 +35,7 @@
       "message": "Daksh Pratap Jordan whips out his basketball and dribbles his way to (opp_name). (opp_name) looks ready to block him but is left surprised when Daksh just straight up dunks the ball into his head! (value) damage dealt.",
       "recharge": false,
       "accuracy": 100,
-      "damage": 60
+      "damage": 75
     },
     {
       "name": "Ghazia Glock",

@@ -1,6 +1,6 @@
 {
   "name": "Aryavart",
-  "max_hp": 500,
+  "max_hp": 480,
   "attack": 280,
   "defense": 250,
   "base_accuracy": 100,
@@ -30,11 +30,12 @@
     },
     {
       "name": "Baddieminton",
-      "description": "Straightforward move where he uses his badminton racket to attack the opponent, deals moderate damage to opponent.",
-      "message": "Fresher's Inferno Champion Aryavart pulls out his badminton rackets and hits (opp_name) in the face. (value) damage dealt!.",
+      "description": "Plays a quick badminton rally with the opponent's face as the target. Deals damage, and the workout heals Aryavart for 10% HP.",
+      "message": "Fresher's Inferno Champion Aryavart pulls out his badminton rackets and smashes (opp_name) in the face. (value) damage dealt! Nothing like a good workout, Aryavart recovers HP!",
       "recharge": false,
       "accuracy": 100,
-      "damage": 60
+      "damage": 55,
+      "heal": 10
     },
     {
       "name": "Feminine Jaat",
@@ -42,7 +43,7 @@
       "message": "Arya calls up his Jaats saying \"Matter Hogaya\". The Jaat Gang of IITK appears on the battlefield, and absolutely thrashes (opp_name). (value) damage dealt, Arya receives recoil due to the fray!",
       "recharge": false,
       "accuracy": 100,
-      "damage": 190,
+      "damage": 195,
       "recoil": 0.2
     }
   ]

@@ -30,11 +30,12 @@
     },
     {
       "name": "Alt F4 IRL",
-      "description": "Uses an illegal shortcut arriving from the depths of /dev/null, Deals moderate damage the opponent.",
-      "message": "Ravi takes out his illegal Linux laptop, and uses a bizarre shortcut key to hack into (opp_name)'s body. (opp_name) receives (value) damage.",
+      "description": "Uses an illegal shortcut from the depths of /dev/null to force quit the opponent's guard. Deals damage and lowers DEF by 1 stage.",
+      "message": "Ravi takes out his illegal Linux laptop and presses Alt F4 on (opp_name). His guard stops responding! (opp_name) receives (value) damage, Defense dropped by 1!",
       "recharge": false,
       "accuracy": 100,
-      "damage": 60
+      "damage": 45,
+      "opp_defense": -1
     },
     {
       "name": "Volleyball Smash",

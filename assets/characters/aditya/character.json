@@ -1,6 +1,6 @@
 {
   "name": "Aditya",
-  "max_hp": 470,
+  "max_hp": 440,
   "attack": 270,
   "defense": 290,
   "base_accuracy": 100,
@@ -31,12 +31,12 @@
     },
     {
       "name": "Ramehameha",
-      "description": "Aditya uses his belief in Shree Ram and deals damage with a Ram powered Kamehameha. Deals moderate damage and heals for 15% HP.",
+      "description": "Aditya uses his belief in Shree Ram and deals damage with a Ram powered Kamehameha. Deals moderate damage and heals for 20% HP.",
       "message": "Aditya holds his Bhagwad Gita close, he chants up a long lost Sanskrit verse and channels Lord Ram into him to attack (opp_name) with a Ramehameha! The holiness gives Aditya some energy ! (opp_name) takes (value) damage! Aditya recovers HP!",
       "recharge": false,
       "accuracy": 100,
       "damage": 50,
-      "heal": 15
+      "heal": 20
     },
     {
       "name": "GKC BLAST",

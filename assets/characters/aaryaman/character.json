@@ -1,6 +1,6 @@
 {
   "name": "Aaryaman",
-  "max_hp": 480,
+  "max_hp": 460,
   "attack": 300,
   "defense": 250,
   "base_accuracy": 100,
@@ -30,11 +30,11 @@
     },
     {
       "name": "Poker Pro",
-      "description": "Aaryaman starts a Poker game with the opponent, wagering 75 HP. Except he uses his skills in economics and poker intution to win the game every time. Opponent receives 75 HP of Damage exactly.",
-      "message": " Aaryaman claps his hands and a poker table appears on the battlefield. The poker battle commences! Aaryaman uses his economic skills to win the deal and deals exactly 75 HP of damage to (opp_name).",
+      "description": "Aaryaman starts a Poker game with the opponent, wagering 60 HP. Except he uses his skills in economics and poker intution to win the game every time. Opponent receives 60 HP of Damage exactly.",
+      "message": " Aaryaman claps his hands and a poker table appears on the battlefield. The poker battle commences! Aaryaman uses his economic skills to win the deal and deals exactly 60 HP of damage to (opp_name).",
       "recharge": false,
       "accuracy": 100,
-      "true_damage": 75
+      "true_damage": 60
     },
     {
       "name": "Ankara Messi",

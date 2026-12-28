@@ -8,11 +8,11 @@
   "moves": [
     {
       "name": "Dosa Undri",
-      "description": "Lundri Anna summons the power of the Rava Masala Dosa to recover his energy and spirit. Recovers 25% of total HP.",
-      "message": "Ayyo Baba!, Ay Lundri Anna is summoning the power of a Rava Masala Dosa ra. He looks ready to take (opp_name) to Maleshwaram Area and pop him with his gang. 25% HP Recovered!",
+      "description": "Lundri Anna summons the power of the Rava Masala Dosa to recover his energy and spirit. Recovers 15% of total HP.",
+      "message": "Ayyo Baba!, Ay Lundri Anna is summoning the power of a Rava Masala Dosa ra. He looks ready to take (opp_name) to Maleshwaram Area and pop him with his gang. 15% HP Recovered!",
       "recharge": false,
       "accuracy": 100,
-      "heal": 25
+      "heal": 15
     },
     {
       "name": "Sober Fren",
@@ -28,11 +28,12 @@
     },
     {
       "name": "RCBakch*d",
-      "description": "Lundri gathers his trauma of being a RCB fan into his tears and sprays these toxic drops onto the opponent.  Deals moderate damage to the opponent.",
-      "message": "Royally Challenged Lundri remembers all the trauma that RCB has put him through and starts gathering it into his tears. (opp_name) hears faint sounds of \"Ee Sala Cup Namde\". Suddenly Lundri throws his toxic tears onto (opp_name), burning him!. (value) damage dealt!",
+      "description": "Lundri gathers his trauma of being an RCB fan into his tears and sprays the toxic drops onto the opponent. Deals damage and lowers ATK by 1 stage.",
+      "message": "Royally Challenged Lundri remembers all the trauma that RCB has put him through. (opp_name) hears faint sounds of \"Ee Sala Cup Namde\". Lundri throws his toxic tears onto (opp_name)! (value) damage dealt, and the second-hand heartbreak drops his Attack by 1!",
       "recharge": false,
       "accuracy": 100,
-      "damage": 70
+      "damage": 50,
+      "opp_attack": -1
     },
     {
       "name": "Proper All Rounder",

@@ -1,6 +1,6 @@
 {
   "name": "Aarav",
-  "max_hp": 465,
+  "max_hp": 450,
   "attack": 300,
   "defense": 265,
   "base_accuracy": 100,
@@ -43,7 +43,7 @@
       "message": "Aarav. Branch Changer from MTH to CSE, Institute Rank 3 gathers up all the 10s in his report card and shrinks it into an academic nuke. BOOOOOM, The acad nuke has gone off on (opp_name)! (value) damage dealt! Aarav becomes dumber because of the lost dassas. Attack dropped by 2.",
       "recharge": false,
       "accuracy": 100,
-      "damage": 175,
+      "damage": 160,
       "self_attack": -2,
       "self_defense": 0,
       "opp_attack": 0,

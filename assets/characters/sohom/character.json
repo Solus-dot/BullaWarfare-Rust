@@ -20,15 +20,15 @@
     },
     {
       "name": "MCDonel",
-      "description": "Orders Mcdonald's in the middle of the fight, Heals 30% of total HP.",
+      "description": "Orders Mcdonald's in the middle of the fight, Heals 15% of total HP.",
       "message": "Sohom opens Zomato on his phone, Perhaps he's ordering something? Sohom's order has arrived, It was McDonel! Sohom completely devours his meal, leaving no trace of and recovers HP.",
       "recharge": false,
       "accuracy": 100,
-      "heal": 30
+      "heal": 15
     },
     {
       "name": "Brainrot Spew",
-      "description": "Spews insane brainrot phrases at the opponent, Causes the opponent to lose his ATK by 1 stage and 40% flinch chance.",
+      "description": "Spews insane brainrot phrases at the opponent, Causes the opponent to lose his ATK by 1 stage and 10% flinch chance.",
       "message": "Erm what the sigma? Sohom has started to spew filthy brainrot words to his opponent! (opp_name) does not have the skibidi rizz to handle it, (opp_name) loses Attack by 1 stage.",
       "recharge": false,
       "accuracy": 100,
@@ -36,7 +36,7 @@
       "self_defense": 0,
       "opp_attack": -1,
       "opp_defense": 0,
-      "flinch": 40
+      "flinch": 10
     },
     {
       "name": "Mr. Fresher Smash",
@@ -44,7 +44,7 @@
       "message": "Sohom unveils his Mr Fresher sash. All the girls around him get riled up and attack (opp_name) dealing (value) damage. Sohom starts taking pictures with the wild females to calm them down.",
       "recharge": true,
       "accuracy": 100,
-      "damage": 135
+      "damage": 140
     }
   ]
 }
