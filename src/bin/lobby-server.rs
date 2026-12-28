@@ -16,6 +16,8 @@ use tungstenite::handshake::server::Request as Handshake;
 
 /// Connections one internet address may hold; friends behind one router share it.
 const MAX_PER_ADDRESS: usize = 8;
+/// Rooms one address may host at once, so a few cannot take every room.
+const MAX_ROOMS_PER_ADDRESS: usize = 4;
 /// Connections still shaking hands. Past this the oldest is closed, so silent ones
 /// cannot take every place.
 const MAX_PENDING: usize = 32;
@@ -68,6 +70,64 @@ impl Server {
         {
             self.stuck.push(id);
         }
+    }
+    /// Takes in a connection that has shaken hands, if there is a place for it. Dropping
+    /// `send` closes it.
+    fn admit(&mut self, id: u64, address: Option<IpAddr>, send: SyncSender<Event>) {
+        let mine = self
+            .peers
+            .values()
+            .filter(|p| address.is_some() && p.address == address)
+            .count();
+        if mine >= MAX_PER_ADDRESS {
+            return;
+        }
+        if self.peers.len() >= protocol::MAX_CLIENTS {
+            let Some(spare) = self.spare(mine) else {
+                return;
+            };
+            self.drop_peer(spare, "Server is full");
+        }
+        if let Some(address) = address {
+            println!("Player connected from {address}");
+        }
+        self.peers.insert(
+            id,
+            Peer {
+                send,
+                name: None,
+                room: None,
+                address,
+                active: Instant::now(),
+            },
+        );
+    }
+    /// When every place is taken, the one to give up for a newcomer whose address holds
+    /// `mine`: one of whichever address holds the most, if that is more than the newcomer
+    /// would, so one crowd cannot shut everyone else out. The least busy goes first: no
+    /// room, then a waiting room, and a match last.
+    fn spare(&self, mine: usize) -> Option<u64> {
+        let mut held: HashMap<IpAddr, usize> = HashMap::new();
+        for ip in self.peers.values().filter_map(|p| p.address) {
+            *held.entry(ip).or_default() += 1;
+        }
+        let (most, _) = held
+            .into_iter()
+            .max_by_key(|&(_, count)| count)
+            .filter(|&(_, count)| count > mine + 1)?;
+        self.peers
+            .iter()
+            .filter(|(_, p)| p.address == Some(most))
+            .min_by_key(|(_, p)| {
+                let room = p.room.as_ref().and_then(|code| self.rooms.get(code));
+                let busy = room.map_or(0, |r| match r.view.phase {
+                    Phase::Lobby => 1,
+                    Phase::Selection | Phase::Countdown | Phase::Finished => 2,
+                    Phase::Battle => 3,
+                });
+                (busy, p.active)
+            })
+            .map(|(&id, _)| id)
     }
     fn drop_peer(&mut self, id: u64, reason: &str) {
         self.leave(id, reason);
@@ -165,6 +225,15 @@ impl Server {
                     || self.rooms.len() >= protocol::MAX_ROOMS
                 {
                     return Err("Cannot create room".into());
+                }
+                let hosted = self
+                    .rooms
+                    .values()
+                    .filter_map(|r| self.peers.get(&r.peers[0]?))
+                    .filter(|p| address.is_some() && p.address == address)
+                    .count();
+                if hosted >= MAX_ROOMS_PER_ADDRESS {
+                    return Err("Too many rooms from your network".into());
                 }
                 let code = loop {
                     let candidate: String = (0..6)
@@ -536,7 +605,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     loop {
         match listener.accept() {
             Ok((stream, _)) => {
-                if count.load(Ordering::Relaxed) < protocol::MAX_CLIENTS {
+                // Room to shake hands even when full: only then is the address known, and
+                // with it whether to make a place.
+                if count.load(Ordering::Relaxed) < protocol::MAX_CLIENTS + MAX_PENDING {
                     next_id += 1;
                     let id = next_id;
                     if let Ok(watch) = stream.try_clone() {
@@ -567,27 +638,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         match receive.recv_timeout(Duration::from_millis(10)) {
             Ok(Input::Connected(id, address, send)) => {
                 pending.retain(|(waiting, _)| *waiting != id);
-                let held = server
-                    .peers
-                    .values()
-                    .filter(|p| address.is_some() && p.address == address)
-                    .count();
-                // Dropping `send` closes a connection over the limit.
-                if held < MAX_PER_ADDRESS {
-                    if let Some(address) = address {
-                        println!("Player connected from {address}");
-                    }
-                    server.peers.insert(
-                        id,
-                        Peer {
-                            send,
-                            name: None,
-                            room: None,
-                            address,
-                            active: Instant::now(),
-                        },
-                    );
-                }
+                server.admit(id, address, send);
             }
             Ok(Input::Closed(id)) => {
                 pending.retain(|(waiting, _)| *waiting != id);
