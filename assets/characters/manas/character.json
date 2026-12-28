@@ -1,0 +1,49 @@
+{
+  "name": "Manas",
+  "max_hp": 480,
+  "attack": 295,
+  "defense": 255,
+  "base_accuracy": 100,
+  "cooldown_message": "Manas has exhausted himself with the lethal spew of insults he threw so furiously. He can't move this turn!",
+  "moves": [
+    {
+      "name": "Mosquito Rack-hit",
+      "description": "Uses his trusty mosquito racket to shock the opponent, Deals damage to the opponent.",
+      "message": "Manas whips out his famed mosquito racket, and shocks (opp_name). Dealt (value) damage.",
+      "recharge": false,
+      "accuracy": 100,
+      "damage": 50
+    },
+    {
+      "name": "Silly Pookie",
+      "description": "Uses his silliness to lull the opponent into a false sense of security,Lowers DEF of opponent by 1 stage and has a 20% flinch chance.",
+      "message": "Manas activates his inner silliness. Aww look at that silly little boy :3. (opp_name) thinks this will be easy, Defense dropped by 1.",
+      "recharge": false,
+      "accuracy": 100,
+      "self_attack": 0,
+      "self_defense": 0,
+      "opp_attack": 0,
+      "opp_defense": -1,
+      "flinch": 20
+    },
+    {
+      "name": "Toxic Rant",
+      "description": "Unleashes a barrage of savage roasts to dishearten the opponent. Lowers both ATK and DEF of the opponent, but Manas can't use a move next turn.",
+      "message": "Manas unleashes a roast of legendary proportions. Dear God! What am I even hearing? (opp_name) questions his will, Attack and Defense dropped by 1!",
+      "recharge": true,
+      "accuracy": 100,
+      "self_attack": 0,
+      "self_defense": 0,
+      "opp_attack": -1,
+      "opp_defense": -1
+    },
+    {
+      "name": "Cooler Throw",
+      "description": "In a fit of rage and fury about the ownership of the cooler, The user smashes the opponent into the cooler, dealing huge damage",
+      "message": "Manas remembers the debt that (opp_name) owes him for the cooler in his room. Enraged, Manas grabs a hold of (opp_name)'s hair and slams him into the cooler! (value) damage dealt!",
+      "recharge": false,
+      "accuracy": 100,
+      "damage": 95
+    }
+  ]
+}

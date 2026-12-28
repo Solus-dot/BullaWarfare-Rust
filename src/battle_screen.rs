@@ -2,12 +2,14 @@
 //! Combat rules live in battle.rs; this only plays back what they report.
 
 use crate::kit::{
-    ATTACK, BAD, BOOST, GEAR, GOOD, HEAL, NIGHT, PIXEL, TEAM, WEAKEN, banner, card, chip,
-    chip_width, ease_out, emblem, fade, move_card, move_style, pixel_arrow, pixel_ellipse,
-    platform, ribbon, section, snap, well,
+    GEAR, PIXEL, banner, card, chip, chip_width, ease_out, fade, frame, glow, label_bar, move_card,
+    move_style, pixel_arrow, pixel_ellipse, platform, prose, section, shadow, snap, struck, versus,
+    well,
 };
+use crate::menus::volume_control;
 use crate::sound::{self, Sfx};
-use crate::{ACCENT, CORAL, CREAM, EDGE, H, INK, LEADING, MINT, MUTED, Ui, W, volume_control};
+use crate::theme::*;
+use crate::{H, Ui, W};
 use bulla_warfare::battle::{Battle, Character, Fighter, Move};
 use macroquad::prelude::*;
 use std::{collections::VecDeque, f32::consts::PI};
@@ -19,11 +21,15 @@ const FIGHTER: f32 = 256.;
 /// Fighters animate in steps, like an 8-bit game.
 const FRAMES: f64 = 12.;
 const CENTRES: [f32; 2] = [250., 850.];
+/// Where the move cards go. The narration box fills exactly the same space.
+const MOVES_Y: f32 = 570.;
+const MOVE_HEIGHT: f32 = 88.;
+const MOVE_WIDTH: f32 = (W - 2. * MARGIN - GAP) / 2.;
 const SPEECH: Rect = Rect {
-    x: 16.,
-    y: 564.,
-    w: 1068.,
-    h: 196.,
+    x: MARGIN,
+    y: MOVES_Y,
+    w: W - 2. * MARGIN,
+    h: 2. * MOVE_HEIGHT + GAP,
 };
 /// Seconds between a move starting and it landing.
 const IMPACT: f64 = 0.22;
@@ -184,7 +190,12 @@ impl BattleScreen {
     }
 
     fn wrap(&self, ui: &Ui) -> Vec<Vec<String>> {
-        ui.pages(&self.battle.messages[self.message], 984., 24, 5)
+        ui.pages(
+            &self.battle.messages[self.message],
+            SPEECH.w - 2. * INSET,
+            TEXT_LARGE,
+            5,
+        )
     }
 
     /// The page showing `elapsed` seconds into a message, and the seconds into that page.
@@ -604,7 +615,9 @@ impl BattleScreen {
         } else {
             0.
         };
-        let rect = Rect::new(if mirrored { 634. } else { 16. } + jolt, 14., 450., 108.);
+        const WIDTH: f32 = 450.;
+        let left = if mirrored { W - MARGIN - WIDTH } else { MARGIN };
+        let rect = Rect::new(left + jolt, MARGIN, WIDTH, 108.);
         // Positions are given for the left plate and reflected for the right one.
         let place = |from: f32, width: f32| {
             if mirrored {
@@ -614,34 +627,26 @@ impl BattleScreen {
             }
         };
         if active {
-            let pulse = 0.55 + 0.45 * (self.clock as f32 * 5.).sin().abs();
-            draw_rectangle(
-                rect.x - 5.,
-                rect.y - 5.,
-                rect.w + 10.,
-                rect.h + 10.,
-                fade(ACCENT, pulse),
-            );
+            glow(rect, 0.55 + 0.45 * (self.clock as f32 * 5.).sin().abs());
         }
-        draw_rectangle(rect.x + 5., rect.y + 7., rect.w, rect.h, fade(INK, 0.6));
-        draw_rectangle(rect.x, rect.y, rect.w, rect.h, TEAM[seat]);
-        draw_rectangle(rect.x + 4., rect.y + 4., rect.w - 8., rect.h - 8., NIGHT);
+        shadow(rect);
+        frame(rect, TEAM[seat], NIGHT);
 
-        const TEXT_X: f32 = 18.;
-        const TEXT_W: f32 = 414.;
+        const TEXT_X: f32 = INSET;
+        const TEXT_W: f32 = WIDTH - 2. * INSET;
         // A player named after their fighter needs no second copy of the name.
         let tag = match owner {
             Some(owner) if owner.eq_ignore_ascii_case(&c.name) => None,
             Some(owner) => Some(owner.to_uppercase()),
             None => Some(format!("P{}", seat + 1)),
         };
-        let tag_width = tag.as_ref().map_or(0., |tag| chip_width(ui, tag, 14));
-        let name_size = ui.body_size(&c.name, TEXT_W - tag_width - 8., 24);
+        let tag_width = tag.as_ref().map_or(0., |tag| chip_width(ui, tag, TEXT));
+        let name_size = ui.body_size(&c.name, TEXT_W - tag_width - GAP_TIGHT, TEXT_LARGE);
         let name_width = ui.body_width(&c.name, name_size);
         ui.body(
             &c.name,
             place(TEXT_X, name_width),
-            rect.y + 35.,
+            rect.y + 37.,
             name_size,
             CREAM,
         );
@@ -650,17 +655,17 @@ impl BattleScreen {
                 ui,
                 tag,
                 place(TEXT_X + TEXT_W - tag_width, tag_width),
-                rect.y + 14.,
-                14,
+                rect.y + INSET_TIGHT,
+                TEXT,
                 TEAM[seat],
             );
         }
 
         let max = c.max_hp as f32;
         let ratio = side.bar / max;
-        let bar = Rect::new(place(TEXT_X, TEXT_W), rect.y + 45., TEXT_W, 26.);
+        let bar = Rect::new(place(TEXT_X, TEXT_W), rect.y + 46., TEXT_W, 28.);
         well(bar, EDGE);
-        let inner = Rect::new(bar.x + 3., bar.y + 3., bar.w - 6., bar.h - 6.);
+        let inner = crate::kit::inside(bar);
         let fill = |amount: f32, color: Color| {
             let width = inner.w * (amount / max).clamp(0., 1.);
             let x = if mirrored {
@@ -669,7 +674,7 @@ impl BattleScreen {
                 inner.x
             };
             draw_rectangle(x, inner.y, width, inner.h, color);
-            draw_rectangle(x, inner.y, width, 5., fade(WHITE, 0.3));
+            draw_rectangle(x, inner.y, width, BEVEL, SHINE);
         };
         fill(side.ghost, WHITE);
         let danger = (self.clock * 6.) as u32 % 2 == 0;
@@ -695,14 +700,14 @@ impl BattleScreen {
             );
         }
         let health = format!("{} / {}", side.bar.round(), c.max_hp);
-        let health_width = measure_text(&health, Some(&ui.menu_font), 19, 1.).width;
+        let health_width = measure_text(&health, Some(&ui.menu_font), TEXT, 1.).width;
         draw_text_ex(
             &health,
             place(TEXT_X, health_width),
-            rect.y + 93.,
+            rect.y + 92.,
             TextParams {
                 font: Some(&ui.menu_font),
-                font_size: 19,
+                font_size: TEXT,
                 color: CREAM,
                 ..Default::default()
             },
@@ -728,14 +733,21 @@ impl BattleScreen {
         }
         let mut used = 0.;
         for (text, color) in tags {
-            let width = chip_width(ui, &text, 16);
-            chip(ui, &text, place(used, width), rect.bottom() + 8., 16, color);
-            used += width + 8.;
+            let width = chip_width(ui, &text, TEXT);
+            chip(
+                ui,
+                &text,
+                place(used, width),
+                rect.bottom() + GAP,
+                TEXT,
+                color,
+            );
+            used += width + GAP_TIGHT;
         }
     }
 
     fn badge(&self, ui: &Ui) {
-        emblem(ui, 550., 56.);
+        versus(ui, 550., 54., 48);
         let label = format!(
             "TURN {}",
             if self.battle.winner.is_some() && !self.reading {
@@ -745,7 +757,8 @@ impl BattleScreen {
             }
             .max(1)
         );
-        ribbon(ui, &label, 550., 102.);
+        let left = 550. - ui.body_width(&label, TEXT) / 2.;
+        struck(ui, &label, left, 112., TEXT, CREAM);
     }
 
     /// Full-width shouts at the start and end of a battle.
@@ -771,12 +784,12 @@ impl BattleScreen {
         networked: bool,
     ) -> Option<Action> {
         let c = &roster[self.sides[chooser].shown.character];
-        let title = format!("{}'s move", c.name);
-        let width = ui.body_width(&title, 16) + 48.;
-        let ribbon = Rect::new(550. - width / 2., 524., width, 32.);
-        draw_rectangle(ribbon.x + 4., ribbon.y + 5., ribbon.w, ribbon.h, INK);
-        draw_rectangle(ribbon.x, ribbon.y, ribbon.w, ribbon.h, TEAM[chooser]);
-        ui.body_centered(&title, ribbon, 16, INK);
+        label_bar(
+            ui,
+            &format!("{}'s move", c.name),
+            MOVES_Y - GAP - CONTROL_SMALL,
+            TEAM[chooser],
+        );
 
         let since = self.choosing_since.unwrap_or(self.clock);
         let mut chosen = None;
@@ -785,10 +798,10 @@ impl BattleScreen {
             // Cards slide up one after another.
             let arrival = ease_out(((self.clock - since) as f32 - i as f32 * 0.05) / 0.22);
             let slot = Rect::new(
-                16. + (i % 2) as f32 * 538.,
-                570. + (i / 2) as f32 * 100. + (1. - arrival) * 260.,
-                530.,
-                88.,
+                MARGIN + (i % 2) as f32 * (MOVE_WIDTH + GAP),
+                MOVES_Y + (i / 2) as f32 * (MOVE_HEIGHT + GAP) + (1. - arrival) * 260.,
+                MOVE_WIDTH,
+                MOVE_HEIGHT,
             );
             if self.card(ui, m, i, slot) {
                 chosen = Some(i);
@@ -841,10 +854,10 @@ impl BattleScreen {
                 .map_or(line.as_str(), |(end, _)| &line[..end]);
             ui.body(
                 shown,
-                44.,
-                // The first line's capitals start 28 pixels inside the box.
-                SPEECH.y + 49. + row as f32 * 24. * LEADING,
-                24,
+                SPEECH.x + INSET,
+                // The first line's capitals, 21 tall, start at the inset.
+                SPEECH.y + INSET + 21. + row as f32 * f32::from(TEXT_LARGE) * LEADING,
+                TEXT_LARGE,
                 CREAM,
             );
             left = left.saturating_sub(line.chars().count() + 1);
@@ -868,13 +881,13 @@ impl BattleScreen {
             }
         }
         if visible >= length {
-            let y = 732.
+            let y = SPEECH.bottom() - INSET - 16.
                 + if (self.clock * 4.) as u64 % 2 == 0 {
                     0.
                 } else {
                     4.
                 };
-            pixel_arrow(1048., y, 4., 0., ACCENT);
+            pixel_arrow(SPEECH.right() - INSET - 14., y, 4., 0., ACCENT);
         }
         let skip = is_key_pressed(KeyCode::Space)
             || (Ui::hovered(SPEECH) && is_mouse_button_pressed(MouseButton::Left));
@@ -901,8 +914,8 @@ impl BattleScreen {
             ui,
             &format!("Waiting for opponent{dots:<3}"),
             550.,
-            674.,
-            24,
+            SPEECH.y + SPEECH.h / 2. + 10.,
+            TEXT_LARGE,
             ACCENT,
         );
     }
@@ -938,14 +951,17 @@ impl BattleScreen {
             ui,
             shown,
             550.,
-            640. + if (self.clock * 3.) as u64 % 2 == 0 {
-                0.
-            } else {
-                4.
-            },
+            SPEECH.y
+                + 72.
+                + if (self.clock * 3.) as u64 % 2 == 0 {
+                    0.
+                } else {
+                    4.
+                },
             40,
             ACCENT,
         );
+        let buttons_y = SPEECH.bottom() - INSET - CONTROL;
         if self.networked {
             // Space also skips narration: a last tap must not skip the result too.
             if !self.fanfare {
@@ -953,7 +969,7 @@ impl BattleScreen {
             }
             return ui
                 .button(
-                    Rect::new(370., 682., 360., 52.),
+                    Rect::new(370., buttons_y, 360., CONTROL),
                     "Return to Lobby",
                     false,
                     true,
@@ -962,17 +978,18 @@ impl BattleScreen {
                 .then_some(Action::ReturnLobby);
         }
         let mut action = None;
-        for (x, label, key, result) in [
-            (50., "Rematch", KeyCode::R, Action::Rematch),
-            (
-                390.,
-                "Character Select",
-                KeyCode::X,
-                Action::CharacterSelect,
-            ),
-            (730., "Main Menu", KeyCode::Z, Action::Menu),
-        ] {
-            if ui.button(Rect::new(x, 682., 320., 52.), label, false, true, Some(key)) {
+        let width = (SPEECH.w - 2. * INSET - 2. * GAP) / 3.;
+        for (i, (label, key, result)) in [
+            ("Rematch", KeyCode::R, Action::Rematch),
+            ("Character Select", KeyCode::X, Action::CharacterSelect),
+            ("Main Menu", KeyCode::Z, Action::Menu),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let x = SPEECH.x + INSET + i as f32 * (width + GAP);
+            let slot = Rect::new(x, buttons_y, width, CONTROL);
+            if ui.button(slot, label, false, true, Some(key)) {
                 action = Some(result);
             }
         }
@@ -981,40 +998,32 @@ impl BattleScreen {
 
     fn pause_menu(&mut self, ui: &Ui, volume: &mut u8) -> Option<Action> {
         draw_rectangle(0., 0., W, H, Color::new(0., 0., 0., 0.7));
-        let height = if self.networked { 390. } else { 450. };
-        let panel = Rect::new(180., 150., 740., height);
+        let height = if self.networked { 330. } else { 386. };
+        let panel = modal(150., height);
         section(ui, panel, "Paused", &GEAR, WEAKEN);
-        volume_control(ui, volume, Rect::new(220., 222., 660., 130.));
-        if ui.button(
-            Rect::new(370., 388., 360., 48.),
-            "Resume",
-            false,
-            true,
-            Some(KeyCode::Space),
-        ) {
+        volume_control(
+            ui,
+            volume,
+            Rect::new(
+                panel.x + INSET,
+                panel.y + PANEL_TOP,
+                panel.w - 2. * INSET,
+                114.,
+            ),
+        );
+        let button = |y: f32| Rect::new(370., y, 360., CONTROL);
+        if ui.button(button(360.), "Resume", false, true, Some(KeyCode::Space)) {
             self.paused = false;
         }
         let mut action = None;
-        let mut y = 452.;
+        let mut y = 360. + CONTROL + GAP;
         if !self.networked {
-            if ui.button(
-                Rect::new(370., y, 360., 48.),
-                "Restart Battle",
-                false,
-                true,
-                Some(KeyCode::R),
-            ) {
+            if ui.button(button(y), "Restart Battle", false, true, Some(KeyCode::R)) {
                 action = Some(Action::Rematch);
             }
-            y += 64.;
+            y += CONTROL + GAP;
         }
-        if ui.button(
-            Rect::new(370., y, 360., 48.),
-            "Main Menu",
-            false,
-            true,
-            Some(KeyCode::Z),
-        ) {
+        if ui.button(button(y), "Main Menu", false, true, Some(KeyCode::Z)) {
             action = Some(Action::Menu);
         }
         action
@@ -1023,18 +1032,11 @@ impl BattleScreen {
 
 /// A move's description above its card's column, clear of the cards and the ribbon.
 fn tooltip(ui: &Ui, m: &Move, x: f32) {
-    let lines = ui.wrapped_lines(&m.description, &ui.font, 498., 16);
-    // The card below already names the move.
-    let height = 28. + lines.len() as f32 * 20.;
-    let rect = Rect::new(x, 508. - height, 530., height);
+    let lines = ui.wrapped_lines(&m.description, &ui.menu_font, MOVE_WIDTH - 2. * INSET, TEXT);
+    // The card below already names the move. The narrow face's capitals are 11 tall.
+    let height = 2. * INSET + 11. + (lines.len() - 1) as f32 * PROSE_LINE;
+    let bottom = MOVES_Y - 2. * GAP - CONTROL_SMALL;
+    let rect = Rect::new(x, bottom - height, MOVE_WIDTH, height);
     card(rect, move_style(m).0, false);
-    for (row, line) in lines.iter().enumerate() {
-        ui.body(
-            line,
-            rect.x + 16.,
-            rect.y + 30. + row as f32 * 20.,
-            16,
-            CREAM,
-        );
-    }
+    prose(ui, &lines, rect.x + INSET, rect.y + INSET + 11.);
 }

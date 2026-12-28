@@ -22,6 +22,10 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+      # Fighter files are only checked when loaded, so load them before publishing.
+      # The native test build links the audio library.
+      - run: sudo apt-get update && sudo apt-get install -y libasound2-dev
+      - run: cargo test --lib
       - run: rustup target add wasm32-unknown-unknown
       - run: ./tools/build_web.sh
       - uses: actions/configure-pages@v6

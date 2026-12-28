@@ -1,25 +1,26 @@
 //! Character select, drawn like the battle. Offline and online play share every piece.
 
 use crate::kit::{
-    ATTACK, GOOD, HEAL, NIGHT, NIGHT_LIGHT, TEAM, arrival, banner, card, chip, chip_width,
-    color_button, fade, idle, move_card, pixel_arrow, pixel_ellipse, platform,
+    arrival, banner, card, chip, chip_width, color_button, fade, frame, idle, label_bar, move_card,
+    pixel_arrow, pixel_ellipse, platform, prose, shadow,
 };
 use crate::sound::{self, Sfx};
-use crate::{ACCENT, CREAM, INK, MUTED, Ui, W};
+use crate::theme::*;
+use crate::{Ui, W};
 use bulla_warfare::battle::Character;
 use macroquad::prelude::*;
 
-const DEFENCE: Color = Color::from_rgba(92, 154, 236, 255);
 /// Reads one of a fighter's numbers.
 type Stat = fn(&Character) -> i32;
 
+/// One player's half of the screen.
+const PANEL_WIDTH: f32 = (W - 2. * MARGIN - VS_GAP) / 2.;
+const PANEL_Y: f32 = 312.;
+const PANEL_HEIGHT: f32 = 400.;
+
 /// The ribbon across the top saying what happens next.
 pub fn title(ui: &Ui, text: &str, color: Color) {
-    let width = ui.body_width(text, 16) + 56.;
-    let ribbon = Rect::new(550. - width / 2., 80., width, 32.);
-    draw_rectangle(ribbon.x + 4., ribbon.y + 5., ribbon.w, ribbon.h, INK);
-    draw_rectangle(ribbon.x, ribbon.y, ribbon.w, ribbon.h, color);
-    ui.body_centered(text, ribbon, 16, INK);
+    label_bar(ui, text, 80., color);
 }
 
 fn layout(count: usize) -> (usize, f32) {
@@ -28,7 +29,7 @@ fn layout(count: usize) -> (usize, f32) {
             let rows = count.div_ceil(columns);
             (
                 columns,
-                (1020. / columns as f32).min(180. / rows as f32).min(86.),
+                (1020. / columns as f32).min(180. / rows as f32).min(88.),
             )
         })
         .max_by(|a, b| a.1.total_cmp(&b.1).then_with(|| b.0.cmp(&a.0)))
@@ -70,16 +71,16 @@ pub fn grid(
         // Tiles drop into place in a quick ripple.
         let drop = (1. - arrival(age * 2., i / 2)) * -30.;
         let slot = Rect::new(
-            (W - row_count as f32 * side) / 2. + (i % columns) as f32 * side + 3.,
-            122. + (180. - rows as f32 * side) / 2. + row as f32 * side + 3. + drop,
-            side - 6.,
-            side - 6.,
+            (W - row_count as f32 * side) / 2. + (i % columns) as f32 * side + GAP_TIGHT / 2.,
+            122. + (180. - rows as f32 * side) / 2. + row as f32 * side + GAP_TIGHT / 2. + drop,
+            side - GAP_TIGHT,
+            side - GAP_TIGHT,
         );
         let hovered = enabled && Ui::hovered(slot);
         let [first, second] = picked.map(|p| p == Some(i));
         let lift = if hovered { -5. } else { 0. };
         let rect = Rect::new(slot.x, slot.y + lift, slot.w, slot.h);
-        draw_rectangle(slot.x + 3., slot.y + 5., slot.w, slot.h, INK);
+        shadow(slot);
         let edge = if hovered {
             ACCENT
         } else if first {
@@ -89,13 +90,14 @@ pub fn grid(
         } else {
             NIGHT_LIGHT
         };
-        draw_rectangle(rect.x, rect.y, rect.w, rect.h, edge);
-        if first && second && !hovered {
-            draw_rectangle(rect.x + rect.w / 2., rect.y, rect.w / 2., rect.h, TEAM[1]);
-        }
-        let inner = Rect::new(rect.x + 3., rect.y + 3., rect.w - 6., rect.h - 6.);
         let fill = if hovered { NIGHT_LIGHT } else { NIGHT };
-        draw_rectangle(inner.x, inner.y, inner.w, inner.h, fill);
+        frame(rect, edge, fill);
+        let inner = crate::kit::inside(rect);
+        if first && second && !hovered {
+            // Both picked it: the right half of the border is the second side's.
+            draw_rectangle(rect.x + rect.w / 2., rect.y, rect.w / 2., rect.h, TEAM[1]);
+            draw_rectangle(inner.x, inner.y, inner.w, inner.h, fill);
+        }
         if first || second {
             draw_rectangle(inner.x, inner.y, inner.w, inner.h, fade(edge, 0.3));
         }
@@ -123,22 +125,29 @@ pub fn grid(
         if side >= 70. {
             ui.body_centered(
                 &c.name,
-                Rect::new(rect.x, rect.bottom() - 19., rect.w, 16.),
-                8,
+                Rect::new(rect.x, rect.bottom() - BORDER - 16., rect.w, 16.),
+                TEXT_SMALL,
                 CREAM,
             );
         }
         if first {
-            chip(ui, "P1", rect.x - 3., rect.y - 5., 12, TEAM[0]);
+            chip(
+                ui,
+                "P1",
+                rect.x - BORDER,
+                rect.y - BORDER,
+                TAG_SMALL,
+                TEAM[0],
+            );
         }
         if second {
-            let width = chip_width(ui, "P2", 12);
+            let width = chip_width(ui, "P2", TAG_SMALL);
             chip(
                 ui,
                 "P2",
-                rect.right() - width + 3.,
-                rect.y - 5.,
-                12,
+                rect.right() - width + BORDER,
+                rect.y - BORDER,
+                TAG_SMALL,
                 TEAM[1],
             );
         }
@@ -172,31 +181,45 @@ pub fn panel(
 ) -> bool {
     // The two halves slide in from their own edges, and leave room between them for the VS.
     let slide = (1. - arrival(age, 1)) * if p == 0 { -620. } else { 620. };
-    let x = 12. + p as f32 * 576. + slide;
-    card(Rect::new(x, 312., 500., 398.), TEAM[p], false);
+    let x = MARGIN + p as f32 * (PANEL_WIDTH + VS_GAP) + slide;
+    card(
+        Rect::new(x, PANEL_Y, PANEL_WIDTH, PANEL_HEIGHT),
+        TEAM[p],
+        false,
+    );
+    // Everything inside keeps this far from both sides.
+    let (left, right) = (x + INSET_TIGHT, x + PANEL_WIDTH - INSET_TIGHT);
     // A player named after their fighter needs no second copy of the name.
     let fighter = side.fighter.map(|i| roster[i].name.as_str());
     if !fighter.is_some_and(|name| side.owner.eq_ignore_ascii_case(name)) {
-        chip(ui, &side.owner.to_uppercase(), x + 14., 320., 16, TEAM[p]);
+        chip(
+            ui,
+            &side.owner.to_uppercase(),
+            left,
+            PANEL_Y + INSET_TIGHT,
+            TEXT,
+            TEAM[p],
+        );
     }
 
     let Some(c) = side.fighter.map(|i| &roster[i]) else {
-        platform(ui, x + 250., 570., 264.);
-        pixel_arrow(x + 250., 504. + idle(p, 8.), 6., 0., TEAM[p]);
+        let centre = x + PANEL_WIDTH / 2.;
+        platform(ui, centre, 570., 264.);
+        pixel_arrow(centre, 504. + idle(p, 8.), 6., 0., TEAM[p]);
         return false;
     };
 
     // The fighter idles on its platform, as in battle.
-    platform(ui, x + 84., 464., 132.);
-    pixel_ellipse(x + 84., 464., vec2(52., 8.), fade(INK, 0.35));
+    platform(ui, x + 84., 468., 132.);
+    pixel_ellipse(x + 84., 468., vec2(52., 8.), fade(INK, 0.35));
     ui.image(
         &c.sprite,
-        Rect::new(x + 20., 348. + idle(p, 4.), 128., 128.),
+        Rect::new(x + 20., 352. + idle(p, 4.), 128., 128.),
         p == 1,
         WHITE,
     );
 
-    banner(ui, &c.name, x + 324., 374., 24, CREAM);
+    banner(ui, &c.name, x + 320., 376., TEXT_LARGE, CREAM);
     // Bars compare the fighters with each other: the roster's lowest fills three blocks.
     let stats: [(&str, Color, Stat); 3] = [
         ("HP", GOOD, |c| c.max_hp),
@@ -204,7 +227,7 @@ pub fn panel(
         ("DEF", DEFENCE, |c| c.defense),
     ];
     for (row, (label, color, value)) in stats.into_iter().enumerate() {
-        let y = 388. + row as f32 * 19.;
+        let y = 390. + row as f32 * 19.;
         let low = roster.iter().map(value).min().unwrap_or(0);
         let high = roster.iter().map(value).max().unwrap_or(0);
         let share = (value(c) - low) as f32 / (high - low).max(1) as f32;
@@ -226,7 +249,7 @@ pub fn panel(
         }
         ui.centered(
             &value(c).to_string(),
-            Rect::new(x + 418., y - 3., 72., 20.),
+            Rect::new(right - 62., y - 3., 62., 20.),
             &ui.menu_font,
             16,
             CREAM,
@@ -234,7 +257,7 @@ pub fn panel(
     }
 
     // The one place that says where this player stands.
-    let button = Rect::new(x + 172., 446., 314., 32.);
+    let button = Rect::new(x + 172., 448., right - x - 172., CONTROL_SMALL);
     let pressed = match (side.ready, side.enabled) {
         (false, true) => color_button(ui, button, "Lock In", TEAM[p], side.key),
         (false, false) => ui.button(button, "Choosing...", false, false, None),
@@ -242,7 +265,7 @@ pub fn panel(
         (true, true) => color_button(ui, button, "Ready", HEAL, side.key),
         (true, false) => {
             card(button, HEAL, false);
-            ui.body_centered("Ready", button, 16, CREAM);
+            ui.body_centered("Ready", button, TEXT, CREAM);
             false
         }
     };
@@ -253,8 +276,9 @@ pub fn panel(
         [KeyCode::J, KeyCode::L]
     };
     // Slim buttons showing just their key, either side of the move.
+    const ARROW_WIDTH: f32 = 28.;
     if ui.button(
-        Rect::new(x + 14., 486., 28., 84.),
+        Rect::new(left, 488., ARROW_WIDTH, 84.),
         "",
         false,
         true,
@@ -263,7 +287,7 @@ pub fn panel(
         *browse = (*browse + 3) % 4;
     }
     if ui.button(
-        Rect::new(x + 458., 486., 28., 84.),
+        Rect::new(right - ARROW_WIDTH, 488., ARROW_WIDTH, 84.),
         "",
         false,
         true,
@@ -272,29 +296,23 @@ pub fn panel(
         *browse = (*browse + 1) % 4;
     }
     let m = &c.moves[*browse];
-    let slot = Rect::new(x + 50., 486., 400., 84.);
+    let slot_left = left + ARROW_WIDTH + GAP_TIGHT;
+    let slot = Rect::new(
+        slot_left,
+        488.,
+        right - ARROW_WIDTH - GAP_TIGHT - slot_left,
+        84.,
+    );
     move_card(ui, m, slot, None, Ui::hovered(slot));
-    // The whole description at once, in the narrower menu lettering.
-    let lines = ui.wrapped_lines(&m.description, &ui.menu_font, 468., 16);
-    for (row, line) in lines.iter().enumerate() {
-        draw_text_ex(
-            line,
-            (x + 16.).round(),
-            590. + row as f32 * 17.,
-            TextParams {
-                font: Some(&ui.menu_font),
-                font_size: 16,
-                color: CREAM,
-                ..Default::default()
-            },
-        );
-    }
+    // The whole description at once.
+    let lines = ui.wrapped_lines(&m.description, &ui.menu_font, right - left, TEXT);
+    prose(ui, &lines, left, 592.);
     pressed
 }
 
 /// The badge between the two halves.
 pub fn versus(ui: &Ui) {
-    crate::kit::versus(ui, 550., 408.);
+    crate::kit::versus(ui, 550., 408., 32);
 }
 
 pub struct Selection {
@@ -370,7 +388,7 @@ impl Selection {
         }
         versus(ui);
         if ui.button(
-            Rect::new(12., 722., 320., 42.),
+            Rect::new(MARGIN, BOTTOM_ROW, 320., CONTROL),
             "Reset",
             false,
             true,
@@ -378,7 +396,7 @@ impl Selection {
         ) {
             *self = Self::new();
         }
-        let start = Rect::new(682., 722., 406., 42.);
+        let start = Rect::new(W - MARGIN - 400., BOTTOM_ROW, 400., CONTROL);
         if both {
             color_button(ui, start, "Start Battle", HEAL, Some(KeyCode::Space))
         } else {

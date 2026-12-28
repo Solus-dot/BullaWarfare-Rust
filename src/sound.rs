@@ -3,6 +3,38 @@
 use macroquad::audio::{PlaySoundParams, Sound, load_sound_from_bytes, play_sound};
 use std::sync::atomic::{AtomicU8, Ordering};
 
+/// Loads a music track. Browsers decode MP3 themselves; the native decoder only reads
+/// WAV, so there it is unpacked to one first.
+pub async fn music(mp3: &[u8]) -> Result<Sound, macroquad::Error> {
+    #[cfg(not(target_arch = "wasm32"))]
+    let mp3 = &wav(mp3);
+    load_sound_from_bytes(mp3).await
+}
+
+/// The track as a 16-bit WAV file.
+#[cfg(not(target_arch = "wasm32"))]
+fn wav(mp3: &[u8]) -> Vec<u8> {
+    let audio = nanomp3::decode_all::<i16>(mp3);
+    let channels = u16::from(audio.channels.map_or(1, nanomp3::Channels::num));
+    let block = channels * 2;
+    let bytes = audio.samples.len() as u32 * 2;
+    let mut out = Vec::with_capacity(44 + bytes as usize);
+    out.extend_from_slice(b"RIFF");
+    out.extend_from_slice(&(36 + bytes).to_le_bytes());
+    out.extend_from_slice(b"WAVEfmt ");
+    out.extend_from_slice(&16_u32.to_le_bytes());
+    out.extend_from_slice(&1_u16.to_le_bytes()); // PCM
+    out.extend_from_slice(&channels.to_le_bytes());
+    out.extend_from_slice(&audio.sample_rate.to_le_bytes());
+    out.extend_from_slice(&(audio.sample_rate * u32::from(block)).to_le_bytes());
+    out.extend_from_slice(&block.to_le_bytes());
+    out.extend_from_slice(&16_u16.to_le_bytes()); // bits per sample
+    out.extend_from_slice(b"data");
+    out.extend_from_slice(&bytes.to_le_bytes());
+    out.extend(audio.samples.iter().flat_map(|s| s.to_le_bytes()));
+    out
+}
+
 #[derive(Clone, Copy)]
 pub enum Sfx {
     Click,

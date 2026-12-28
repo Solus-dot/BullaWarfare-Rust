@@ -1,9 +1,9 @@
 use bulla_warfare::{battle, protocol, wire};
 use protocol::{Event, Phase, Request, Room};
 use std::{
-    collections::HashMap,
+    collections::{HashMap, VecDeque},
     io::{self, Read, Write},
-    net::{IpAddr, TcpListener, TcpStream},
+    net::{IpAddr, Shutdown, TcpListener, TcpStream},
     process::Command,
     sync::{
         Arc,
@@ -16,6 +16,9 @@ use tungstenite::handshake::server::Request as Handshake;
 
 /// Connections one internet address may hold; friends behind one router share it.
 const MAX_PER_ADDRESS: usize = 8;
+/// Connections still shaking hands. Past this the oldest is closed, so silent ones
+/// cannot take every place.
+const MAX_PENDING: usize = 32;
 /// How long a silent connection lasts before it has introduced itself, and after.
 const HELLO_TIME: Duration = Duration::from_secs(10);
 const IDLE_TIME: Duration = Duration::from_secs(15 * 60);
@@ -121,8 +124,11 @@ impl Server {
     fn request(&mut self, id: u64, request: Request) -> Result<(), String> {
         let peer = self.peers.get(&id).ok_or("Unknown player")?;
         if let Request::Hello { version, name } = request {
-            if peer.name.is_some() || version != protocol::VERSION || !protocol::valid_name(&name) {
-                return Err("Invalid name or incompatible game version".into());
+            if version != protocol::VERSION {
+                return Err("Game and server differ: restart the server, reload the page".into());
+            }
+            if peer.name.is_some() || !protocol::valid_name(&name) {
+                return Err("Invalid name".into());
             }
             self.peers.get_mut(&id).ok_or("Unknown player")?.name = Some(name);
             self.send(id, Event::Welcome);
@@ -456,6 +462,8 @@ fn connection(stream: TcpStream, id: u64, central: SyncSender<Input>) {
                 false
             }
         });
+    } else {
+        let _ = central.send(Input::Closed(id));
     }
 }
 
@@ -478,9 +486,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut server = Server {
         peers: HashMap::new(),
         rooms: HashMap::new(),
-        roster: battle::load_characters(include_str!("../../assets/characters.json"))?,
+        roster: battle::load_characters()?,
         stuck: Vec::new(),
     };
+    // Connections not yet through the handshake, oldest first.
+    let mut pending: VecDeque<(u64, TcpStream)> = VecDeque::new();
     let mut tick = Instant::now();
     println!("BullaWarfare lobby and relay listening at ws://{address}");
     // Started only once the port is ours. It shares the terminal, so Ctrl+C or
@@ -501,6 +511,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 if count.load(Ordering::Relaxed) < protocol::MAX_CLIENTS {
                     next_id += 1;
                     let id = next_id;
+                    if let Ok(watch) = stream.try_clone() {
+                        pending.push_back((id, watch));
+                    }
+                    if pending.len() > MAX_PENDING
+                        && let Some((_, oldest)) = pending.pop_front()
+                    {
+                        // Its thread sees the socket close and gives up its place.
+                        let _ = oldest.shutdown(Shutdown::Both);
+                    }
                     let count = Arc::clone(&count);
                     count.fetch_add(1, Ordering::Relaxed);
                     let send = send.clone();
@@ -519,6 +538,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         match receive.recv_timeout(Duration::from_millis(10)) {
             Ok(Input::Connected(id, address, send)) => {
+                pending.retain(|(waiting, _)| *waiting != id);
                 let held = server
                     .peers
                     .values()
@@ -541,7 +561,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     );
                 }
             }
-            Ok(Input::Closed(id)) => server.drop_peer(id, "Opponent disconnected"),
+            Ok(Input::Closed(id)) => {
+                pending.retain(|(waiting, _)| *waiting != id);
+                server.drop_peer(id, "Opponent disconnected");
+            }
             Ok(Input::Message(id, request)) => {
                 if let Some(peer) = server.peers.get_mut(&id) {
                     peer.active = Instant::now();

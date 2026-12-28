@@ -102,7 +102,8 @@
     // game waits behind a start screen and the music begins with it.
     function ready() {
         const gate = document.querySelector("#loading");
-        gate.innerHTML = "Click or press <kbd>any key</kbd> to start";
+        gate.textContent = "";
+        gate.setAttribute("aria-label", "Click or press any key to start");
         gate.classList.add("ready");
         const start = (event) => {
             // Escape and browser shortcuts do not unlock sound.

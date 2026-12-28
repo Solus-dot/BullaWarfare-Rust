@@ -1,22 +1,14 @@
-//! The look shared by the battle screen and the menus: its palette, cards, chips, icons
-//! and bouncing bits.
+//! The pieces shared by the battle screen and the menus: cards, chips, icons and bouncing
+//! bits. Their colours and measures come from [`crate::theme`].
 
 use crate::sound::{self, Sfx};
-use crate::{ACCENT, CORAL, CREAM, INK, MINT, Ui};
+use crate::theme::*;
+use crate::{Ui, W};
 use bulla_warfare::battle::Move;
 use macroquad::prelude::*;
 
 /// One art pixel of a fighter, in screen pixels.
 pub const PIXEL: f32 = 8.;
-pub const TEAM: [Color; 2] = [MINT, CORAL];
-pub const NIGHT: Color = Color::from_rgba(24, 33, 56, 255);
-pub const NIGHT_LIGHT: Color = Color::from_rgba(43, 57, 90, 255);
-pub const ATTACK: Color = Color::from_rgba(232, 88, 80, 255);
-pub const HEAL: Color = Color::from_rgba(46, 170, 115, 255);
-pub const BOOST: Color = Color::from_rgba(226, 150, 30, 255);
-pub const WEAKEN: Color = Color::from_rgba(138, 102, 214, 255);
-pub const GOOD: Color = Color::from_rgba(104, 232, 150, 255);
-pub const BAD: Color = Color::from_rgba(255, 108, 108, 255);
 
 pub type Icon = [&'static str; 9];
 pub const SWORD: Icon = [
@@ -127,9 +119,9 @@ pub fn banner(ui: &Ui, text: &str, x: f32, y: f32, size: u16, color: Color) {
 pub fn chip(ui: &Ui, text: &str, x: f32, y: f32, size: u16, fill: Color) -> f32 {
     let width = chip_width(ui, text, size);
     let height = f32::from(size) + 9.;
-    draw_rectangle(x, y + 3., width, height, INK);
+    draw_rectangle(x, y + BORDER, width, height, INK);
     draw_rectangle(x, y, width, height, fill);
-    draw_rectangle(x, y, width, 2., fade(WHITE, 0.35));
+    draw_rectangle(x, y, width, BEVEL_TAG, SHINE);
     ui.centered(
         text,
         Rect::new(x - 12., y, width + 24., height),
@@ -166,9 +158,9 @@ pub fn icon(rows: &Icon, x: f32, y: f32, pixel: f32, color: Color) {
 
 pub fn move_style(m: &Move) -> (Color, &'static Icon) {
     let random = !m.outcomes.is_empty();
-    let (color, symbol) = if m.damaging {
+    let (color, symbol) = if m.damaging() {
         (ATTACK, &SWORD)
-    } else if m.healing && (m.heal > 0 || random) {
+    } else if m.heal > 0 || m.outcomes.iter().any(|o| o.heal > 0) {
         (HEAL, &HEART)
     } else if m.self_attack > 0 || m.self_defense > 0 {
         (BOOST, &ARROW_UP)
@@ -181,41 +173,37 @@ pub fn move_style(m: &Move) -> (Color, &'static Icon) {
 pub fn move_tags(m: &Move) -> Vec<(String, Color)> {
     let mut tags = Vec::new();
     let random = !m.outcomes.is_empty();
-    if m.damaging {
-        let powers = m.outcomes.iter().map(|o| o.damage);
-        let (low, high) = (
-            powers.clone().min().unwrap_or(m.damage),
-            powers.max().unwrap_or(m.damage),
-        );
-        if low != high {
-            tags.push((format!("PWR {low}-{high}"), ATTACK));
-        } else if low > 0 {
-            tags.push((format!("PWR {low}"), ATTACK));
-        }
+    let powers = m.outcomes.iter().map(|o| o.damage);
+    let (low, high) = (
+        powers.clone().min().unwrap_or(m.damage),
+        powers.max().unwrap_or(m.damage),
+    );
+    if low != high {
+        tags.push((format!("PWR {low}-{high}"), ATTACK));
+    } else if low > 0 {
+        tags.push((format!("PWR {low}"), ATTACK));
     }
     if m.true_damage > 0 {
         tags.push((format!("TRUE {}", m.true_damage), ATTACK));
     }
-    if m.healing && m.heal > 0 {
+    if m.heal > 0 {
         tags.push((format!("HEAL {}%", m.heal), HEAL));
     }
-    if m.healing && m.opp_heal > 0 {
+    if m.opp_heal > 0 {
         tags.push((format!("FOE HEAL {}%", m.opp_heal), BAD));
     }
     if random {
         tags.push(("RANDOM".into(), WEAKEN));
     } else {
-        if m.stat_change {
-            // Raising your own stats or lowering the foe's is good for you.
-            for (label, value, helps) in [
-                ("ATK", m.self_attack, m.self_attack > 0),
-                ("DEF", m.self_defense, m.self_defense > 0),
-                ("FOE ATK", m.opp_attack, m.opp_attack < 0),
-                ("FOE DEF", m.opp_defense, m.opp_defense < 0),
-            ] {
-                if value != 0 {
-                    tags.push((format!("{label} {value:+}"), if helps { HEAL } else { BAD }));
-                }
+        // Raising your own stats or lowering the foe's is good for you.
+        for (label, value, helps) in [
+            ("ATK", m.self_attack, m.self_attack > 0),
+            ("DEF", m.self_defense, m.self_defense > 0),
+            ("FOE ATK", m.opp_attack, m.opp_attack < 0),
+            ("FOE DEF", m.opp_defense, m.opp_defense < 0),
+        ] {
+            if value != 0 {
+                tags.push((format!("{label} {value:+}"), if helps { HEAL } else { BAD }));
             }
         }
         if m.flinch > 0 {
@@ -315,6 +303,50 @@ pub fn platform(ui: &Ui, centre: f32, floor: f32, width: f32) {
     );
 }
 
+/// The shadow every raised thing casts.
+pub fn shadow(rect: Rect) {
+    draw_rectangle(rect.x + SHADOW.x, rect.y + SHADOW.y, rect.w, rect.h, INK);
+}
+
+/// A surface's border and face.
+pub fn frame(rect: Rect, edge: Color, fill: Color) {
+    draw_rectangle(rect.x, rect.y, rect.w, rect.h, edge);
+    let inner = inside(rect);
+    draw_rectangle(inner.x, inner.y, inner.w, inner.h, fill);
+}
+
+/// What a surface's border encloses.
+pub fn inside(rect: Rect) -> Rect {
+    Rect::new(
+        rect.x + BORDER,
+        rect.y + BORDER,
+        rect.w - 2. * BORDER,
+        rect.h - 2. * BORDER,
+    )
+}
+
+/// The lit top edge of a surface, inside its border.
+pub fn shine(rect: Rect) {
+    draw_rectangle(
+        rect.x + BORDER,
+        rect.y + BORDER,
+        rect.w - 2. * BORDER,
+        BEVEL,
+        SHINE,
+    );
+}
+
+/// The gold ring around whatever wants pressing.
+pub fn glow(rect: Rect, alpha: f32) {
+    draw_rectangle(
+        rect.x - BORDER,
+        rect.y - BORDER,
+        rect.w + 2. * BORDER,
+        rect.h + 2. * BORDER,
+        fade(ACCENT, alpha),
+    );
+}
+
 /// A card's frame: shadowed, edged in `edge`, night inside. Under the pointer it lifts
 /// and turns gold. Returns where it was drawn.
 pub fn card(slot: Rect, edge: Color, hovered: bool) -> Rect {
@@ -326,34 +358,78 @@ pub fn card(slot: Rect, edge: Color, hovered: bool) -> Rect {
         0.
     };
     let rect = Rect::new(slot.x, slot.y + lift, slot.w, slot.h);
-    draw_rectangle(slot.x + 5., slot.y + 7., slot.w, slot.h, INK);
+    shadow(slot);
     let edge = if hovered { ACCENT } else { edge };
-    draw_rectangle(rect.x, rect.y, rect.w, rect.h, edge);
     let fill = if hovered { NIGHT_LIGHT } else { NIGHT };
-    draw_rectangle(rect.x + 4., rect.y + 4., rect.w - 8., rect.h - 8., fill);
+    frame(rect, edge, fill);
     rect
 }
 
 /// A sunken field: a dark slot edged in `edge`.
 pub fn well(rect: Rect, edge: Color) {
-    draw_rectangle(rect.x, rect.y, rect.w, rect.h, edge);
-    draw_rectangle(rect.x + 3., rect.y + 3., rect.w - 6., rect.h - 6., INK);
+    frame(rect, edge, INK);
 }
 
 /// A titled panel: a card edged in `color`, under a band of it with an icon and `title`.
 pub fn section(ui: &Ui, rect: Rect, title: &str, symbol: &Icon, color: Color) {
     card(rect, color, false);
-    draw_rectangle(rect.x + 4., rect.y + 4., rect.w - 8., 52., color);
-    draw_rectangle(rect.x + 4., rect.y + 4., rect.w - 8., 3., fade(WHITE, 0.2));
-    icon(symbol, rect.x + 21., rect.y + 16., 4., INK);
-    icon(symbol, rect.x + 18., rect.y + 12., 4., CREAM);
-    banner(ui, title, rect.x + rect.w / 2., rect.y + 41., 24, CREAM);
+    draw_rectangle(
+        rect.x + BORDER,
+        rect.y + BORDER,
+        rect.w - 2. * BORDER,
+        TITLE_BAND,
+        color,
+    );
+    shine(rect);
+    icon(symbol, rect.x + INSET + 3., rect.y + 16., 4., INK);
+    icon(symbol, rect.x + INSET, rect.y + 12., 4., CREAM);
+    banner(
+        ui,
+        title,
+        rect.x + rect.w / 2.,
+        rect.y + 41.,
+        TEXT_LARGE,
+        CREAM,
+    );
+}
+
+/// The tab that names what is happening: centred on the screen, `y` at its top.
+pub fn label_bar(ui: &Ui, text: &str, y: f32, color: Color) {
+    let width = ui.body_width(text, TEXT) + 48.;
+    let rect = Rect::new((W - width) / 2., y, width, CONTROL_SMALL);
+    shadow(rect);
+    draw_rectangle(rect.x, rect.y, rect.w, rect.h, color);
+    ui.body_centered(text, rect, TEXT, INK);
+}
+
+/// Running copy, such as a move's description, in the narrow face so the longest fits.
+/// `y` is the first baseline.
+pub fn prose(ui: &Ui, lines: &[String], x: f32, y: f32) {
+    for (row, line) in lines.iter().enumerate() {
+        draw_text_ex(
+            line,
+            x.round(),
+            (y + row as f32 * PROSE_LINE).round(),
+            TextParams {
+                font: Some(&ui.menu_font),
+                font_size: TEXT,
+                color: CREAM,
+                ..Default::default()
+            },
+        );
+    }
 }
 
 /// A card's coloured icon block on the left, `width` wide, its icon hopping on hover.
 fn icon_block(rect: Rect, width: f32, symbol: &Icon, color: Color, hovered: bool) {
-    draw_rectangle(rect.x + 4., rect.y + 4., width, rect.h - 8., color);
-    draw_rectangle(rect.x + 4., rect.y + 4., rect.w - 8., 3., fade(WHITE, 0.2));
+    draw_rectangle(
+        rect.x + BORDER,
+        rect.y + BORDER,
+        width,
+        rect.h - 2. * BORDER,
+        color,
+    );
+    shine(rect);
     let pixel = ((width - 12.) / 9.).floor().min(6.);
     let bounce = if hovered {
         (get_time() as f32 * 11.).sin() * 4.
@@ -361,7 +437,7 @@ fn icon_block(rect: Rect, width: f32, symbol: &Icon, color: Color, hovered: bool
         0.
     };
     let at = vec2(
-        rect.x + 4. + (width - 9. * pixel) / 2.,
+        rect.x + BORDER + (width - 9. * pixel) / 2.,
         rect.y + (rect.h - 9. * pixel) / 2. + bounce,
     );
     icon(symbol, at.x + 3., at.y + 4., pixel, INK);
@@ -375,13 +451,13 @@ pub fn move_card(ui: &Ui, m: &Move, slot: Rect, number: Option<&str>, hovered: b
     let (color, symbol) = move_style(m);
     let rect = card(slot, color, hovered);
     let (block, name_size, tag_size) = if number.is_some() {
-        (70., 24, 16)
+        (70., TEXT_LARGE, TEXT)
     } else {
-        (56., 16, 12)
+        (56., TEXT, TAG_SMALL)
     };
     icon_block(rect, block, symbol, color, hovered);
 
-    let left = rect.x + block + 14.;
+    let left = rect.x + BORDER + block + GAP;
     ui.body(
         &m.name,
         left,
@@ -390,11 +466,17 @@ pub fn move_card(ui: &Ui, m: &Move, slot: Rect, number: Option<&str>, hovered: b
         CREAM,
     );
     if let Some(number) = number {
-        ui.keycap(number, rect.right() - 40., rect.y + 52., 28., true);
+        ui.keycap(
+            number,
+            rect.right() - INSET_TIGHT - 28.,
+            rect.y + 52.,
+            28.,
+            true,
+        );
     }
     let mut x = left;
     for (text, color) in &move_tags(m) {
-        x += chip(ui, text, x, rect.y + 52., tag_size, *color) + 7.;
+        x += chip(ui, text, x, rect.y + 52., tag_size, *color) + GAP_TIGHT;
     }
 }
 
@@ -409,15 +491,15 @@ pub fn menu_card(
 ) -> bool {
     let hovered = Ui::hovered(slot);
     let rect = card(slot, color, hovered);
-    let block = rect.h - 8.;
+    let block = rect.h - 2. * BORDER;
     icon_block(rect, block, symbol, color, hovered);
     let name = crate::key_name(key);
     let cap = ui.keycap_width(name, 24.);
-    let cap_x = rect.right() - cap - 12.;
+    let cap_x = rect.right() - cap - INSET_TIGHT;
     ui.keycap(name, cap_x, rect.y + (rect.h - 24.) / 2., 24., true);
-    let left = rect.x + block + 14.;
-    let largest = if rect.h >= 80. { 32 } else { 24 };
-    let size = ui.body_size(label, cap_x - left - 6., largest);
+    let left = rect.x + BORDER + block + GAP;
+    let largest = if rect.h >= 80. { 32 } else { TEXT_LARGE };
+    let size = ui.body_size(label, cap_x - left - GAP_TIGHT, largest);
     ui.body(
         label,
         left,
@@ -436,22 +518,17 @@ pub fn menu_card(
 pub fn color_button(ui: &Ui, slot: Rect, label: &str, color: Color, key: Option<KeyCode>) -> bool {
     let hovered = Ui::hovered(slot);
     let pulse = 0.35 + 0.65 * (get_time() as f32 * 4.).sin().abs();
-    draw_rectangle(
-        slot.x - 4.,
-        slot.y - 4.,
-        slot.w + 8.,
-        slot.h + 8.,
-        fade(ACCENT, pulse),
-    );
+    glow(slot, pulse);
     let rect = card(slot, color, hovered);
-    draw_rectangle(rect.x + 4., rect.y + 4., rect.w - 8., rect.h - 8., color);
-    draw_rectangle(rect.x + 4., rect.y + 4., rect.w - 8., 3., fade(WHITE, 0.35));
+    let face = inside(rect);
+    draw_rectangle(face.x, face.y, face.w, face.h, color);
+    shine(rect);
     let text = if color == MINT || color == CORAL || color == ACCENT {
         INK
     } else {
         CREAM
     };
-    ui.labelled(key, label, rect, 16, text, true);
+    ui.labelled(key, label, rect, TEXT, text, true);
     let pressed =
         (hovered && is_mouse_button_pressed(MouseButton::Left)) || key.is_some_and(is_key_pressed);
     if pressed {
@@ -476,11 +553,8 @@ pub fn action(
     }
 }
 
-/// One block of the VS emblem's and the turn ribbon's pixel art.
-const BLOCK: f32 = 4.;
-
 /// Lettering ringed in ink one font pixel wide, from its left edge and baseline.
-fn struck(ui: &Ui, text: &str, x: f32, y: f32, size: u16, color: Color) {
+pub fn struck(ui: &Ui, text: &str, x: f32, y: f32, size: u16, color: Color) {
     let pixel = f32::from(size) / 8.;
     for dx in [-pixel, 0., pixel] {
         for dy in [-pixel, 0., pixel] {
@@ -490,84 +564,11 @@ fn struck(ui: &Ui, text: &str, x: f32, y: f32, size: u16, color: Color) {
     ui.body(text, x, y, size, color);
 }
 
-/// The small VS between two cards: each letter in its side's colour, V high and S low.
-pub fn versus(ui: &Ui, x: f32, y: f32) {
-    struck(ui, "V", x - 30., y + 10., 32, TEAM[0]);
-    struck(ui, "S", x + 2., y + 22., 32, TEAM[1]);
-}
-
-/// The battle's VS emblem, built block by block: a gold-rimmed diamond cut by a slash
-/// into the two sides' colours, with chunky letters struck across it.
-pub fn emblem(ui: &Ui, x: f32, y: f32) {
-    // The block at the diamond's centre. Everything else counts from it.
-    let (left, top) = (x - BLOCK / 2., y - BLOCK / 2.);
-    // One row of blocks, from column `from` to column `to` inclusive.
-    let run = |from: i32, to: i32, row: i32, color: Color| {
-        draw_rectangle(
-            left + from as f32 * BLOCK,
-            top + row as f32 * BLOCK,
-            (to - from + 1) as f32 * BLOCK,
-            BLOCK,
-            color,
-        );
-    };
-    // Shadow, outline, gold rim and inner line, each drawn over the last.
-    for (radius, shift, color) in [
-        (14, 1, fade(INK, 0.6)),
-        (14, 0, INK),
-        (13, 0, ACCENT),
-        (11, 0, INK),
-    ] {
-        for row in -radius..=radius {
-            let half: i32 = radius - i32::abs(row);
-            run(shift - half, shift + half, row + shift, color);
-        }
-    }
-    // Upper left is one side's colour, lower right the other's.
-    for row in -9..=9 {
-        let half: i32 = 9 - i32::abs(row);
-        let cut = (-row).clamp(-half, half + 1);
-        run(-half, cut - 1, row, HEAL);
-        run(cut, half, row, ATTACK);
-    }
-    // The slash runs on past the rim.
-    for column in -9..=9 {
-        run(column - 2, column + 1, -column, INK);
-        run(column - 1, column, -column, CREAM);
-    }
-    // V sits high and S low, as fighting games strike them. At this size one pixel of
-    // the font is one block.
-    for (letter, column, row) in [("V", -8, 3), ("S", 2, 7)] {
-        let left = left + column as f32 * BLOCK;
-        struck(ui, letter, left, top + row as f32 * BLOCK, 32, ACCENT);
-    }
-}
-
-/// A gold ribbon with notched ends folded behind it, `y` at its top.
-pub fn ribbon(ui: &Ui, text: &str, x: f32, y: f32) {
-    let text_width = ui.body_width(text, 16);
-    let width = text_width + 24.;
-    let edge = width / 2.;
-    // Each tail is eight rows of blocks, stepping in to a notch at its outer end.
-    for (shift, color) in [(BLOCK, fade(INK, 0.6)), (0., BOOST)] {
-        for row in 0..8 {
-            let from = edge - 2. * BLOCK;
-            let to = edge + (6 - row.min(7 - row)) as f32 * BLOCK;
-            let top = y + (row + 2) as f32 * BLOCK + shift;
-            draw_rectangle(x + from + shift, top, to - from, BLOCK, color);
-            draw_rectangle(x - to + shift, top, to - from, BLOCK, color);
-        }
-    }
-    let left = x - edge;
-    draw_rectangle(left + BLOCK, y + BLOCK, width, 32., fade(INK, 0.6));
-    draw_rectangle(left, y, width, 32., INK);
-    draw_rectangle(left + BLOCK, y + BLOCK, width - 2. * BLOCK, 24., ACCENT);
-    draw_rectangle(
-        left + BLOCK,
-        y + BLOCK,
-        width - 2. * BLOCK,
-        BLOCK,
-        fade(WHITE, 0.5),
-    );
-    ui.body(text, x - text_width / 2., y + 24., 16, INK);
+/// The VS between the two sides: each letter in its side's colour, V high and S low,
+/// centred on `x`, `y`.
+pub fn versus(ui: &Ui, x: f32, y: f32, size: u16) {
+    // The offsets are drawn at size 32 and grow with the letters.
+    let scale = f32::from(size) / 32.;
+    struck(ui, "V", x - 30. * scale, y + 10. * scale, size, TEAM[0]);
+    struck(ui, "S", x + 2. * scale, y + 22. * scale, size, TEAM[1]);
 }

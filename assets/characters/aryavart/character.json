@@ -1,0 +1,49 @@
+{
+  "name": "Aryavart",
+  "max_hp": 500,
+  "attack": 280,
+  "defense": 250,
+  "base_accuracy": 100,
+  "cooldown_message": "",
+  "moves": [
+    {
+      "name": "Shudh Dudh",
+      "description": "Pulls out his 2 Litre bottle of pure buffallo milk and drinks it one gulp, ATK and DEF up by 1 stage.",
+      "message": "Aryavart pulls out his huge bottle of Shudh Desi Dudh and drinks it one gulp. (opp_name) is left ineffable. Aryavart's Attack and Defense go up by 1 stage!",
+      "recharge": false,
+      "accuracy": 100,
+      "self_attack": 1,
+      "self_defense": 1,
+      "opp_attack": 0,
+      "opp_defense": 0
+    },
+    {
+      "name": "Puppy Eyes",
+      "description": "Says \"Aisa karega mere saath\" in a very sweet voice, Lowers ATK of opponent by one stage.",
+      "message": "(opp_name) says a bad thing to Aryavart, Aryavart responds by \"Aisa krega mere saath\" and (opp_name) instantly feels regret. Attack dropped by 1 stage.",
+      "recharge": false,
+      "accuracy": 100,
+      "self_attack": 0,
+      "self_defense": 0,
+      "opp_attack": -1,
+      "opp_defense": 0
+    },
+    {
+      "name": "Baddieminton",
+      "description": "Straightforward move where he uses his badminton racket to attack the opponent, deals moderate damage to opponent.",
+      "message": "Fresher's Inferno Champion Aryavart pulls out his badminton rackets and hits (opp_name) in the face. (value) damage dealt!.",
+      "recharge": false,
+      "accuracy": 100,
+      "damage": 60
+    },
+    {
+      "name": "Feminine Jaat",
+      "description": " Calls upon the Jaat gang of IITK using his Feminine Jaat powers, Deals MASSSIVE damage, but causes 20% recoil damage to the user.",
+      "message": "Arya calls up his Jaats saying \"Matter Hogaya\". The Jaat Gang of IITK appears on the battlefield, and absolutely thrashes (opp_name). (value) damage dealt, Arya receives recoil due to the fray!",
+      "recharge": false,
+      "accuracy": 100,
+      "damage": 190,
+      "recoil": 0.2
+    }
+  ]
+}

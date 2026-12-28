@@ -1,6 +1,12 @@
 use crate::battle::Battle;
 use serde::{Deserialize, Serialize};
-pub const VERSION: &str = concat!("BullaWarfare/", env!("CARGO_PKG_VERSION"));
+/// Client and server must match in release and in fighters, which are sent by number.
+pub const VERSION: &str = concat!(
+    "BullaWarfare/",
+    env!("CARGO_PKG_VERSION"),
+    "+",
+    env!("ROSTER_FINGERPRINT")
+);
 pub const MAX_CLIENTS: usize = 128;
 pub const MAX_ROOMS: usize = 64;
 

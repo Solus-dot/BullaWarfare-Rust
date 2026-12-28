@@ -1,0 +1,54 @@
+{
+  "name": "Aditya",
+  "max_hp": 470,
+  "attack": 270,
+  "defense": 290,
+  "base_accuracy": 100,
+  "cooldown_message": "",
+  "moves": [
+    {
+      "name": "Shadow Step",
+      "description": "Aditya slips into the opponent's shadow and sends a chill down their spine. Lowers the opponent's ATK by 1 stage.",
+      "message": "Aditya melts into (opp_name)'s shadow. (opp_name) gets the chills. Attack lowered by 1!",
+      "recharge": false,
+      "accuracy": 100,
+      "self_attack": 0,
+      "self_defense": 0,
+      "opp_attack": -1,
+      "opp_defense": 0
+    },
+    {
+      "name": "Sakht Commando",
+      "description": "Mushkil waqt, commando sakht! Aditya goes into full drill-sergeant mode and rattles the opponent. Lowers DEF by 1 stage with a 30% chance to flinch.",
+      "message": "Mushkil waqt, commando sakht! In these hard times Aditya snaps into full drill-sergeant mode. (opp_name) looks visibly shaken. Defense dropped by 1!",
+      "recharge": false,
+      "accuracy": 100,
+      "self_attack": 0,
+      "self_defense": 0,
+      "opp_attack": 0,
+      "opp_defense": -1,
+      "flinch": 30
+    },
+    {
+      "name": "Ramehameha",
+      "description": "Aditya uses his belief in Shree Ram and deals damage with a Ram powered Kamehameha. Deals moderate damage and heals for 15% HP.",
+      "message": "Aditya holds his Bhagwad Gita close, he chants up a long lost Sanskrit verse and channels Lord Ram into him to attack (opp_name) with a Ramehameha! The holiness gives Aditya some energy ! (opp_name) takes (value) damage! Aditya recovers HP!",
+      "recharge": false,
+      "accuracy": 100,
+      "damage": 50,
+      "heal": 15
+    },
+    {
+      "name": "GKC BLAST",
+      "description": "Aditya uses his position as the GKC and uses all his brainpower to attack the opponent in a massive blast. Causes huge damage, but GKC loses both ATK and DEF.",
+      "message": "Aditya holds his head and starts channeling his Gyan. He starts screaming, (opp_name) looks terrified and Suddenly BOOOOM. (opp_name) takes (value) damage, Aditya loses Attack and Defense by 1 stage.",
+      "recharge": false,
+      "accuracy": 100,
+      "damage": 120,
+      "self_attack": -1,
+      "self_defense": -1,
+      "opp_attack": 0,
+      "opp_defense": 0
+    }
+  ]
+}

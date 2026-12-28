@@ -1,0 +1,70 @@
+{
+  "name": "Himanshu",
+  "max_hp": 460,
+  "attack": 300,
+  "defense": 270,
+  "base_accuracy": 100,
+  "cooldown_message": "",
+  "moves": [
+    {
+      "name": "Dangerous Drink",
+      "description": "Himanshu makes up a disgusting concoction of a Red Bull, Frappe and Russian Vodka and gulps it in one go. The pure amount of energy gives Himanshu a +3 ATK Boost!, but he loses 25% of his Total HP because of the damage to his liver.",
+      "message": "Himanshu takes out his steel glass and starts pouring a full can of Red Bull, a Frappe from CCD and 100% original Russian Vodka. (opp_name) is left speechless when Himanshu drinks up this drink in one gulp. Though he looks pale, Himanshu's body is flowing with energy! Attack boosted by 3 stages! Himanshu loses HP!",
+      "recharge": false,
+      "accuracy": 100,
+      "self_attack": 3,
+      "self_defense": 0,
+      "opp_attack": 0,
+      "opp_defense": 0,
+      "recoil": 0.25
+    },
+    {
+      "name": "Memories, Bro!",
+      "description": "Himanshu reminds the opponent of his small and fleeting life and reminds them how they don't have any memorable moments in their life. The opponent is disheartened by this and loses ATK by 1 stage.",
+      "message": "Himanshu approaches (opp_name) and says to them \"Yaar, matlab teri life mai koi memories hi nahi hai, bro\". (opp_name) is disheartened because of Himanshu's words. Attack dropped by 1 stage!",
+      "recharge": false,
+      "accuracy": 100,
+      "self_attack": 0,
+      "self_defense": 0,
+      "opp_attack": -1,
+      "opp_defense": 0
+    },
+    {
+      "name": "Gambling is Fun",
+      "description": "Himanshu offers a diabolical gamble to the opponent, a coin toss: Himanshu heals 20% of his total HP if he wins, and the opponent heals 15% if they do. Little does the opponent know it is a biased coin to favour himself.",
+      "message": "Himanshu switches on his gambling mode, approaching the opponent with a coin. The rules are simple, the winner gets a free oreo shake from the loser. The coin goes in the air and... ",
+      "recharge": false,
+      "accuracy": 100,
+      "outcomes": [
+        {
+          "damage": 0,
+          "heal": 20,
+          "opp_heal": 0,
+          "opp_attack": 0,
+          "opp_defense": 0,
+          "flinch": 0,
+          "weight": 75,
+          "message": "Himanshu switches on his gambling mode, approaching the opponent with a coin. The rules are simple, the winner gets a free oreo shake from the loser. The coin goes in the air and...Himanshu has done it, he has done it, he won a free Oreo Shake ! He thinks to add it into his dangerous drink but for now just drinks it on its own. HP Recovered"
+        },
+        {
+          "damage": 0,
+          "heal": 0,
+          "opp_heal": 15,
+          "opp_attack": 0,
+          "opp_defense": 0,
+          "flinch": 0,
+          "weight": 25,
+          "message": "Himanshu switches on his gambling mode, approaching the opponent with a coin. The rules are simple, the winner gets a free oreo shake from the loser. The coin goes in the air and...(opp_name) has done it! He has won a free oreo shake of Himanshu. This is why you don't gamble kids. (opp_name) recovers HP!"
+        }
+      ]
+    },
+    {
+      "name": "Master Debater",
+      "description": "Himanshu uses his masterful debating skills to convince the opponent to hurt himself. Deals moderate damage to the opponent.",
+      "message": "Himanshu the Master Debater starts a debate with (opp_name). THAT (opp_name) should hurt himself. Himanshu goes on a long ramble and makes up a solid argument for the House. (opp_name) realises he can't win this debate so he just complies and hurts himself. (value) damage dealt!",
+      "recharge": false,
+      "accuracy": 100,
+      "damage": 100
+    }
+  ]
+}

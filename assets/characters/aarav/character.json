@@ -1,0 +1,53 @@
+{
+  "name": "Aarav",
+  "max_hp": 465,
+  "attack": 300,
+  "defense": 265,
+  "base_accuracy": 100,
+  "cooldown_message": "",
+  "moves": [
+    {
+      "name": "Humble Bow",
+      "description": "Aarav turns on extreme politeness. The opponent is disarmed, but Aarav's ego takes a hit. Lowers the opponent's ATK by 2 stages and Aarav's DEF by 1.",
+      "message": "Aarav bows, apologises and praises (opp_name)'s every move. (opp_name) just can't stay mad. (opp_name) loses 2 Attack, and Aarav loses 1 Defense to his bruised ego.",
+      "recharge": false,
+      "accuracy": 100,
+      "self_attack": 0,
+      "self_defense": -1,
+      "opp_attack": -2,
+      "opp_defense": 0
+    },
+    {
+      "name": "Amiri Flex",
+      "description": "Aarav whips out his Amiri jacket and flexes his luxury in front of the opponent. Boosts his ego in the process. DEF increased by 1 stage.",
+      "message": "Aarav takes his Amiri jacket out of his bag and wears it in front of (opp_name). Aww this rich Pune kid, his ego is so high right now! Aarav's Defense increased by 1!",
+      "recharge": false,
+      "accuracy": 100,
+      "self_attack": 0,
+      "self_defense": 1,
+      "opp_attack": 0,
+      "opp_defense": 0
+    },
+    {
+      "name": "TT Spin",
+      "description": "Aarav calculates the golden ratio and applies the perfect spin on a TT ball and hits the opponent with it. Deals moderate damage, 30% chance to flinch the opponent.",
+      "message": "Aarav imagines the Fibonacci sequence, he has visualised the golden ratio and can now apply it on his TT Serve. He hits (opp_name) with this spinning ball and deals damage. (value) damage dealt!",
+      "recharge": false,
+      "accuracy": 100,
+      "damage": 50,
+      "flinch": 30
+    },
+    {
+      "name": "Dassa Nuke",
+      "description": "Institute Rank 3, Aarav channels all his dassas into one giant academic nuke and throws it at the opponent. Deals insane damage but because of the lost Dassas, Aarav's ATK reduces by 2 stages.",
+      "message": "Aarav. Branch Changer from MTH to CSE, Institute Rank 3 gathers up all the 10s in his report card and shrinks it into an academic nuke. BOOOOOM, The acad nuke has gone off on (opp_name)! (value) damage dealt! Aarav becomes dumber because of the lost dassas. Attack dropped by 2.",
+      "recharge": false,
+      "accuracy": 100,
+      "damage": 175,
+      "self_attack": -2,
+      "self_defense": 0,
+      "opp_attack": 0,
+      "opp_defense": 0
+    }
+  ]
+}

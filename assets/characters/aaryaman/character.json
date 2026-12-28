@@ -1,0 +1,100 @@
+{
+  "name": "Aaryaman",
+  "max_hp": 480,
+  "attack": 300,
+  "defense": 250,
+  "base_accuracy": 100,
+  "cooldown_message": "",
+  "moves": [
+    {
+      "name": "Chill Like'At",
+      "description": "Aaryaman approaches the opponent with utter coolness and does a perfect dap with the opponent. The opponent loses guard and loses 1 stage of DEF. The echoes of the perfect dap raises ATK of both sides by 1 Stage.",
+      "message": "Aaryaman starts walking towards (opp_name) with utter chillness. And all of a sudden CLAP, the sound of the perfect dap echoes the battlefield. Attack of both sides Increase by 1 stage. The opponent loses Defense by 1 stage.",
+      "recharge": false,
+      "accuracy": 100,
+      "self_attack": 1,
+      "self_defense": 0,
+      "opp_attack": 1,
+      "opp_defense": -1
+    },
+    {
+      "name": "Mr Worldwide",
+      "description": "Aaryaman uses his knowledge of the plane he has acquired from travelling all around the globe to. increase his ATK by 1 stage.",
+      "message": " Aaryaman screams \"MR WORLDWIDE\" in the middle of the battle. Bro fr think he Pitbull, but still he increases his attack by 1 stage.",
+      "recharge": false,
+      "accuracy": 100,
+      "self_attack": 1,
+      "self_defense": 0,
+      "opp_attack": 0,
+      "opp_defense": 0
+    },
+    {
+      "name": "Poker Pro",
+      "description": "Aaryaman starts a Poker game with the opponent, wagering 75 HP. Except he uses his skills in economics and poker intution to win the game every time. Opponent receives 75 HP of Damage exactly.",
+      "message": " Aaryaman claps his hands and a poker table appears on the battlefield. The poker battle commences! Aaryaman uses his economic skills to win the deal and deals exactly 75 HP of damage to (opp_name).",
+      "recharge": false,
+      "accuracy": 100,
+      "true_damage": 75
+    },
+    {
+      "name": "Ankara Messi",
+      "description": "Aaryaman uses his chicken legs and soccer skills to repeatedly hit the opponent with devastating shoots. Deals damage per shot, number of shots varies from 2 to 6.",
+      "message": "Skinny Legs Aaryaman summons a football, and starts performing a volley with skill, hitting the opponent repeatedly with the ball.",
+      "recharge": false,
+      "accuracy": 100,
+      "damage": 30,
+      "outcomes": [
+        {
+          "damage": 50,
+          "heal": 0,
+          "opp_heal": 0,
+          "opp_attack": 0,
+          "opp_defense": 0,
+          "flinch": 0,
+          "weight": 20,
+          "message": "Skinny Legs Aaryaman summons a football, and starts performing a volley with skill, hitting the opponent repeatedly with the ball. He shoots it twice, dealing (value) damage!"
+        },
+        {
+          "damage": 75,
+          "heal": 0,
+          "opp_heal": 0,
+          "opp_attack": 0,
+          "opp_defense": 0,
+          "flinch": 0,
+          "weight": 20,
+          "message": "Skinny Legs Aaryaman summons a football, and starts performing a volley with skill, hitting the opponent repeatedly with the ball. He shoots it thrice, dealing (value) damage!"
+        },
+        {
+          "damage": 100,
+          "heal": 0,
+          "opp_heal": 0,
+          "opp_attack": 0,
+          "opp_defense": 0,
+          "flinch": 0,
+          "weight": 20,
+          "message": "Skinny Legs Aaryaman summons a football, and starts performing a volley with skill, hitting the opponent repeatedly with the ball. He shoots it 4 times, dealing (value) damage!"
+        },
+        {
+          "damage": 125,
+          "heal": 0,
+          "opp_heal": 0,
+          "opp_attack": 0,
+          "opp_defense": 0,
+          "flinch": 0,
+          "weight": 20,
+          "message": "Skinny Legs Aaryaman summons a football, and starts performing a volley with skill, hitting the opponent repeatedly with the ball. He shoots it 5 times, dealing (value) damage!"
+        },
+        {
+          "damage": 150,
+          "heal": 0,
+          "opp_heal": 0,
+          "opp_attack": 0,
+          "opp_defense": 0,
+          "flinch": 0,
+          "weight": 19,
+          "message": "Skinny Legs Aaryaman summons a football, and starts performing a volley with skill, hitting the opponent repeatedly with the ball. He shoots it 6 times, dealing (value) damage!"
+        }
+      ]
+    }
+  ]
+}

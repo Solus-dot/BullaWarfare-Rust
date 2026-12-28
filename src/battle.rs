@@ -8,6 +8,8 @@ pub struct Character {
     pub attack: i32,
     pub defense: i32,
     pub base_accuracy: u8,
+    /// The texture's name, from the character's folder rather than its file.
+    #[serde(skip)]
     pub sprite: String,
     pub cooldown_message: String,
     pub moves: [Move; 4],
@@ -21,13 +23,10 @@ pub struct Move {
     pub message: String,
     pub miss_message: Option<String>,
     pub accuracy: u8,
-    pub damaging: bool,
     pub damage: i32,
     pub true_damage: i32,
-    pub healing: bool,
     pub heal: u8,
     pub opp_heal: u8,
-    pub stat_change: bool,
     pub self_attack: i8,
     pub self_defense: i8,
     pub opp_attack: i8,
@@ -59,8 +58,17 @@ fn valid_effect(damage: i32, heal: u8, opp_heal: u8, stages: &[i8], flinch: u8) 
         && stages.iter().all(|s| (-6..=6).contains(s))
 }
 
-pub fn load_characters(json: &str) -> Result<Vec<Character>, String> {
-    let characters: Vec<Character> = serde_json::from_str(json).map_err(|e| e.to_string())?;
+/// Reads and checks every fighter in the roster, in its order.
+pub fn load_characters() -> Result<Vec<Character>, String> {
+    let characters = crate::roster::CHARACTERS
+        .iter()
+        .map(|&(folder, sprite, json)| {
+            let mut c: Character =
+                serde_json::from_str(json).map_err(|e| format!("{folder}/character.json: {e}"))?;
+            c.sprite = sprite.to_owned();
+            Ok(c)
+        })
+        .collect::<Result<Vec<_>, String>>()?;
     if characters.is_empty() || characters.len() > 64 {
         return Err("Invalid roster size".into());
     }
@@ -108,18 +116,21 @@ pub fn load_characters(json: &str) -> Result<Vec<Character>, String> {
 }
 
 impl Move {
+    /// Whether it hurts, by its own numbers or by any of its random outcomes.
+    pub fn damaging(&self) -> bool {
+        self.damage > 0 || self.true_damage > 0 || self.outcomes.iter().any(|o| o.damage > 0)
+    }
+
     fn hit_flashes(&self, actor: usize) -> [i8; 2] {
         let mut flashes = [0; 2];
-        if self.damaging {
+        if self.damaging() {
             flashes[1 - actor] = -1;
         }
-        if self.healing {
-            if self.heal > 0 {
-                flashes[actor] = 1;
-            }
-            if self.opp_heal > 0 {
-                flashes[1 - actor] = 1;
-            }
+        if self.heal > 0 {
+            flashes[actor] = 1;
+        }
+        if self.opp_heal > 0 {
+            flashes[1 - actor] = 1;
         }
         flashes
     }
@@ -129,8 +140,10 @@ impl Move {
         let total: u32 = m.outcomes.iter().map(|o| o.weight).sum();
         if total > 0 {
             let mut value = roll(total);
-            for o in &m.outcomes {
+            for o in &self.outcomes {
                 if value < o.weight {
+                    // Decided: only the chosen outcome's numbers count from here.
+                    m.outcomes.clear();
                     m.message.clone_from(&o.message);
                     m.damage = o.damage;
                     m.heal = o.heal;
@@ -246,23 +259,19 @@ impl Battle {
     }
 
     fn apply_stats(&mut self, actor: usize, m: &Move) {
-        if m.stat_change {
-            let f = &mut self.fighters[actor];
-            f.attack_stage = (f.attack_stage + m.self_attack).clamp(-6, 6);
-            f.defense_stage = (f.defense_stage + m.self_defense).clamp(-6, 6);
-            let f = &mut self.fighters[1 - actor];
-            f.attack_stage = (f.attack_stage + m.opp_attack).clamp(-6, 6);
-            f.defense_stage = (f.defense_stage + m.opp_defense).clamp(-6, 6);
-        }
+        let f = &mut self.fighters[actor];
+        f.attack_stage = (f.attack_stage + m.self_attack).clamp(-6, 6);
+        f.defense_stage = (f.defense_stage + m.self_defense).clamp(-6, 6);
+        let f = &mut self.fighters[1 - actor];
+        f.attack_stage = (f.attack_stage + m.opp_attack).clamp(-6, 6);
+        f.defense_stage = (f.defense_stage + m.opp_defense).clamp(-6, 6);
     }
 
     fn apply_healing(&mut self, actor: usize, m: &Move, roster: &[Character]) {
-        if m.healing {
-            for (seat, percent) in [(actor, m.heal), (1 - actor, m.opp_heal)] {
-                let f = &mut self.fighters[seat];
-                let max_hp = roster[f.character].max_hp;
-                f.hp = (f.hp + i32::from(percent) * max_hp / 100).min(max_hp);
-            }
+        for (seat, percent) in [(actor, m.heal), (1 - actor, m.opp_heal)] {
+            let f = &mut self.fighters[seat];
+            let max_hp = roster[f.character].max_hp;
+            f.hp = (f.hp + i32::from(percent) * max_hp / 100).min(max_hp);
         }
     }
 
@@ -292,7 +301,7 @@ impl Battle {
             let mut message = m.message.replace("(opp_name)", &opponent.name);
             if roll(100) < u32::from(c.base_accuracy) * u32::from(m.accuracy) / 100 {
                 flashes = m.hit_flashes(actor);
-                if m.damaging {
+                if m.damaging() {
                     let mut damage = m.damage * self.fighters[actor].attack(roster)
                         / self.fighters[target].defense(roster)
                         + m.true_damage;
@@ -345,6 +354,17 @@ impl Battle {
             f.flinching = false;
             f.recharge = false;
             self.turn = 1 - self.turn;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    /// A typo in a fighter's file still compiles; this keeps it off the website.
+    #[test]
+    fn every_fighter_loads() {
+        if let Err(error) = super::load_characters() {
+            panic!("{error}");
         }
     }
 }

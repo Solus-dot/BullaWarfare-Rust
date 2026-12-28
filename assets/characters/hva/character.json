@@ -1,0 +1,52 @@
+{
+  "name": "HVA",
+  "max_hp": 520,
+  "attack": 250,
+  "defense": 260,
+  "base_accuracy": 100,
+  "cooldown_message": "",
+  "moves": [
+    {
+      "name": "Too Much Radio",
+      "description": "Plays a radiohead song which makes everyone around them sad, Opponent loses DEF stat.",
+      "message": "HVA turns on his Radiohead playlist, a british man sings about being sad, the mood turns gloomy (opp_name) loses Defense by 1 stage.",
+      "recharge": false,
+      "accuracy": 100,
+      "self_attack": 0,
+      "self_defense": 0,
+      "opp_attack": 0,
+      "opp_defense": -1
+    },
+    {
+      "name": "Literally Me",
+      "description": "Boasts about being Ryan Gosling, angering the opponents, Opponent's DEF drops 2 stages while ATK goes up 1 stage.",
+      "message": "HVA puts on his scorpion jacket, he has done it, he is Ryan Gosling! (opp_name) gets annoyed by HVA's delusion and loses his guard. Defense dropped by 2, Attack upped by 1!!",
+      "recharge": false,
+      "accuracy": 100,
+      "self_attack": 0,
+      "self_defense": 0,
+      "opp_attack": 1,
+      "opp_defense": -2
+    },
+    {
+      "name": "QC Ka Ch*da",
+      "description": "Hurts the opponents by spitting random facts to the opponent, Deals decent damage to opponent.",
+      "message": "HVA spits a random fact about Kanye. (opp_name) is damaged by the useless trivia, (value) damage dealt.",
+      "recharge": false,
+      "accuracy": 100,
+      "damage": 70
+    },
+    {
+      "name": "Funny Valentine",
+      "description": "Makes an incredibly funny and self-depricating joke that they hurt themselves, Deals good damage but reduces the DEF stat of himself.",
+      "message": "HVA cracks a joke about having no game, (opp_name) laughs so hard that it starts to hurt badly, (value) damage dealt. A hint of loneliness can be seen in HVA's eyes! True comedy is done only by the saddest people. HVA's Defense drops by 1 stage.",
+      "recharge": false,
+      "accuracy": 100,
+      "damage": 105,
+      "self_attack": 0,
+      "self_defense": -1,
+      "opp_attack": 0,
+      "opp_defense": 0
+    }
+  ]
+}

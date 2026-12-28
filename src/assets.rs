@@ -1,58 +1,6 @@
-//! Every picture the game draws, built into the program.
+//! The screens' pictures, built into the program. The fighters' own come from the roster.
 
 pub const TEXTURES: &[(&str, &[u8])] = &[
-    (
-        "assets/characters/Sohom.png",
-        include_bytes!("../assets/characters/Sohom.png"),
-    ),
-    (
-        "assets/characters/Ravi.png",
-        include_bytes!("../assets/characters/Ravi.png"),
-    ),
-    (
-        "assets/characters/Manas.png",
-        include_bytes!("../assets/characters/Manas.png"),
-    ),
-    (
-        "assets/characters/Harshvardhan.png",
-        include_bytes!("../assets/characters/Harshvardhan.png"),
-    ),
-    (
-        "assets/characters/Aryavart.png",
-        include_bytes!("../assets/characters/Aryavart.png"),
-    ),
-    (
-        "assets/characters/Khushal.png",
-        include_bytes!("../assets/characters/Khushal.png"),
-    ),
-    (
-        "assets/characters/Aditya.png",
-        include_bytes!("../assets/characters/Aditya.png"),
-    ),
-    (
-        "assets/characters/Sarvesh.png",
-        include_bytes!("../assets/characters/Sarvesh.png"),
-    ),
-    (
-        "assets/characters/Daksh.png",
-        include_bytes!("../assets/characters/Daksh.png"),
-    ),
-    (
-        "assets/characters/Aarav.png",
-        include_bytes!("../assets/characters/Aarav.png"),
-    ),
-    (
-        "assets/characters/Himanshu.png",
-        include_bytes!("../assets/characters/Himanshu.png"),
-    ),
-    (
-        "assets/characters/Vrushabh.png",
-        include_bytes!("../assets/characters/Vrushabh.png"),
-    ),
-    (
-        "assets/characters/Aaryaman.png",
-        include_bytes!("../assets/characters/Aaryaman.png"),
-    ),
     (
         "assets/ui/BattleScene/BattleStation.png",
         include_bytes!("../assets/ui/BattleScene/BattleStation.png"),

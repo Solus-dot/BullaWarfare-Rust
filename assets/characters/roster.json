@@ -1,0 +1,23 @@
+// The fighters, in character select order. Online play identifies them by this order.
+//
+// To add a fighter:
+//   1. Copy a folder.
+//   2. Edit character.json and replace sprite.png.
+//   3. Add the folder name to this list.
+//
+// Comments must be on lines of their own. Then rebuild the game and the lobby server.
+[
+  "sohom",
+  "ravi",
+  "manas",
+  "hva",
+  "aryavart",
+  "khushal",
+  "aditya",
+  "sarvesh",
+  "daksh",
+  "aarav",
+  "himanshu",
+  "lundri",
+  "aaryaman"
+]

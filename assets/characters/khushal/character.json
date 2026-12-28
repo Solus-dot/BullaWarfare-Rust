@@ -1,0 +1,51 @@
+{
+  "name": "Khushal",
+  "max_hp": 470,
+  "attack": 275,
+  "defense": 285,
+  "base_accuracy": 100,
+  "cooldown_message": "",
+  "moves": [
+    {
+      "name": "Love Call",
+      "description": "Dials a call to his GF, and the lovey-dovey talks powers him up but also annoys the opponent. He gets 1 ATK with 20% HP recovery, Opponent gets 1 ATK too.",
+      "message": "Khushal dials a call to his GF. He starts talking all lovey dovey with her which boosts his Will and Health. (opp_name) is angered by Khushal's happiness. Attack goes up by 1 on both sides. Khushal restores 20% Health!",
+      "recharge": false,
+      "accuracy": 100,
+      "heal": 20,
+      "self_attack": 1,
+      "self_defense": 0,
+      "opp_attack": 1,
+      "opp_defense": 0
+    },
+    {
+      "name": "Shower Boy",
+      "description": "Marches straight out of the shower in a bathrobe, hair still dripping, leaving the opponent too embarrassed to focus. Lowers ATK by 1 with a 50% chance to flinch.",
+      "message": "Khushal, have some shame! He struts out of the shower in a bathrobe, flicking water everywhere. (opp_name) doesn't know where to look. Attack dropped by 1 stage!",
+      "recharge": false,
+      "accuracy": 100,
+      "self_attack": 0,
+      "self_defense": 0,
+      "opp_attack": -1,
+      "opp_defense": 0,
+      "flinch": 50
+    },
+    {
+      "name": "Speeder Cuber",
+      "description": "Quickly solves his cubes and attacks the opponents using them, Deals low damage but has a 30% chance to flinch the opponent.",
+      "message": "Speedcubing expert Khushal solves a barrage of cubes and throws them at (opp_name). (value) damage dealt!",
+      "recharge": false,
+      "accuracy": 100,
+      "damage": 50,
+      "flinch": 30
+    },
+    {
+      "name": "Music Club Rage",
+      "description": "Plays sharp notes on his keyboard to stun the opponent then slams the keyboard into the opponent's face, Deals huge damage.",
+      "message": "Mclub Secy Khushal Wadhwa shows his Keyboard Skills to (opp_name) who boos him. Enraged, Khushal slams his keyboard straight into (opp_name)'s face. Ouch! (value) damage dealt!",
+      "recharge": false,
+      "accuracy": 100,
+      "damage": 95
+    }
+  ]
+}

@@ -1,39 +1,30 @@
 mod assets;
 mod battle_screen;
 mod kit;
+mod menus;
 #[cfg_attr(target_arch = "wasm32", path = "net_web.rs")]
 mod net;
+mod online;
 mod select;
 mod sound;
 mod storage;
+mod theme;
 #[cfg(target_arch = "wasm32")]
 mod web;
 
 use battle_screen::{Action, BattleScreen, NetInfo};
-use bulla_warfare::battle::{Battle, Character, load_characters};
-use bulla_warfare::protocol::{Event, Phase, Request, Room};
-use macroquad::audio::{
-    PlaySoundParams, Sound, load_sound_from_bytes, play_sound, set_sound_volume, stop_sound,
-};
+use bulla_warfare::battle::{Battle, load_characters};
+use bulla_warfare::protocol::{Phase, Request};
+use macroquad::audio::{PlaySoundParams, Sound, play_sound, set_sound_volume, stop_sound};
 use macroquad::prelude::*;
-use select::{Selection, Side};
+use online::Online;
+use select::Selection;
 use sound::Sfx;
 use std::{cell::Cell, collections::HashMap};
+use theme::*;
 
-/// Tailscale Funnel address of the machine running `lobby-server`.
-const DEFAULT_SERVER: &str = "wss://sohoms-macbook-pro.taild9aaa2.ts.net";
 const W: f32 = 1100.;
 const H: f32 = 800.;
-const INK: Color = Color::from_rgba(15, 23, 42, 255);
-const EDGE: Color = Color::from_rgba(65, 83, 111, 255);
-const CREAM: Color = Color::from_rgba(255, 240, 205, 255);
-/// Line height of text box copy, as a multiple of its size.
-const LEADING: f32 = 1.25;
-const ACCENT: Color = Color::from_rgba(255, 200, 87, 255);
-const MINT: Color = Color::from_rgba(128, 224, 177, 255);
-const CORAL: Color = Color::from_rgba(255, 143, 143, 255);
-/// Secondary text on the dark panels.
-const MUTED: Color = Color::from_rgba(160, 172, 204, 255);
 /// Space between a keycap and what follows it.
 const CAP_GAP: f32 = 2.;
 /// An arrow key's symbol, pointing left.
@@ -179,9 +170,9 @@ impl Ui {
         let (x, y) = (x.round(), y.round());
         // Outline with clipped corners, a coloured border, then a face sitting high.
         let (edge, fill, ink) = if enabled {
-            (MUTED, kit::NIGHT_LIGHT, CREAM)
+            (MUTED, NIGHT_LIGHT, CREAM)
         } else {
-            (EDGE, kit::NIGHT, MUTED)
+            (EDGE, NIGHT, MUTED)
         };
         draw_rectangle(x + 2., y, width - 4., height, INK);
         draw_rectangle(x, y + 2., width, height - 4., INK);
@@ -400,29 +391,17 @@ impl Ui {
         let face = if enabled {
             kit::card(rect, edge, hovered)
         } else {
-            draw_rectangle(rect.x + 4., rect.y + 6., rect.w, rect.h, INK);
-            draw_rectangle(rect.x, rect.y, rect.w, rect.h, edge);
-            let fill = Color::from_rgba(62, 72, 102, 255);
-            draw_rectangle(rect.x + 4., rect.y + 4., rect.w - 8., rect.h - 8., fill);
+            kit::shadow(rect);
+            kit::frame(rect, edge, DISABLED);
             rect
         };
-        draw_rectangle(
-            face.x + 4.,
-            face.y + 4.,
-            face.w - 8.,
-            2.,
-            Color::new(1., 1., 1., 0.20),
-        );
+        kit::shine(face);
         self.labelled(
             key,
             label,
-            Rect::new(face.x + 6., face.y, face.w - 12., face.h),
-            16,
-            if enabled {
-                CREAM
-            } else {
-                Color::from_rgba(168, 178, 205, 255)
-            },
+            Rect::new(face.x + BORDER, face.y, face.w - 2. * BORDER, face.h),
+            TEXT,
+            if enabled { CREAM } else { MUTED },
             enabled,
         );
         let pressed = enabled
@@ -447,568 +426,19 @@ enum Page {
     Disconnected,
 }
 
-/// Seconds to wait for the server's welcome before calling it down.
-const CONNECT_TIMEOUT: f64 = 10.;
-
-/// The server-down picture, one letter per pixel block: `#` outline, `o` case,
-/// `s` slot, `r` light, `y` spark or prong, `g` cable.
-const SAD_SERVER: [&str; 22] = [
-    "......####################......",
-    ".....#oooooooooooooooooooo#.....",
-    ".....#oorroooooossssssssoo#.....",
-    ".....#oorroooooossssssssoo#.....",
-    ".....#oooooooooooooooooooo#.....",
-    ".....######################.....",
-    ".....#oooooooooooooooooooo#.....",
-    ".....#ooo#ooo#oooo#ooo#ooo#.....",
-    ".....#oooo#o#oooooo#o#oooo#.....",
-    ".....#ooooo#oooooooo#ooooo#.....",
-    ".....#oooo#o#oooooo#o#oooo#.....",
-    ".....#ooo#ooo#oooo#ooo#ooo#.....",
-    ".....#oooooooooooooooooooo#.....",
-    ".....#ooooooo######ooooooo#.....",
-    ".....#oooooo#oooooo#oooooo#.....",
-    ".....#ooooo#oooooooo#ooooo#.....",
-    ".....#oooooooooooooooooooo#.....",
-    ".....######################.....",
-    ".....#oossssssssssssssssoo#.....",
-    ".....#oooooooooooooooooooo#.....",
-    "......####################......",
-    ".......####..........####.......",
-];
-const SPARK: [&str; 7] = [
-    "...yy", "..yy.", ".yy..", "yyyyy", "..yy.", ".yy..", "yy...",
-];
-const UNPLUGGED: [&str; 7] = [
-    "gggg........",
-    "...g........",
-    "...g..###...",
-    "...g.#####yy",
-    "...g.#####..",
-    "...ggg####yy",
-    "......###...",
-];
-
-struct Online {
-    name: String,
-    room_name: String,
-    code: String,
-    private: bool,
-    connection: Option<net::Connection>,
-    connected: bool,
-    status: String,
-    /// Why the server-down screen is showing, when it is.
-    down: Option<&'static str>,
-    connecting_since: f64,
-    rooms: Vec<Room>,
-    room: Option<Room>,
-    seat: usize,
-    countdown: u8,
-    focus: usize,
-    list_page: usize,
-    last_list: f64,
-    move_index: [usize; 2],
-    /// Fighter asked for and not yet confirmed by the server, so quick presses add up.
-    picking: Option<usize>,
-    /// The room is gone, but its finished battle is still being watched.
-    closed: bool,
-}
-impl Online {
-    fn new() -> Self {
-        let name = storage::load("player.txt")
-            .filter(|name| bulla_warfare::protocol::valid_name(name))
-            .unwrap_or_else(|| "Player".into());
-        Self {
-            name,
-            room_name: "BullaWarfare".into(),
-            code: String::new(),
-            private: false,
-            connection: None,
-            connected: false,
-            status: String::new(),
-            down: None,
-            connecting_since: 0.,
-            rooms: Vec::new(),
-            room: None,
-            seat: 0,
-            countdown: 3,
-            focus: 0,
-            list_page: 0,
-            last_list: 0.,
-            move_index: Default::default(),
-            picking: None,
-            closed: false,
-        }
-    }
-    fn connect(&mut self) {
-        let endpoint =
-            std::env::var("BULLAWARFARE_SERVER").unwrap_or_else(|_| DEFAULT_SERVER.into());
-        self.down = None;
-        self.status.clear();
-        self.connecting_since = get_time();
-        self.connection = Some(net::Connection::connect(endpoint, self.name.clone()));
-    }
-    /// Forgets the connection and anything learned through it.
-    fn disconnect(&mut self) {
-        self.connection = None;
-        self.connected = false;
-        self.room = None;
-        self.rooms.clear();
-        self.down = None;
-        self.status.clear();
-        self.picking = None;
-        self.closed = false;
-    }
-    fn pick(&mut self, character: usize) {
-        if self.send(Request::Select { character }) {
-            self.picking = Some(character);
-        }
-    }
-    /// The server stopped answering, or never did.
-    fn server_down(&mut self) {
-        let what = if self.connected {
-            "Connection lost"
-        } else {
-            "Server down"
-        };
-        self.disconnect();
-        self.down = Some(what);
-    }
-    fn draw_server_down(&mut self, ui: &Ui, what: &str) {
-        let paint = |rows: &[&str], x: f32, y: f32| {
-            for (row, line) in rows.iter().enumerate() {
-                for (column, cell) in line.bytes().enumerate() {
-                    let color = match cell {
-                        b'#' => INK,
-                        b'o' => Color::from_rgba(183, 193, 214, 255),
-                        // The case lights blink.
-                        b'r' if get_time() % 1. < 0.5 => CORAL,
-                        b's' | b'r' => EDGE,
-                        b'y' => ACCENT,
-                        b'g' => MUTED,
-                        _ => continue,
-                    };
-                    draw_rectangle(x + column as f32 * 8., y + row as f32 * 8., 8., 8., color);
-                }
-            }
-        };
-        let panel = Rect::new(180., 110., 740., 490.);
-        kit::section(ui, panel, what, &kit::GLOBE, kit::ATTACK);
-        paint(&SAD_SERVER, 422., 200.);
-        paint(&UNPLUGGED, 638., 336.);
-        if get_time() % 0.6 < 0.4 {
-            paint(&SPARK, 390., 192.);
-            paint(&SPARK, 674., 216.);
-        }
-        ui.body_centered(
-            "Offline play still works.",
-            Rect::new(200., 426., 700., 28.),
-            16,
-            CREAM,
-        );
-        if kit::color_button(
-            ui,
-            Rect::new(370., 500., 360., 52.),
-            "Try Again",
-            kit::BOOST,
-            Some(KeyCode::Enter),
-        ) {
-            self.connect();
-        }
-    }
-    fn send(&mut self, request: Request) -> bool {
-        if self.connection.as_ref().is_some_and(|c| c.send(request)) {
-            true
-        } else {
-            self.status = "Cannot send to the lobby server".into();
-            false
-        }
-    }
-    fn input(
-        ui: &Ui,
-        rect: Rect,
-        value: &mut String,
-        focus: &mut usize,
-        field: usize,
-        limit: usize,
-    ) {
-        if Ui::hovered(rect) && is_mouse_button_pressed(MouseButton::Left) {
-            *focus = field;
-        }
-        kit::well(rect, if *focus == field { ACCENT } else { EDGE });
-        if *focus == field {
-            let command = [
-                KeyCode::LeftSuper,
-                KeyCode::RightSuper,
-                KeyCode::LeftControl,
-                KeyCode::RightControl,
-            ]
-            .into_iter()
-            .any(is_key_down);
-            if command && is_key_pressed(KeyCode::A) {
-                value.clear();
-            }
-            if is_key_pressed(KeyCode::Backspace) {
-                value.pop();
-            }
-            while let Some(c) = get_char_pressed() {
-                // macOS reports arrow and function keys as private-use characters.
-                let symbol = c.is_control() || ('\u{F700}'..='\u{F8FF}').contains(&c);
-                if !command && !symbol && value.chars().count() < limit {
-                    value.push(c);
-                }
-            }
-        }
-        let mut shown = value.as_str();
-        while ui.body_width(shown, 16) > rect.w - 24. {
-            shown = &shown[shown.chars().next().map_or(0, char::len_utf8)..];
-        }
-        // Capitals stand seven eighths of the size above the baseline.
-        ui.body(shown, rect.x + 12., rect.y + (rect.h + 14.) / 2., 16, CREAM);
-        if *focus == field && get_time() % 1. < 0.5 {
-            let x = rect.x + 14. + ui.body_width(shown, 16);
-            draw_rectangle(x, rect.y + (rect.h - 18.) / 2., 2., 18., CREAM);
-        }
-    }
-    fn draw(&mut self, ui: &Ui, roster: &[Character], age: f64) {
-        let previous = self.name.clone();
-        if self.connected && is_key_pressed(KeyCode::Tab) {
-            self.focus = match self.focus {
-                3 => 4,
-                4 => 0,
-                _ => 3,
-            };
-        }
-        if let Some(what) = self.down {
-            self.draw_server_down(ui, what);
-        } else if !self.connected {
-            let panel = Rect::new(180., 240., 740., 270.);
-            let content = Rect::new(panel.x + 40., panel.y, panel.w - 80., panel.h);
-            kit::section(ui, panel, "Play Together", &kit::GLOBE, kit::BOOST);
-            ui.body("Your name", content.x, panel.y + 98., 16, CREAM);
-            // The only field, so it always has the keyboard.
-            self.focus = 2;
-            Self::input(
-                ui,
-                Rect::new(content.x, panel.y + 112., content.w, 45.),
-                &mut self.name,
-                &mut self.focus,
-                2,
-                15,
-            );
-            if kit::action(
-                ui,
-                Rect::new(panel.x + (panel.w - 360.) / 2., panel.y + 188., 360., 52.),
-                if self.connection.is_some() {
-                    "Connecting..."
-                } else {
-                    "Connect"
-                },
-                kit::BOOST,
-                self.connection.is_none(),
-                Some(KeyCode::Enter),
-            ) {
-                if bulla_warfare::protocol::valid_name(&self.name) {
-                    self.connect();
-                } else {
-                    self.status = "Enter a player name".into();
-                }
-            }
-        } else if let Some(room) = self.room.clone() {
-            match room.phase {
-                Phase::Lobby => {
-                    let header = Rect::new(180., 90., 740., 130.);
-                    kit::section(ui, header, &room.name, &kit::GLOBE, kit::BOOST);
-                    kit::banner(ui, &room.code, 550., 202., 48, ACCENT);
-                    // One card a side, in the colours the two will fight in.
-                    for (p, player) in room.players.iter().enumerate() {
-                        let slot = Rect::new(180. + p as f32 * 405., 250., 335., 150.);
-                        kit::card(slot, kit::TEAM[p], false);
-                        let tag = ["HOST", "GUEST"][p];
-                        let width = kit::chip_width(ui, tag, 16);
-                        let x = slot.x + (slot.w - width) / 2.;
-                        kit::chip(ui, tag, x, slot.y + 24., 16, kit::TEAM[p]);
-                        ui.body_centered(
-                            player.as_deref().unwrap_or("Waiting..."),
-                            Rect::new(slot.x + 16., slot.y + 70., slot.w - 32., 48.),
-                            24,
-                            if player.is_some() { CREAM } else { MUTED },
-                        );
-                    }
-                    kit::versus(ui, 550., 325.);
-                    if self.seat != 0 {
-                        let slot = Rect::new(370., 450., 360., 52.);
-                        kit::card(slot, ACCENT, false);
-                        ui.body_centered("Waiting for the host", slot, 16, CREAM);
-                    } else {
-                        let full = room.players[1].is_some();
-                        if kit::action(
-                            ui,
-                            Rect::new(370., 450., 360., 52.),
-                            "Start Game",
-                            kit::HEAL,
-                            full,
-                            Some(KeyCode::Enter),
-                        ) {
-                            self.send(Request::Start);
-                        }
-                        if full
-                            && ui.button(
-                                Rect::new(370., 522., 360., 48.),
-                                "Remove Guest",
-                                false,
-                                true,
-                                None,
-                            )
-                        {
-                            self.send(Request::Kick);
-                        }
-                    }
-                }
-                Phase::Selection | Phase::Countdown => {
-                    let selecting = room.phase == Phase::Selection;
-                    let mine = room.selected[self.seat];
-                    let ready = room.ready[self.seat];
-                    if selecting && !ready {
-                        let chosen = self.picking.or(mine);
-                        let current = chosen.unwrap_or(0);
-                        let character = select::navigation(current, roster.len()).or_else(|| {
-                            (chosen.is_none() && is_key_pressed(KeyCode::Enter)).then(|| {
-                                sound::play(Sfx::Blip);
-                                current
-                            })
-                        });
-                        if let Some(character) = character {
-                            self.pick(character);
-                        }
-                    }
-                    // Once ready, the two panels say who is still being waited for.
-                    if !selecting {
-                        let countdown = format!("Starting in {}...", self.countdown);
-                        select::title(ui, &countdown, ACCENT);
-                    } else if !ready {
-                        select::title(ui, "Choose your fighter", kit::TEAM[self.seat]);
-                    }
-                    if let Some(character) =
-                        select::grid(ui, roster, room.selected, selecting && !ready, age)
-                    {
-                        self.pick(character);
-                    }
-                    for p in 0..2 {
-                        let own = p == self.seat;
-                        let side = Side {
-                            owner: room.players[p].as_deref().unwrap_or("Player"),
-                            fighter: room.selected[p],
-                            ready: room.ready[p],
-                            enabled: own && selecting && mine.is_some(),
-                            key: (own && selecting).then_some(KeyCode::Enter),
-                        };
-                        if select::panel(ui, roster, p, side, &mut self.move_index[p], age) {
-                            self.send(Request::Ready { ready: !ready });
-                        }
-                    }
-                    select::versus(ui);
-                }
-                _ => {}
-            }
-            if ui.button(
-                Rect::new(830., 20., 230., 40.),
-                "Leave",
-                false,
-                true,
-                Some(KeyCode::Escape),
-            ) {
-                self.send(Request::Leave);
-            }
-        } else {
-            let create = Rect::new(24., 90., 505., 188.);
-            kit::section(ui, create, "Create a Room", &kit::PLAY, kit::BOOST);
-            let join = Rect::new(544., 90., 532., 188.);
-            kit::section(ui, join, "Join by Code", &kit::DOOR, kit::HEAL);
-            Self::input(
-                ui,
-                Rect::new(40., 162., 470., 45.),
-                &mut self.room_name,
-                &mut self.focus,
-                3,
-                15,
-            );
-            if ui.button(
-                Rect::new(40., 218., 180., 45.),
-                if self.private { "Private" } else { "Public" },
-                self.private,
-                true,
-                None,
-            ) {
-                self.private = !self.private;
-            }
-            if kit::color_button(
-                ui,
-                Rect::new(230., 218., 280., 45.),
-                "Create Room",
-                kit::BOOST,
-                (self.focus != 4).then_some(KeyCode::Enter),
-            ) {
-                self.send(Request::Create {
-                    name: self.room_name.trim().to_owned(),
-                    private: self.private,
-                });
-            }
-            Self::input(
-                ui,
-                Rect::new(560., 162., 500., 45.),
-                &mut self.code,
-                &mut self.focus,
-                4,
-                6,
-            );
-            if kit::action(
-                ui,
-                Rect::new(560., 218., 500., 45.),
-                "Join Room",
-                kit::HEAL,
-                self.code.len() == 6,
-                (self.focus == 4).then_some(KeyCode::Enter),
-            ) {
-                self.send(Request::Join {
-                    code: self.code.clone(),
-                });
-            }
-            self.code = self.code.trim().to_ascii_uppercase();
-            if self.rooms.is_empty() {
-                let empty = Rect::new(40., 310., 1020., 90.);
-                kit::card(empty, kit::WEAKEN, false);
-                ui.body_centered("No open rooms yet", empty, 24, CREAM);
-            } else {
-                kit::banner(ui, "Open Rooms", 550., 324., 24, ACCENT);
-            }
-            self.list_page = self.list_page.min(self.rooms.len().saturating_sub(1) / 5);
-            if get_time() - self.last_list > 2. {
-                self.send(Request::List);
-                self.last_list = get_time();
-            }
-            let visible: Vec<_> = self
-                .rooms
-                .iter()
-                .skip(self.list_page * 5)
-                .take(5)
-                .cloned()
-                .collect();
-            for (row, room) in visible.iter().enumerate() {
-                if ui.button(
-                    Rect::new(40., 342. + row as f32 * 52., 1020., 45.),
-                    &format!(
-                        "{} / {}",
-                        room.name,
-                        room.players[0].as_deref().unwrap_or("Host")
-                    ),
-                    false,
-                    true,
-                    (self.focus == 0).then_some(
-                        [
-                            KeyCode::Key1,
-                            KeyCode::Key2,
-                            KeyCode::Key3,
-                            KeyCode::Key4,
-                            KeyCode::Key5,
-                        ][row],
-                    ),
-                ) {
-                    self.send(Request::Join {
-                        code: room.code.clone(),
-                    });
-                }
-            }
-            if self.list_page > 0
-                && ui.button(
-                    Rect::new(40., 612., 200., 45.),
-                    "Previous",
-                    false,
-                    true,
-                    None,
-                )
-            {
-                self.list_page -= 1;
-            }
-            if (self.list_page + 1) * 5 < self.rooms.len()
-                && ui.button(Rect::new(860., 612., 200., 45.), "Next", false, true, None)
-            {
-                self.list_page += 1;
-            }
-        }
-        if previous != self.name && bulla_warfare::protocol::valid_name(&self.name) {
-            storage::save("player.txt", &self.name);
-        }
-        if !self.status.is_empty() {
-            kit::card(Rect::new(40., 728., 1020., 34.), ACCENT, false);
-            ui.body_centered(&self.status, Rect::new(52., 728., 996., 34.), 16, CREAM);
-        }
-    }
-}
-
-fn valid_room(room: &Room, count: usize) -> bool {
-    room.code.len() == 6
-        && room.code.bytes().all(|b| b.is_ascii_uppercase())
-        && bulla_warfare::protocol::valid_name(&room.name)
-        && room
-            .players
-            .iter()
-            .flatten()
-            .all(|p| bulla_warfare::protocol::valid_name(p))
-        && room.selected.iter().flatten().all(|i| *i < count)
-}
-
-fn volume_control(ui: &Ui, volume: &mut u8, rect: Rect) {
-    ui.centered(
-        &format!("Volume: {}%", volume),
-        Rect::new(rect.x, rect.y, rect.w, 48.),
-        &ui.menu_font,
-        34,
-        CREAM,
-    );
-    let bar = Rect::new(rect.x + 90., rect.y + 82., rect.w - 180., 30.);
-    kit::well(bar, EDGE);
-    let inner = Rect::new(bar.x + 8., bar.y + 8., bar.w - 16., bar.h - 16.);
-    // Only a press that starts on the bar drags it, never one carried from another screen.
-    let grab = Rect::new(bar.x - 12., bar.y - 16., bar.w + 24., bar.h + 32.);
-    if is_mouse_button_pressed(MouseButton::Left) && Ui::hovered(grab) {
-        ui.dragging.set(true);
-    }
-    draw_rectangle(
-        inner.x,
-        inner.y,
-        inner.w * f32::from(*volume) / 100.,
-        inner.h,
-        ACCENT,
-    );
-    let knob = inner.x + inner.w * f32::from(*volume) / 100.;
-    draw_rectangle(knob - 9., bar.y - 5., 18., bar.h + 10., INK);
-    draw_rectangle(knob - 6., bar.y - 2., 12., bar.h + 4., ACCENT);
-    let previous = *volume;
-    if ui.dragging.get() {
-        let mouse_x = mouse_position().0 * W / screen_width();
-        *volume = (((mouse_x - inner.x) / inner.w * 10.).round().clamp(0., 10.) as u8) * 10;
-    }
-    if is_key_pressed(KeyCode::Left) {
-        *volume = volume.saturating_sub(10);
-        sound::play(Sfx::Blip);
-    }
-    if is_key_pressed(KeyCode::Right) {
-        *volume = (*volume + 10).min(100);
-        sound::play(Sfx::Blip);
-    }
-    // The keys that move it, one at each end.
-    ui.keycap("Left", bar.x - 46., bar.y + 1., 28., true);
-    ui.keycap("Right", bar.right() + 18., bar.y + 1., 28., true);
-    if *volume != previous {
-        storage::save("volume.txt", &volume.to_string());
+/// Maps the screens' 1100 x 800 layout onto the window.
+fn screen_camera() -> Camera2D {
+    Camera2D {
+        target: vec2(W / 2., H / 2.),
+        zoom: vec2(2. / W, 2. / H),
+        ..Default::default()
     }
 }
 
 #[macroquad::main(config)]
 async fn main() {
     rand::srand(macroquad::miniquad::date::now().to_bits());
-    let roster = match load_characters(include_str!("../assets/characters.json")) {
+    let roster = match load_characters() {
         Ok(roster) => roster,
         Err(error) => {
             eprintln!("Cannot load characters: {error}");
@@ -1016,17 +446,13 @@ async fn main() {
         }
     };
     let mut textures = HashMap::new();
-    for &(path, bytes) in assets::TEXTURES {
+    for &(path, bytes) in assets::TEXTURES
+        .iter()
+        .chain(bulla_warfare::roster::SPRITES)
+    {
         let texture = Texture2D::from_file_with_format(bytes, Some(ImageFormat::Png));
         texture.set_filter(FilterMode::Nearest);
         textures.insert(path, texture);
-    }
-    if let Some(c) = roster
-        .iter()
-        .find(|c| !textures.contains_key(c.sprite.as_str()))
-    {
-        eprintln!("Missing sprite: {}", c.sprite);
-        return;
     }
     let font = match load_ttf_font_from_bytes(include_bytes!(
         "../assets/fonts/PressStart2P-Regular.ttf"
@@ -1064,22 +490,14 @@ async fn main() {
     ui.font.set_filter(FilterMode::Nearest);
     ui.menu_font.set_filter(FilterMode::Nearest);
     ui.jersey.set_filter(FilterMode::Nearest);
-    // The browser downloads the music, so it gets MP3; the native decoder cannot read it.
-    #[cfg(target_arch = "wasm32")]
     let tracks = [
         include_bytes!("../assets/menu.mp3").as_slice(),
         include_bytes!("../assets/selection.mp3").as_slice(),
         include_bytes!("../assets/battle.mp3").as_slice(),
     ];
-    #[cfg(not(target_arch = "wasm32"))]
-    let tracks = [
-        include_bytes!("../assets/menu.wav").as_slice(),
-        include_bytes!("../assets/selection.wav").as_slice(),
-        include_bytes!("../assets/battle.wav").as_slice(),
-    ];
     let mut music: Vec<Option<Sound>> = Vec::new();
     for bytes in tracks {
-        music.push(match load_sound_from_bytes(bytes).await {
+        music.push(match sound::music(bytes).await {
             Ok(sound) => Some(sound),
             Err(error) => {
                 eprintln!("Music unavailable: {error}");
@@ -1103,6 +521,17 @@ async fn main() {
     {
         web::ready();
         while !web::started() {
+            // Drawn here so it matches the game; the page only catches the first press.
+            clear_background(INK);
+            set_camera(&screen_camera());
+            ui.keyline(
+                "Click or press [any key] to start",
+                Rect::new(0., 0., W, H),
+                &ui.font,
+                TEXT,
+                CREAM,
+                28.,
+            );
             next_frame().await;
         }
     }
@@ -1116,115 +545,7 @@ async fn main() {
         if !is_mouse_button_down(MouseButton::Left) {
             ui.dragging.set(false);
         }
-        while let Some(event) = online.connection.as_ref().and_then(net::Connection::poll) {
-            let event = match event {
-                Ok(event) => event,
-                Err(error) => {
-                    eprintln!("Lobby connection lost: {error}");
-                    if page == Page::Battle || online.room.is_some() {
-                        page = Page::Online;
-                        battle = None;
-                    }
-                    online.server_down();
-                    break;
-                }
-            };
-            match event {
-                Event::Welcome => {
-                    online.connected = true;
-                    online.focus = 0;
-                    online.status.clear();
-                    online.send(Request::List);
-                }
-                Event::Rooms { rooms }
-                    if rooms.len() <= 64 && rooms.iter().all(|r| valid_room(r, roster.len())) =>
-                {
-                    online.rooms = rooms;
-                }
-                Event::Room { room, seat } if seat < 2 && valid_room(&room, roster.len()) => {
-                    if room.phase == Phase::Lobby {
-                        page = Page::Online;
-                        battle = None;
-                    }
-                    if room.phase != Phase::Selection || room.selected[seat] == online.picking {
-                        online.picking = None;
-                    }
-                    if room.phase != Phase::Countdown {
-                        online.countdown = 3;
-                    }
-                    online.seat = seat;
-                    online.room = Some(room);
-                    online.status.clear();
-                }
-                Event::Countdown { seconds } if seconds <= 3 => {
-                    online.countdown = seconds;
-                }
-                Event::Started { selected }
-                    if selected.iter().all(|i| *i < roster.len()) && online.room.is_some() =>
-                {
-                    battle = Some(BattleScreen::new(Battle::new(selected, &roster), true));
-                    online.closed = false;
-                    page = Page::Battle;
-                }
-                Event::Battle {
-                    round,
-                    battle: state,
-                } if online.room.as_ref().is_some_and(|r| {
-                    state.valid_snapshot(&roster, r.selected) && round == r.round + 1
-                }) =>
-                {
-                    if let Some(screen) = &mut battle {
-                        screen.receive(state);
-                    }
-                    if let Some(room) = &mut online.room {
-                        room.round = round;
-                    }
-                }
-                // The result is in: let it be watched to the end.
-                Event::Left { reason }
-                    if !reason.is_empty()
-                        && page == Page::Battle
-                        && battle.as_ref().is_some_and(BattleScreen::decided) =>
-                {
-                    online.closed = true;
-                }
-                Event::Left { reason } => {
-                    // No reason: the player asked to leave, so nothing needs saying.
-                    page = if !reason.is_empty() && (online.room.is_some() || page == Page::Battle)
-                    {
-                        disconnected_until = get_time() + 2.;
-                        Page::Disconnected
-                    } else {
-                        Page::Online
-                    };
-                    online.room = None;
-                    online.status = reason;
-                    battle = None;
-                }
-                Event::Error { message: error } => {
-                    // Refused before the welcome: let the player try again.
-                    if !online.connected {
-                        online.connection = None;
-                    }
-                    online.status = error;
-                }
-                _ => {
-                    online.status = "Invalid message from server".into();
-                    online.connection = None;
-                    online.connected = false;
-                    online.room = None;
-                    page = Page::Online;
-                    battle = None;
-                    break;
-                }
-            }
-        }
-        if !online.connected
-            && online.connection.is_some()
-            && get_time() - online.connecting_since > CONNECT_TIMEOUT
-        {
-            online.server_down();
-        }
+        online.poll(&roster, &mut page, &mut battle, &mut disconnected_until);
         let menu_scene = matches!(
             page,
             Page::Menu | Page::Play | Page::Options | Page::Credits
@@ -1234,11 +555,7 @@ async fn main() {
         }
         was_menu_scene = menu_scene;
         clear_background(INK);
-        set_camera(&Camera2D {
-            target: vec2(W / 2., H / 2.),
-            zoom: vec2(2. / W, 2. / H),
-            ..Default::default()
-        });
+        set_camera(&screen_camera());
         // Character select, offline or online: it has its own music and backdrop.
         let choosing = page == Page::Selection
             || (page == Page::Online
@@ -1308,173 +625,16 @@ async fn main() {
         let mut start_local_battle = false;
         match page {
             Page::Menu => {
-                // Cards slide up one after another, like the moves in battle.
-                let rise = |slot: Rect, order| {
-                    let y = slot.y + (1. - kit::arrival(age, order)) * 520.;
-                    Rect::new(slot.x, y, slot.w, slot.h)
-                };
-                if kit::menu_card(
-                    &ui,
-                    rise(Rect::new(330., 290., 440., 88.), 0),
-                    "Play",
-                    &kit::PLAY,
-                    kit::ATTACK,
-                    KeyCode::Enter,
-                ) {
-                    page = Page::Play;
-                }
-                kit::pixel_arrow(550., 248. + kit::idle(0, 8.), 6., 3., INK);
-                kit::pixel_arrow(550., 248. + kit::idle(0, 8.), 6., 0., ACCENT);
-                if kit::menu_card(
-                    &ui,
-                    rise(Rect::new(330., 394., 440., 68.), 1),
-                    "Options",
-                    &kit::GEAR,
-                    kit::WEAKEN,
-                    KeyCode::V,
-                ) {
-                    page = Page::Options;
-                }
-                if kit::menu_card(
-                    &ui,
-                    rise(Rect::new(330., 478., 440., 68.), 2),
-                    "Credits",
-                    &kit::STAR,
-                    kit::HEAL,
-                    KeyCode::C,
-                ) {
-                    page = Page::Credits;
-                }
-                // A browser tab cannot be closed by the game, so it has no Exit button.
-                if !cfg!(target_arch = "wasm32")
-                    && kit::menu_card(
-                        &ui,
-                        rise(Rect::new(330., 562., 440., 68.), 3),
-                        "Exit",
-                        &kit::DOOR,
-                        kit::ATTACK,
-                        KeyCode::Escape,
-                    )
-                {
+                if menus::main_menu(&ui, age, &mut page, &mut selection) {
                     break;
                 }
-                // The Play screen's two keys work from here too.
-                if is_key_pressed(KeyCode::O) {
-                    sound::play(Sfx::Click);
-                    selection = Selection::new();
-                    page = Page::Selection;
-                }
-                if is_key_pressed(KeyCode::N) {
-                    sound::play(Sfx::Click);
-                    page = Page::Online;
-                }
             }
-            Page::Play => {
-                for (side, (image, label, key, destination)) in [
-                    (
-                        "OfflineButton.png",
-                        "Offline Play",
-                        KeyCode::O,
-                        Page::Selection,
-                    ),
-                    ("OnlineButton.png", "Online Play", KeyCode::N, Page::Online),
-                ]
-                .into_iter()
-                .enumerate()
-                {
-                    let slide = (1. - kit::arrival(age, side)) * [-640., 640.][side];
-                    let slot = Rect::new([140., 570.][side] + slide, 290., 390., 340.);
-                    let hovered = Ui::hovered(slot);
-                    let color = kit::TEAM[side];
-                    let card = kit::card(slot, color, hovered);
-                    draw_rectangle(card.x + 4., card.y + 4., card.w - 8., 204., color);
-                    draw_rectangle(
-                        card.x + 4.,
-                        card.y + 4.,
-                        card.w - 8.,
-                        3.,
-                        kit::fade(WHITE, 0.3),
-                    );
-                    let centre = card.x + card.w / 2.;
-                    let hop = if hovered { kit::idle(0, 8.) } else { 0. };
-                    ui.image(
-                        &format!("assets/ui/MainMenuScene/{image}"),
-                        Rect::new(centre - 80., card.y + 26. - hop, 160., 160.),
-                        false,
-                        WHITE,
-                    );
-                    kit::banner(&ui, label, centre, card.y + 258., 24, CREAM);
-                    let cap = ui.keycap_width(key_name(key), 28.);
-                    ui.keycap(key_name(key), centre - cap / 2., card.y + 288., 28., true);
-                    if hovered {
-                        let y = slot.y - 44. + kit::idle(0, 8.);
-                        kit::pixel_arrow(centre, y, 6., 3., INK);
-                        kit::pixel_arrow(centre, y, 6., 0., ACCENT);
-                    }
-                    if (hovered && is_mouse_button_pressed(MouseButton::Left))
-                        || is_key_pressed(key)
-                    {
-                        sound::play(Sfx::Click);
-                        page = destination;
-                        if page == Page::Selection {
-                            selection = Selection::new();
-                        }
-                    }
-                }
-            }
-            Page::Options => {
-                let panel = Rect::new(220., 270., 660., 230.);
-                kit::section(&ui, panel, "Options", &kit::GEAR, kit::WEAKEN);
-                volume_control(
-                    &ui,
-                    &mut volume,
-                    Rect::new(panel.x + 40., panel.y + 72., panel.w - 80., 130.),
-                );
-            }
-            Page::Credits => {
-                let panel = Rect::new(220., 215., 660., 475.);
-                kit::section(&ui, panel, "Credits", &kit::STAR, kit::HEAL);
-                for (row, (role, name, color)) in [
-                    ("Moveset Concepts and Messages", "HVA", kit::ATTACK),
-                    ("Sprites", "Khushal", kit::BOOST),
-                    ("Characters", "Sabun Users and Co.", kit::WEAKEN),
-                    ("Everything Else (That Guy)", "Sohom", kit::HEAL),
-                ]
-                .into_iter()
-                .enumerate()
-                {
-                    let slot = Rect::new(
-                        panel.x + 24.,
-                        panel.y + 72. + row as f32 * 100.,
-                        panel.w - 48.,
-                        86.,
-                    );
-                    kit::card(slot, color, false);
-                    ui.body_centered(
-                        role,
-                        Rect::new(slot.x + 12., slot.y + 12., slot.w - 24., 26.),
-                        16,
-                        MUTED,
-                    );
-                    ui.body_centered(
-                        name,
-                        Rect::new(slot.x + 12., slot.y + 44., slot.w - 24., 30.),
-                        24,
-                        CREAM,
-                    );
-                }
-            }
+            Page::Play => menus::play(&ui, age, &mut page, &mut selection),
+            Page::Options => menus::options(&ui, &mut volume),
+            Page::Credits => menus::credits(&ui),
             Page::Online => online.draw(&ui, &roster, age),
             Page::Disconnected => {
-                draw_rectangle(0., 0., W, H, Color::new(0., 0., 0., 0.55));
-                let panel = Rect::new(200., 300., 700., 160.);
-                kit::section(&ui, panel, "Disconnected", &kit::DOOR, kit::ATTACK);
-                // It returns to the lobby by itself, two seconds on.
-                ui.body_centered(&online.status, Rect::new(224., 370., 652., 70.), 24, CREAM);
-                if get_time() >= disconnected_until {
-                    online.status.clear();
-                    page = Page::Online;
-                }
+                menus::disconnected(&ui, &mut online.status, disconnected_until, &mut page)
             }
             Page::Selection => {
                 if selection.draw(&ui, &roster, age) {
@@ -1534,7 +694,7 @@ async fn main() {
             && online.room.is_none()
             && if matches!(page, Page::Play | Page::Options | Page::Credits) {
                 ui.button(
-                    Rect::new(430., 722., 240., 44.),
+                    Rect::new(430., BOTTOM_ROW, 240., CONTROL),
                     "Back",
                     false,
                     true,
@@ -1542,7 +702,7 @@ async fn main() {
                 )
             } else {
                 ui.button(
-                    Rect::new(920., 20., 140., 40.),
+                    Rect::new(W - MARGIN - 160., MARGIN, 160., CONTROL),
                     "Back",
                     false,
                     true,
@@ -1568,12 +728,12 @@ async fn main() {
             _ => "",
         };
         if !hint.is_empty() {
-            draw_rectangle(0., 776., W, 24., INK);
+            draw_rectangle(0., H - HINT_BAR, W, HINT_BAR, INK);
             ui.keyline(
                 hint,
-                Rect::new(16., 776., W - 32., 24.),
+                Rect::new(MARGIN, H - HINT_BAR, W - 2. * MARGIN, HINT_BAR),
                 &ui.menu_font,
-                16,
+                TEXT,
                 WHITE,
                 20.,
             );

@@ -1,0 +1,90 @@
+{
+  "name": "Lundri",
+  "max_hp": 475,
+  "attack": 290,
+  "defense": 265,
+  "base_accuracy": 100,
+  "cooldown_message": "",
+  "moves": [
+    {
+      "name": "Dosa Undri",
+      "description": "Lundri Anna summons the power of the Rava Masala Dosa to recover his energy and spirit. Recovers 25% of total HP.",
+      "message": "Ayyo Baba!, Ay Lundri Anna is summoning the power of a Rava Masala Dosa ra. He looks ready to take (opp_name) to Maleshwaram Area and pop him with his gang. 25% HP Recovered!",
+      "recharge": false,
+      "accuracy": 100,
+      "heal": 25
+    },
+    {
+      "name": "Sober Fren",
+      "description": "Lundri gets the opponent to drink, and stays with him as the sober support as the opponent breaks down over all of life's troubles. Opponent loses ATK and DEF by 1 Stage but also Restores 10%.",
+      "message": "Lundri pulls out a Bottle of Alcohol and pours a drink to (opp_name). (opp_name) drinks the alcohol, Recovers 10% HP. But what's this ? He is breaking down in front of Lundri. Alcohol truly brings out the true self of people. (opp_name) loses Attack and Defense by 1 Stage.",
+      "recharge": false,
+      "accuracy": 100,
+      "opp_heal": 10,
+      "self_attack": 0,
+      "self_defense": 0,
+      "opp_attack": -1,
+      "opp_defense": -1
+    },
+    {
+      "name": "RCBakch*d",
+      "description": "Lundri gathers his trauma of being a RCB fan into his tears and sprays these toxic drops onto the opponent.  Deals moderate damage to the opponent.",
+      "message": "Royally Challenged Lundri remembers all the trauma that RCB has put him through and starts gathering it into his tears. (opp_name) hears faint sounds of \"Ee Sala Cup Namde\". Suddenly Lundri throws his toxic tears onto (opp_name), burning him!. (value) damage dealt!",
+      "recharge": false,
+      "accuracy": 100,
+      "damage": 70
+    },
+    {
+      "name": "Proper All Rounder",
+      "description": "Lundri uses his superior prowess in every sport and combines them to attack the opponent with a random sport equipment. Deals good damage, has a 50% chance for a random effect (-1 ATK or -1 DEF or Flinch) but also has a 25% chance to just fail completely.",
+      "message": "Sporty Boy Lundri channels up his skills in various sports inside him. Suddenly he summons a... Basketball and slams it onto the opponent. (value) damage dealt!",
+      "miss_message": "Sporty Boy Lundri channels up his skills in various sports inside him. Suddenly he summons a... Kabaddi Mat! Lundri starts muttering Kabaddi and gets a sliver of touch on (opp_name). Good news for him is that he gets a point!!!, Bad news is that a touch doesn't really hurt (opp_name), 0 damage dealt",
+      "recharge": false,
+      "accuracy": 75,
+      "damage": 90,
+      "opp_defense": 0,
+      "outcomes": [
+        {
+          "damage": 90,
+          "heal": 0,
+          "opp_heal": 0,
+          "opp_attack": 0,
+          "opp_defense": -1,
+          "flinch": 0,
+          "weight": 17,
+          "message": "Sporty Boy Lundri channels up his skills in various sports inside him. Suddenly he summons a... Magical cricket bat and ball plays a chaotic short ball straight onto (opp_name)'s face. The magic of the bat has left a random debuff on (opp_name)!"
+        },
+        {
+          "damage": 90,
+          "heal": 0,
+          "opp_heal": 0,
+          "opp_attack": -1,
+          "opp_defense": 0,
+          "flinch": 0,
+          "weight": 17,
+          "message": "Sporty Boy Lundri channels up his skills in various sports inside him. Suddenly he summons a... Magical cricket bat and ball plays a chaotic short ball straight onto (opp_name)'s face. The magic of the bat has left a random debuff on (opp_name)!"
+        },
+        {
+          "damage": 90,
+          "heal": 0,
+          "opp_heal": 0,
+          "opp_attack": 0,
+          "opp_defense": 0,
+          "flinch": 100,
+          "weight": 17,
+          "message": "Sporty Boy Lundri channels up his skills in various sports inside him. Suddenly he summons a... Basketball and slams it onto the opponent. (value) damage dealt!"
+        },
+        {
+          "damage": 90,
+          "heal": 0,
+          "opp_heal": 0,
+          "opp_attack": 0,
+          "opp_defense": 0,
+          "flinch": 0,
+          "weight": 48,
+          "message": "Sporty Boy Lundri channels up his skills in various sports inside him. Suddenly he summons a... Basketball and slams it onto the opponent. (value) damage dealt!"
+        }
+      ]
+    }
+  ]
+}
