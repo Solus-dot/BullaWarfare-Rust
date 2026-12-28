@@ -17,14 +17,14 @@
     },
     {
       "name": "Silly Pookie",
-      "description": "Uses his silliness to lull the opponent into a false sense of security,Lowers DEF of opponent by 1 stage and has a 20% flinch chance.",
-      "message": "Manas activates his inner silliness. Aww look at that silly little boy :3. (opp_name) thinks this will be easy, Defense dropped by 1.",
+      "description": "Uses his silliness to lull the opponent into a false sense of security, Lowers DEF of opponent by 2 stages and has a 20% flinch chance.",
+      "message": "Manas activates his inner silliness. Aww look at that silly little boy :3. (opp_name) thinks this will be easy, Defense dropped by 2.",
       "recharge": false,
       "accuracy": 100,
       "self_attack": 0,
       "self_defense": 0,
       "opp_attack": 0,
-      "opp_defense": -1,
+      "opp_defense": -2,
       "flinch": 20
     },
     {
