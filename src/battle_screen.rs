@@ -33,6 +33,8 @@ const SPEECH: Rect = Rect {
 };
 /// Seconds between a move starting and it landing.
 const IMPACT: f64 = 0.22;
+/// A finger resting on a move this long is reading it, not choosing it.
+const HOLD: f64 = 0.35;
 
 /// What the player asked for; the caller owns navigation and the network.
 pub enum Action {
@@ -119,6 +121,8 @@ pub struct BattleScreen {
     /// Whether the victory or defeat jingle has played.
     fanfare: bool,
     paused: bool,
+    /// The move card under a finger, and since when.
+    held: Option<(usize, f64)>,
 }
 
 /// Seconds a page of narration takes to type.
@@ -159,6 +163,7 @@ impl BattleScreen {
             finished_at: None,
             fanfare: false,
             paused: false,
+            held: None,
         }
     }
 
@@ -435,6 +440,20 @@ impl BattleScreen {
         }
         self.badge(ui);
         self.splashes(ui);
+        // Without an Esc key, pausing needs a button.
+        if crate::touch()
+            && !self.paused
+            && self.finished_at.is_none()
+            && ui.button(
+                Rect::new(490., 130., 120., CONTROL),
+                "Pause",
+                false,
+                true,
+                None,
+            )
+        {
+            self.paused = true;
+        }
 
         if self.paused {
             return self.pause_menu(ui, volume);
@@ -806,9 +825,14 @@ impl BattleScreen {
             if self.card(ui, m, i, slot) {
                 chosen = Some(i);
             }
-            if Ui::hovered(slot) {
+            // A pointer reads a move by hovering over it, a finger by holding it.
+            let reading = !crate::touch() || self.held_for().is_some_and(|time| time >= HOLD);
+            if reading && Ui::hovered(slot) {
                 hovered = Some((m, slot.x));
             }
+        }
+        if is_mouse_button_released(MouseButton::Left) {
+            self.held = None;
         }
         // Drawn last so every card stays behind the floating description.
         if let Some((m, x)) = hovered {
@@ -826,11 +850,30 @@ impl BattleScreen {
         None
     }
 
-    fn card(&self, ui: &Ui, m: &Move, index: usize, slot: Rect) -> bool {
+    /// How long the finger has rested on a move card.
+    fn held_for(&self) -> Option<f64> {
+        self.held.map(|(_, since)| self.clock - since)
+    }
+
+    fn card(&mut self, ui: &Ui, m: &Move, index: usize, slot: Rect) -> bool {
         let hovered = Ui::hovered(slot);
         let number = ["1", "2", "3", "4"][index];
         move_card(ui, m, slot, Some(number), hovered);
-        (hovered && is_mouse_button_pressed(MouseButton::Left))
+        let pressed = hovered && is_mouse_button_pressed(MouseButton::Left);
+        let clicked = if crate::touch() {
+            if pressed {
+                self.held = Some((index, self.clock));
+            }
+            // A tap chooses on the way up; a finger that stayed to read, or slid off,
+            // chooses nothing.
+            hovered
+                && is_mouse_button_released(MouseButton::Left)
+                && self.held.is_some_and(|(card, _)| card == index)
+                && self.held_for().is_some_and(|time| time < HOLD)
+        } else {
+            pressed
+        };
+        clicked
             || is_key_pressed([KeyCode::Key1, KeyCode::Key2, KeyCode::Key3, KeyCode::Key4][index])
     }
 

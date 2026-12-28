@@ -98,9 +98,20 @@
         }
     }
 
+    const touch = () => window.matchMedia("(pointer: coarse)").matches;
+
+    // Phones have no keyboard to type into the game with.
+    function prompt(question_ptr, question_len, value_ptr, value_len) {
+        return offer(window.prompt(read(question_ptr, question_len), read(value_ptr, value_len)));
+    }
+
     // Browsers play no sound until the visitor clicks or presses a key, so the
     // game waits behind a start screen and the music begins with it.
     function ready() {
+        // The engine measures the canvas only when the window says it resized, which a phone
+        // says before the page has settled after turning or going full screen. A stale size
+        // puts every touch in the wrong place, so follow the canvas itself.
+        new ResizeObserver(() => window.onresize()).observe(document.querySelector("#glcanvas"));
         const gate = document.querySelector("#loading");
         gate.textContent = "";
         gate.setAttribute("aria-label", "Click or press any key to start");
@@ -111,8 +122,19 @@
             // The game must not act on the key that dismisses this screen.
             event.preventDefault();
             event.stopImmediatePropagation();
+            // An iPhone on silent mutes a page's sound unless the page says it is playing
+            // media. Only Safari has this; it must be said before the sound starts.
+            if (touch() && navigator.audioSession) navigator.audioSession.type = "playback";
             audio_context.resume();
             started = true;
+            if (touch()) {
+                // The most room a phone can give, where it allows it (not on iPhones).
+                document.documentElement.requestFullscreen?.()
+                    ?.then(() => screen.orientation.lock?.("landscape"))
+                    ?.catch(() => {});
+                // A phone silences the game when it looks away; the next touch brings it back.
+                window.addEventListener("touchend", () => audio_context.resume(), true);
+            }
             window.removeEventListener("keydown", start, true);
             gate.remove();
             document.querySelector("#glcanvas").focus();
@@ -123,7 +145,7 @@
 
     miniquad_add_plugin({
         name: "bulla",
-        version: 2,
+        version: 3,
         register_plugin(importObject) {
             Object.assign(importObject.env, {
                 bulla_ws_connect: connect,
@@ -135,6 +157,8 @@
                 bulla_take: (ptr) => new Uint8Array(wasm_memory.buffer, ptr, pending.length).set(pending),
                 bulla_ready: ready,
                 bulla_started: () => (started ? 1 : 0),
+                bulla_touch: () => (touch() ? 1 : 0),
+                bulla_prompt: prompt,
             });
         },
     });

@@ -20,7 +20,11 @@ use macroquad::prelude::*;
 use online::Online;
 use select::Selection;
 use sound::Sfx;
-use std::{cell::Cell, collections::HashMap};
+use std::{
+    cell::Cell,
+    collections::HashMap,
+    sync::atomic::{AtomicBool, Ordering},
+};
 use theme::*;
 
 const W: f32 = 1100.;
@@ -61,12 +65,22 @@ fn key_name(key: KeyCode) -> &'static str {
     }
 }
 
+/// Whether the game is played by touch: a phone or tablet. Set once, at startup.
+static TOUCH: AtomicBool = AtomicBool::new(false);
+
+fn touch() -> bool {
+    TOUCH.load(Ordering::Relaxed)
+}
+
 fn config() -> Conf {
     Conf {
         window_title: "BullaWarfare".into(),
         window_width: W as i32,
         window_height: H as i32,
         window_resizable: false,
+        // Phones pack three screen pixels into each of the page's; without this the
+        // lettering is scaled up into mush.
+        high_dpi: cfg!(target_arch = "wasm32"),
         ..Default::default()
     }
 }
@@ -156,7 +170,11 @@ impl Ui {
         if height >= 28. { 16 } else { 8 }
     }
 
+    /// How wide a key is drawn: nothing on a touch screen, which has none to press.
     fn keycap_width(&self, name: &str, height: f32) -> f32 {
+        if touch() {
+            return 0.;
+        }
         if matches!(name, "Left" | "Right" | "Up" | "Down") {
             height
         } else {
@@ -166,6 +184,9 @@ impl Ui {
 
     /// A keyboard key with `name` on its raised face; the four arrows are drawn.
     fn keycap(&self, name: &str, x: f32, y: f32, height: f32, enabled: bool) {
+        if touch() {
+            return;
+        }
         let width = self.keycap_width(name, height);
         let (x, y) = (x.round(), y.round());
         // Outline with clipped corners, a coloured border, then a face sitting high.
@@ -262,7 +283,7 @@ impl Ui {
         color: Color,
         enabled: bool,
     ) {
-        let Some(key) = key else {
+        let Some(key) = key.filter(|_| !touch()) else {
             self.body_centered(label, rect, size, color);
             return;
         };
@@ -370,6 +391,12 @@ impl Ui {
     }
 
     fn hovered(rect: Rect) -> bool {
+        // A lifted finger is nowhere, though its last position stays behind. Ask the touches,
+        // not the mouse they stand in for: a touch the phone takes back (a swipe from the
+        // edge) never lifts the mouse button.
+        if touch() && touches().is_empty() {
+            return false;
+        }
         let mouse = mouse_position();
         rect.contains(vec2(
             mouse.0 * W / screen_width(),
@@ -385,7 +412,15 @@ impl Ui {
         enabled: bool,
         key: Option<KeyCode>,
     ) -> bool {
-        let hovered = enabled && Self::hovered(rect);
+        // A finger is less exact than a pointer: buttons also take a near miss.
+        let near = if touch() { 6. } else { 0. };
+        let reach = Rect::new(
+            rect.x - near,
+            rect.y - near,
+            rect.w + 2. * near,
+            rect.h + 2. * near,
+        );
+        let hovered = enabled && Self::hovered(reach);
         // The same card the battle deals its moves on.
         let edge = if selected { ACCENT } else { EDGE };
         let face = if enabled {
@@ -519,13 +554,18 @@ async fn main() {
     // and music then wait for the click that does.
     #[cfg(target_arch = "wasm32")]
     {
+        TOUCH.store(web::touch(), Ordering::Relaxed);
         web::ready();
         while !web::started() {
             // Drawn here so it matches the game; the page only catches the first press.
             clear_background(INK);
             set_camera(&screen_camera());
             ui.keyline(
-                "Click or press [any key] to start",
+                if touch() {
+                    "Tap to start"
+                } else {
+                    "Click or press [any key] to start"
+                },
                 Rect::new(0., 0., W, H),
                 &ui.font,
                 TEXT,
@@ -727,7 +767,7 @@ async fn main() {
             Page::Online if choosing_online => ARROWS,
             _ => "",
         };
-        if !hint.is_empty() {
+        if !hint.is_empty() && !touch() {
             draw_rectangle(0., H - HINT_BAR, W, HINT_BAR, INK);
             ui.keyline(
                 hint,

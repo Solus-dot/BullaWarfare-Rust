@@ -45,7 +45,9 @@ This writes a static site to `dist/web` and zips it to `dist/bulla-web.zip`. To 
 
 Pushing to `main` builds and publishes this site to GitHub Pages (`.github/workflows/pages.yml`).
 
-The page only contains the game. Online play still needs `lobby-server` running, reached over `wss://` from an `https://` page. Browser and desktop players can share a room. Preferences are kept in the browser's local storage. The browser version has no Exit button and needs a keyboard. It opens behind a start screen: browsers play no sound until you click or press a key.
+The page only contains the game. Online play still needs `lobby-server` running, reached over `wss://` from an `https://` page. Browser and desktop players can share a room. Preferences are kept in the browser's local storage. The browser version has no Exit button. It opens behind a start screen: browsers play no sound until you click or press a key.
+
+It also plays on phones and tablets, held sideways. Key hints are replaced by touch controls: tap a move to use it or hold it to read what it does, tap the speech box to move the text along, and use the Pause button in a battle. Tapping a name or room code field opens the phone's own text box. Android goes full screen on the first tap; on an iPhone, adding the page to the home screen hides the browser's bars.
 
 ## Controls
 

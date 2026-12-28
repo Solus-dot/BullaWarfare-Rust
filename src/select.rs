@@ -277,9 +277,11 @@ pub fn panel(
     };
     // Slim buttons showing just their key, either side of the move.
     const ARROW_WIDTH: f32 = 28.;
+    // Without keys to show, they point which way they go.
+    let (back, on) = if crate::touch() { ("<", ">") } else { ("", "") };
     if ui.button(
         Rect::new(left, 488., ARROW_WIDTH, 84.),
-        "",
+        back,
         false,
         true,
         Some(keys[0]),
@@ -288,7 +290,7 @@ pub fn panel(
     }
     if ui.button(
         Rect::new(right - ARROW_WIDTH, 488., ARROW_WIDTH, 84.),
-        "",
+        on,
         false,
         true,
         Some(keys[1]),

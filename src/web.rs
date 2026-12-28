@@ -11,12 +11,38 @@ unsafe extern "C" {
     fn bulla_take(to: *mut u8);
     fn bulla_ready();
     fn bulla_started() -> i32;
+    fn bulla_touch() -> i32;
+    fn bulla_prompt(
+        question: *const u8,
+        question_len: usize,
+        value: *const u8,
+        value_len: usize,
+    ) -> i32;
 }
 
 /// Lets the loader check that bulla.js matches this build.
 #[unsafe(no_mangle)]
 pub extern "C" fn bulla_crate_version() -> u32 {
-    2
+    3
+}
+
+/// Whether the page is being touched rather than pointed at: a phone or tablet.
+pub fn touch() -> bool {
+    // SAFETY: takes no pointers.
+    unsafe { bulla_touch() != 0 }
+}
+
+/// Asks for a line of text with the browser's own box. `None` if the player cancels.
+pub fn prompt(question: &str, value: &str) -> Option<String> {
+    // SAFETY: both strings outlive the call, and JavaScript copies them.
+    take(unsafe {
+        bulla_prompt(
+            question.as_ptr(),
+            question.len(),
+            value.as_ptr(),
+            value.len(),
+        )
+    })
 }
 
 fn take(len: i32) -> Option<String> {

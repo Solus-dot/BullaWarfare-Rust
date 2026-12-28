@@ -204,6 +204,23 @@ impl Online {
         if Ui::hovered(rect) && is_mouse_button_pressed(MouseButton::Left) {
             *focus = field;
         }
+        // A phone's keyboard only opens for the page, so it asks in a box of its own. On
+        // release, or the lifted finger would be lost to that box.
+        #[cfg(target_arch = "wasm32")]
+        if crate::touch() && Ui::hovered(rect) && is_mouse_button_released(MouseButton::Left) {
+            let question = match field {
+                2 => "Your name",
+                3 => "Room name",
+                _ => "Room code",
+            };
+            if let Some(typed) = crate::web::prompt(question, value) {
+                *value = typed
+                    .chars()
+                    .filter(|c| !c.is_control())
+                    .take(limit)
+                    .collect();
+            }
+        }
         kit::well(rect, if *focus == field { ACCENT } else { EDGE });
         if *focus == field {
             let command = [

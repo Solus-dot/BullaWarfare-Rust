@@ -2,7 +2,11 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- No zooming: a double tap or a pinch would leave the game half off the screen. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <!-- Added to the home screen, it opens without the browser's bars. -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
     <title>BullaWarfare</title>
     <style>
         html, body {
@@ -10,6 +14,12 @@
             height: 100%;
             overflow: hidden;
             background: rgb(15, 23, 42);
+            /* A finger on the page is a finger on the game, never a scroll or a selection. */
+            touch-action: none;
+            overscroll-behavior: none;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
         }
         body {
             display: flex;
@@ -26,6 +36,9 @@
         canvas {
             width: min(100vw, 137.5vh);
             height: min(100vh, 72.7272vw);
+            /* The height that is left while a phone's browser bars are showing. */
+            width: min(100vw, 137.5dvh);
+            height: min(100dvh, 72.7272vw);
             outline: none;
             /* Not the border's: the game scales its own pixels. */
             image-rendering: auto;
@@ -42,10 +55,28 @@
             pointer-events: auto;
             cursor: pointer;
         }
+        /* The game is wide, so a phone held upright is asked to turn. */
+        #turn {
+            display: none;
+        }
+        @media (orientation: portrait) and (pointer: coarse) {
+            #turn {
+                display: flex;
+                position: fixed;
+                inset: 0;
+                z-index: 1;
+                align-items: center;
+                justify-content: center;
+                padding: 32px;
+                text-align: center;
+                background: rgb(15, 23, 42);
+            }
+        }
     </style>
 </head>
 <body>
     <div id="loading">Loading BullaWarfare...</div>
+    <div id="turn">Turn your phone sideways to play.</div>
     <canvas id="glcanvas" tabindex="1"></canvas>
     <script src="gl.js"></script>
     <script src="audio.js"></script>
