@@ -2,11 +2,23 @@
 //! fighters in character select order, and each one has a folder of that name holding
 //! `character.json` and `sprite.png`.
 
-use std::{env, fs, path::Path};
+use std::{env, fs, path::Path, process::Command};
 
 fn main() {
     // Cargo watches everything under a directory.
     println!("cargo::rerun-if-changed=assets/characters");
+    // Shown on the main menu, so anyone can tell which build they are running.
+    println!("cargo::rerun-if-changed=.git/logs/HEAD");
+    let commit = Command::new("git")
+        .args(["rev-parse", "--short", "HEAD"])
+        .output()
+        .ok()
+        .filter(|git| git.status.success())
+        .and_then(|git| String::from_utf8(git.stdout).ok());
+    println!(
+        "cargo::rustc-env=COMMIT={}",
+        commit.as_deref().map_or("unknown", str::trim)
+    );
     let root = Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).join("assets/characters");
     let roster = fs::read_to_string(root.join("roster.json")).expect("cannot read roster.json");
     // JSON has no comments of its own, so whole-line `//` ones are dropped first.

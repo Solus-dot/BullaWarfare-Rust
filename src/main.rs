@@ -755,6 +755,19 @@ async fn main() {
                 20.,
             );
         }
+        if page == Page::Menu {
+            const VERSION: &str = concat!("v ", env!("COMMIT"));
+            let width = kit::measure(VERSION, &ui.menu_font, TEXT).width;
+            let (x, y) = (W - MARGIN - width, H - MARGIN);
+            for (offset, color) in [(2., INK), (0., CREAM)] {
+                draw_text_ex(
+                    VERSION,
+                    x + offset,
+                    y + offset,
+                    kit::lettering(&ui.menu_font, TEXT, color),
+                );
+            }
+        }
         while get_char_pressed().is_some() {}
         effects.flush(f32::from(volume) / 100.);
         next_frame().await;
