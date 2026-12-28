@@ -98,6 +98,11 @@
         }
     }
 
+    // Draw at one or two screen pixels for each of the page's. Phones report up to four,
+    // which costs memory and leaves the pixel fonts between their whole sizes.
+    const density = window.devicePixelRatio > 1.25 ? 2 : 1;
+    Object.defineProperty(window, "devicePixelRatio", { get: () => density });
+
     const touch = () => window.matchMedia("(pointer: coarse)").matches;
 
     // Phones have no keyboard to type into the game with.

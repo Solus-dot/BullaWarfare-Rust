@@ -2,9 +2,9 @@
 //! Combat rules live in battle.rs; this only plays back what they report.
 
 use crate::kit::{
-    GEAR, PIXEL, banner, card, chip, chip_width, ease_out, fade, frame, glow, label_bar, move_card,
-    move_style, pixel_arrow, pixel_ellipse, platform, prose, section, shadow, snap, struck, versus,
-    well,
+    GEAR, PIXEL, banner, card, chip, chip_width, ease_out, fade, frame, glow, label_bar, lettering,
+    measure, move_card, move_style, pixel_arrow, pixel_ellipse, platform, prose, section, shadow,
+    snap, struck, versus, well,
 };
 use crate::menus::volume_control;
 use crate::sound::{self, Sfx};
@@ -719,17 +719,12 @@ impl BattleScreen {
             );
         }
         let health = format!("{} / {}", side.bar.round(), c.max_hp);
-        let health_width = measure_text(&health, Some(&ui.menu_font), TEXT, 1.).width;
+        let health_width = measure(&health, &ui.menu_font, TEXT).width;
         draw_text_ex(
             &health,
             place(TEXT_X, health_width),
             rect.y + 92.,
-            TextParams {
-                font: Some(&ui.menu_font),
-                font_size: TEXT,
-                color: CREAM,
-                ..Default::default()
-            },
+            lettering(&ui.menu_font, TEXT, CREAM),
         );
         // Status tags hang below the plate, and only for what differs from normal.
         let mut tags = Vec::new();

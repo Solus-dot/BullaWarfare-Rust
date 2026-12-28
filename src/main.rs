@@ -100,20 +100,15 @@ struct Ui {
 impl Ui {
     fn centered(&self, text: &str, rect: Rect, font: &Font, size: u16, color: Color) {
         let mut size = size;
-        while size > 8 && measure_text(text, Some(font), size, 1.).width > rect.w - 24. {
+        while size > 8 && kit::measure(text, font, size).width > rect.w - 24. {
             size -= 1;
         }
-        let bounds = measure_text(text, Some(font), size, 1.);
+        let bounds = kit::measure(text, font, size);
         draw_text_ex(
             text,
             (rect.x + (rect.w - bounds.width) / 2.).round(),
             (rect.y + (rect.h - bounds.height) / 2. + bounds.offset_y).round(),
-            TextParams {
-                font: Some(font),
-                font_size: size,
-                color,
-                ..Default::default()
-            },
+            kit::lettering(font, size, color),
         );
     }
 
@@ -136,12 +131,12 @@ impl Ui {
         let letter = |c: char, buffer: &mut [u8; 4]| {
             let letter_size = if c.is_uppercase() { size } else { small };
             let text: &str = c.to_ascii_uppercase().encode_utf8(buffer);
-            let advance = measure_text(text, Some(&self.jersey), letter_size, 1.).width;
+            let advance = kit::measure(text, &self.jersey, letter_size).width;
             (letter_size, advance * stretch + bold)
         };
         let mut buffer = [0; 4];
         let width: f32 = NAME.chars().map(|c| letter(c, &mut buffer).1).sum();
-        let cap = measure_text("B", Some(&self.jersey), size, 1.).offset_y;
+        let cap = kit::measure("B", &self.jersey, size).offset_y;
         let baseline = (rect.y + (rect.h + cap) / 2.).round();
         let mut x = rect.x + (rect.w - width) / 2.;
         for c in NAME.chars() {
@@ -153,11 +148,8 @@ impl Ui {
                     (x + dx).round(),
                     baseline + dy.round(),
                     TextParams {
-                        font: Some(&self.jersey),
-                        font_size: letter_size,
                         font_scale_aspect: stretch,
-                        color,
-                        ..Default::default()
+                        ..kit::lettering(&self.jersey, letter_size, color)
                     },
                 );
             }
@@ -245,11 +237,11 @@ impl Ui {
             if i % 2 == 1 {
                 self.keycap_width(part, key_height) + CAP_GAP
             } else {
-                measure_text(part, Some(font), size, 1.).width
+                kit::measure(part, font, size).width
             }
         };
         let width: f32 = parts().map(advance).sum();
-        let cap = measure_text("H", Some(font), size, 1.).offset_y;
+        let cap = kit::measure("H", font, size).offset_y;
         let baseline = (rect.y + (rect.h + cap) / 2.).round();
         let mut x = (rect.x + (rect.w - width) / 2.).round();
         for (i, part) in parts() {
@@ -257,17 +249,7 @@ impl Ui {
                 let y = rect.y + (rect.h - key_height) / 2.;
                 self.keycap(part, x, y, key_height, true);
             } else {
-                draw_text_ex(
-                    part,
-                    x,
-                    baseline,
-                    TextParams {
-                        font: Some(font),
-                        font_size: size,
-                        color,
-                        ..Default::default()
-                    },
-                );
+                draw_text_ex(part, x, baseline, kit::lettering(font, size, color));
             }
             x += advance((i, part));
         }
@@ -309,17 +291,12 @@ impl Ui {
             s,
             x.round(),
             y.round(),
-            TextParams {
-                font: Some(&self.font),
-                font_size: size,
-                color,
-                ..Default::default()
-            },
+            kit::lettering(&self.font, size, color),
         );
     }
 
     fn body_width(&self, s: &str, size: u16) -> f32 {
-        measure_text(s, Some(&self.font), size, 1.).width
+        kit::measure(s, &self.font, size).width
     }
 
     /// The largest size, stepping down from `size` by 8, at which `s` fits `width`.
@@ -353,7 +330,7 @@ impl Ui {
                 } else {
                     format!("{line} {word}")
                 };
-                if measure_text(&next, Some(font), size, 1.).width > width && !line.is_empty() {
+                if kit::measure(&next, font, size).width > width && !line.is_empty() {
                     lines.push(line);
                     line = word.to_owned();
                 } else {

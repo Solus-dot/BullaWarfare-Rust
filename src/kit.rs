@@ -97,6 +97,30 @@ pub fn pixel_arrow(x: f32, y: f32, block: f32, grow: f32, color: Color) {
     }
 }
 
+/// How to ask macroquad for letters `size` tall in the game's own units.
+///
+/// Left alone it makes them again as many times larger as the screen is dense. On a phone
+/// that outgrows the largest sheet its graphics chip can hold, and text turns into black
+/// boxes. So ask for them at about `size`, and let them be drawn up to the screen.
+pub fn lettering(font: &Font, size: u16, color: Color) -> TextParams<'_> {
+    let dpi = screen_dpi_scale();
+    let small = (f32::from(size) / dpi).ceil();
+    TextParams {
+        font: Some(font),
+        font_size: small as u16,
+        // Macroquad rounds up to a whole size; the scale takes that back off.
+        font_scale: f32::from(size) * dpi / (small * dpi).ceil(),
+        color,
+        ..Default::default()
+    }
+}
+
+/// What `text` in `lettering` measures.
+pub fn measure(text: &str, font: &Font, size: u16) -> TextDimensions {
+    let params = lettering(font, size, WHITE);
+    measure_text(text, params.font, params.font_size, params.font_scale)
+}
+
 pub fn ease_out(t: f32) -> f32 {
     1. - (1. - t.clamp(0., 1.)).powi(3)
 }
@@ -137,7 +161,7 @@ pub fn chip(ui: &Ui, text: &str, x: f32, y: f32, size: u16, fill: Color) -> f32 
 }
 
 pub fn chip_width(ui: &Ui, text: &str, size: u16) -> f32 {
-    (measure_text(text, Some(&ui.menu_font), size, 1.).width + 14.).round()
+    (measure(text, &ui.menu_font, size).width + 14.).round()
 }
 
 pub fn icon(rows: &Icon, x: f32, y: f32, pixel: f32, color: Color) {
@@ -410,12 +434,7 @@ pub fn prose(ui: &Ui, lines: &[String], x: f32, y: f32) {
             line,
             x.round(),
             (y + row as f32 * PROSE_LINE).round(),
-            TextParams {
-                font: Some(&ui.menu_font),
-                font_size: TEXT,
-                color: CREAM,
-                ..Default::default()
-            },
+            lettering(&ui.menu_font, TEXT, CREAM),
         );
     }
 }
