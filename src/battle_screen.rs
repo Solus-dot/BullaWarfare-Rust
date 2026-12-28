@@ -416,9 +416,9 @@ impl BattleScreen {
         self.update(ui, roster, dt);
 
         let chooser = self.battle.turn;
-        let choosing = !self.reading
-            && self.pending.is_empty()
-            && self.battle.winner.is_none()
+        // Someone's move is awaited; `choosing` when it is for this screen to make it.
+        let deciding = !self.reading && self.pending.is_empty() && self.battle.winner.is_none();
+        let choosing = deciding
             && net
                 .as_ref()
                 .is_none_or(|n| n.seat == chooser && !self.submitted);
@@ -430,12 +430,13 @@ impl BattleScreen {
 
         self.arena(ui);
         for seat in 0..2 {
-            self.fighter(ui, roster, seat, choosing && chooser == seat);
+            // The arrow shows both players whose turn it is, not just the one choosing.
+            self.fighter(ui, roster, seat, deciding && chooser == seat);
         }
         self.effects(ui);
         for seat in 0..2 {
             let owner = net.as_ref().and_then(|n| n.players[seat].as_deref());
-            let active = (choosing && chooser == seat) || self.actor() == Some(seat);
+            let active = (deciding && chooser == seat) || self.actor() == Some(seat);
             self.plate(ui, roster, seat, owner, active);
         }
         self.badge(ui);
@@ -506,7 +507,7 @@ impl BattleScreen {
         }
     }
 
-    fn fighter(&self, ui: &Ui, roster: &[Character], seat: usize, choosing: bool) {
+    fn fighter(&self, ui: &Ui, roster: &[Character], seat: usize, deciding: bool) {
         let side = &self.sides[seat];
         // Every pose is picked from this stepped time, never from the smooth clock.
         let time = (self.clock * FRAMES).floor() / FRAMES;
@@ -581,7 +582,7 @@ impl BattleScreen {
                 },
             );
         }
-        if choosing {
+        if deciding {
             let y = FLOOR - FIGHTER - 24.
                 + if (time * 4.) as u64 % 2 == 0 {
                     0.
