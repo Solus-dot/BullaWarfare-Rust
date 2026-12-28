@@ -24,6 +24,11 @@ const HELLO_TIME: Duration = Duration::from_secs(10);
 const IDLE_TIME: Duration = Duration::from_secs(15 * 60);
 /// Bytes a connection may send per second. Real players send a few hundred.
 const BYTES_PER_SECOND: usize = 131_072;
+/// Wrong room codes one address may try in `MISS_TIME` before it may not join at all until
+/// that has passed, so private rooms cannot be found by guessing. Counted by address,
+/// because a guesser can always reconnect.
+const MAX_MISSES: u8 = 5;
+const MISS_TIME: Duration = Duration::from_secs(60);
 
 struct Peer {
     send: SyncSender<Event>,
@@ -50,6 +55,8 @@ struct Server {
     roster: Vec<battle::Character>,
     /// Peers that stopped taking messages, dropped once the current work is done.
     stuck: Vec<u64>,
+    /// Wrong room codes by address, and when the count began.
+    misses: HashMap<IpAddr, (u8, Instant)>,
 }
 
 impl Server {
@@ -136,6 +143,7 @@ impl Server {
         }
         let name = peer.name.clone().ok_or("Introduce yourself first")?;
         let code = peer.room.clone();
+        let address = peer.address;
         match request {
             Request::List => {
                 let rooms = self
@@ -192,8 +200,25 @@ impl Server {
                 if code.is_some() || wanted.len() != 6 {
                     return Err("Invalid room code".into());
                 }
+                if address
+                    .and_then(|ip| self.misses.get(&ip))
+                    .is_some_and(|&(count, since)| {
+                        count >= MAX_MISSES && since.elapsed() < MISS_TIME
+                    })
+                {
+                    return Err("Too many wrong codes: wait a minute".into());
+                }
                 let wanted = wanted.to_ascii_uppercase();
-                let room = self.rooms.get_mut(&wanted).ok_or("Room not found")?;
+                let Some(room) = self.rooms.get_mut(&wanted) else {
+                    if let Some(ip) = address {
+                        let (count, since) = self.misses.entry(ip).or_insert((0, Instant::now()));
+                        if since.elapsed() >= MISS_TIME {
+                            (*count, *since) = (0, Instant::now());
+                        }
+                        *count = count.saturating_add(1);
+                    }
+                    return Err("Room not found".into());
+                };
                 if room.peers[1].is_some() || room.view.phase != Phase::Lobby {
                     return Err("Room is full or already playing".into());
                 }
@@ -318,6 +343,8 @@ impl Server {
     }
 
     fn tick(&mut self) {
+        self.misses
+            .retain(|_, (_, since)| since.elapsed() < MISS_TIME);
         let expired: Vec<_> = self
             .peers
             .iter()
@@ -488,6 +515,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         rooms: HashMap::new(),
         roster: battle::load_characters()?,
         stuck: Vec::new(),
+        misses: HashMap::new(),
     };
     // Connections not yet through the handshake, oldest first.
     let mut pending: VecDeque<(u64, TcpStream)> = VecDeque::new();
