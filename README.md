@@ -43,7 +43,7 @@ rustup target add wasm32-unknown-unknown   # once
 
 This writes a static site to `dist/web` and zips it to `dist/bulla-web.zip`. To try it locally, run `python3 -m http.server -d dist/web` and open the address it prints. To publish it, upload the zip to a static host such as itch.io.
 
-Pushing to `main` builds and publishes this site to GitHub Pages (`.github/workflows/pages.yml`).
+Pushing to `main` builds and publishes this site to GitHub Pages (`.github/workflows/pages.yml`). The main menu's bottom corner shows the commit the game was built from. A browser may keep the old page for up to ten minutes after an update; an ordinary reload gets the new one.
 
 The page only contains the game. Online play still needs `lobby-server` running, reached over `wss://` from an `https://` page. Browser and desktop players can share a room. Preferences are kept in the browser's local storage. The browser version has no Exit button. It opens behind a start screen: browsers play no sound until you click or press a key.
 
