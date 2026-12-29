@@ -56,7 +56,7 @@
     "description": "JAI SHRI RAM! The ground shakes as Aditya gathers every last bit of power. He charges for one turn, then fires a blast that splits the arena. Raise your guard or be erased.",
     "message": "Jai Shri Ram! The final Ramehameha tears across the arena for (value) damage!",
     "accuracy": 100,
-    "damage": 185,
+    "damage": 240,
     "special": "charge"
   }
 }

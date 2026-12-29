@@ -1,6 +1,6 @@
 {
   "name": "Shubh",
-  "max_hp": 440,
+  "max_hp": 400,
   "attack": 310,
   "defense": 260,
   "base_accuracy": 100,
