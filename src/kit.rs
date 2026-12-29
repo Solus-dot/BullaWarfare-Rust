@@ -269,7 +269,6 @@ pub fn move_tags(m: &Move) -> Vec<(String, Color)> {
             Special::TenPointer => "SURE CRIT x2",
             Special::AllIn => "COIN TOSS",
             Special::Comeback => "LOW HP = MORE",
-            Special::Freeze => "FREEZE",
         };
         tags.push((text.into(), BOOST));
     }

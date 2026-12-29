@@ -365,7 +365,6 @@ impl BattleScreen {
                 (new.guarding && !old.guarding, "GUARD!", BOOST),
                 (new.confused > old.confused, "CONFUSED!", WEAKEN),
                 (new.bites > old.bites, "SWARMED!", BAD),
-                (new.frozen > old.frozen, "FROZEN!", BOOST),
             ] {
                 if gained {
                     self.popup(seat, row, word.into(), color, 24);
@@ -607,9 +606,6 @@ impl BattleScreen {
             tint = GREEN;
         }
         let shown = &side.shown;
-        if shown.frozen > 0 && tint == WHITE {
-            tint = SKYBLUE;
-        }
         if shown.charging {
             if self.battle.signature(seat, roster).special == Some(Special::Summit) {
                 offset.y -= 120.;
@@ -658,13 +654,6 @@ impl BattleScreen {
         if shown.guarding {
             pixel_ellipse(centre, FLOOR - 100., vec2(128., 112.), fade(BOOST, 0.3));
         }
-        if shown.frozen > 0 {
-            for i in 0..26 {
-                let x = centre - 130. + (i * 53 % 260) as f32;
-                let y = FLOOR - 250. + (time * 70. + (i * 41) as f32) % 250.;
-                draw_rectangle(snap(x), snap(y), PIXEL, PIXEL, WHITE);
-            }
-        }
         for i in 0..shown.bites * 3 {
             let turn = time * 5. + f32::from(i) * 2.3;
             let at = vec2(
@@ -692,6 +681,17 @@ impl BattleScreen {
     }
 
     fn effects(&self, ui: &Ui) {
+        // Shubh's midwinter: a short flurry over the arena.
+        if let Some((name, at)) = &self.shout
+            && name == "IN THE BLEAK MIDWINTER"
+            && self.clock - at < 2.5
+        {
+            for i in 0..90 {
+                let x = (i * 197 % 1100) as f32;
+                let y = ((self.clock - at) as f32 * 160. + (i * 41) as f32) % FLOOR;
+                draw_rectangle(snap(x), snap(y), PIXEL, PIXEL, fade(WHITE, 0.85));
+            }
+        }
         if let Some((seat, at)) = self.hand
             && self.clock - at < 0.9
         {
@@ -905,7 +905,6 @@ impl BattleScreen {
             (fighter.sure > 0, "SURE CRIT", HEAL),
             (fighter.confused > 0, "CONFUSED", WEAKEN),
             (fighter.bites > 0, "SWARMED", BAD),
-            (fighter.frozen > 0, "FROZEN", BOOST),
         ] {
             if applies {
                 tags.push((text.into(), color));

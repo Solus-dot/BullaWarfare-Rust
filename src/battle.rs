@@ -33,8 +33,6 @@ pub enum Special {
     AllIn,
     /// Stronger the less health is left.
     Comeback,
-    /// The foe cannot heal or gain stats for three turns.
-    Freeze,
 }
 
 #[derive(Deserialize)]
@@ -168,13 +166,7 @@ impl Move {
             || self.flinch > 0
             || matches!(
                 self.special,
-                Some(
-                    Special::Confuse
-                        | Special::Vest
-                        | Special::Monsoon
-                        | Special::AllIn
-                        | Special::Freeze
-                )
+                Some(Special::Confuse | Special::Vest | Special::Monsoon | Special::AllIn)
             )
     }
 
@@ -240,8 +232,6 @@ pub struct Fighter {
     pub sure: u8,
     /// The next attack is doubled.
     pub doubled: bool,
-    /// Turns without healing or stat gains.
-    pub frozen: u8,
     /// The signature is on its way.
     pub charging: bool,
 }
@@ -262,7 +252,6 @@ impl Fighter {
             bites: 0,
             sure: 0,
             doubled: false,
-            frozen: 0,
             charging: false,
         }
     }
@@ -338,7 +327,6 @@ impl Battle {
                                     && f.confused <= 2
                                     && f.bites <= 3
                                     && f.sure <= 2
-                                    && f.frozen <= 3
                             })
                     })
                 })
@@ -352,12 +340,8 @@ impl Battle {
 
     fn apply_stats(&mut self, actor: usize, m: &Move) {
         let f = &mut self.fighters[actor];
-        let gain = |stages: i8| {
-            if f.frozen > 0 { stages.min(0) } else { stages }
-        };
-        let (attack, defense) = (gain(m.self_attack), gain(m.self_defense));
-        f.attack_stage = (f.attack_stage + attack).clamp(-6, 6);
-        f.defense_stage = (f.defense_stage + defense).clamp(-6, 6);
+        f.attack_stage = (f.attack_stage + m.self_attack).clamp(-6, 6);
+        f.defense_stage = (f.defense_stage + m.self_defense).clamp(-6, 6);
         let f = &mut self.fighters[1 - actor];
         f.attack_stage = (f.attack_stage + m.opp_attack).clamp(-6, 6);
         f.defense_stage = (f.defense_stage + m.opp_defense).clamp(-6, 6);
@@ -366,10 +350,8 @@ impl Battle {
     fn apply_healing(&mut self, actor: usize, m: &Move, roster: &[Character]) {
         for (seat, percent) in [(actor, m.heal), (1 - actor, m.opp_heal)] {
             let f = &mut self.fighters[seat];
-            if f.frozen == 0 {
-                let max_hp = roster[f.character].max_hp;
-                f.hp = (f.hp + i32::from(percent) * max_hp / 100).min(max_hp);
-            }
+            let max_hp = roster[f.character].max_hp;
+            f.hp = (f.hp + i32::from(percent) * max_hp / 100).min(max_hp);
         }
     }
 
@@ -561,7 +543,6 @@ impl Battle {
                 Some(Special::Monsoon) => self.fighters[target].bites = 3,
                 Some(Special::Bhains) => self.fighters[actor].doubled = true,
                 Some(Special::TenPointer) => self.fighters[actor].sure = 2,
-                Some(Special::Freeze) => self.fighters[target].frozen = 3,
                 Some(Special::Vest) => {
                     let attack = self.fighters[target].attack_stage.max(0);
                     let defense = self.fighters[target].defense_stage.max(0);
@@ -619,7 +600,6 @@ impl Battle {
         while !self.settle() {
             let done = self.turn;
             let f = &mut self.fighters[done];
-            f.frozen = f.frozen.saturating_sub(1);
             if f.bites > 0 {
                 f.bites -= 1;
                 f.hp = (f.hp - BITE).max(0);
@@ -759,15 +739,22 @@ mod tests {
     }
 
     #[test]
-    fn the_frozen_neither_heal_nor_grow() {
-        let (mut b, roster) = battle("Aryavart", "Shubh");
-        b.fighters[0].frozen = 3;
-        b.fighters[0].hp = 100;
-        b.act(0, &roster, steady);
-        assert_eq!(
-            (b.fighters[0].attack_stage, b.fighters[0].defense_stage),
-            (0, 0)
-        );
-        assert_eq!(b.fighters[0].frozen, 2);
+    fn a_guard_stops_a_flinch() {
+        for guarded in [false, true] {
+            let (mut b, roster) = battle("Nikhil", "Shubh");
+            if guarded {
+                b.act(GUARD, &roster, steady);
+            } else {
+                b.turn = 1;
+            }
+            b.fighters[1].hype = FULL_HYPE;
+            b.act(3, &roster, steady);
+            // Flinched, the turn comes straight back to Shubh.
+            assert_eq!(b.turn, usize::from(!guarded), "guarded: {guarded}");
+            assert_eq!(
+                b.messages.iter().any(|m| m.ends_with("couldn't move!")),
+                !guarded
+            );
+        }
     }
 }

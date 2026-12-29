@@ -41,10 +41,10 @@
   ],
   "signature": {
     "name": "In the Bleak Midwinter",
-    "description": "IN THE BLEAK MIDWINTER. Flat cap on, the snow falls and everything goes quiet. Heavy damage, and the frozen opponent cannot heal or gain any stats for three turns.",
-    "message": "Flat cap on. Snow falls. In the bleak midwinter, (opp_name) takes (value) damage and freezes solid.",
+    "description": "IN THE BLEAK MIDWINTER. Flat cap on, the snow falls and everything goes quiet. Heavy damage, and the opponent flinches: they lose their next turn unless they are guarding.",
+    "message": "Flat cap on. Snow falls. In the bleak midwinter, (opp_name) takes (value) damage.",
     "accuracy": 100,
-    "damage": 125,
-    "special": "freeze"
+    "damage": 115,
+    "flinch": 100
   }
 }
