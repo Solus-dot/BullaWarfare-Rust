@@ -508,16 +508,16 @@ pub fn move_card(ui: &Ui, m: &Move, slot: Rect, number: Option<&str>, hovered: b
 
     let left = rect.x + BORDER + block + GAP;
     let width = rect.right() - left - INSET_TIGHT;
-    let baseline = rect.y + 29. + f32::from(name_size) * 0.44;
+    let baseline = |size: u16| rect.y + 29. + f32::from(size) * 0.44;
     match m.name.rsplit_once(' ') {
-        // The small card gives a long name two lines rather than tiny letters.
-        Some((first, last)) if number.is_none() && ui.body_width(&m.name, name_size) > width => {
-            ui.body(first, left, baseline - 10., name_size, CREAM);
-            ui.body(last, left, baseline + 10., name_size, CREAM);
+        // A name too long even at the middle size takes two lines, not tiny letters.
+        Some((first, last)) if ui.body_width(&m.name, TEXT) > width => {
+            ui.body(first, left, baseline(TEXT) - 10., TEXT, CREAM);
+            ui.body(last, left, baseline(TEXT) + 10., TEXT, CREAM);
         }
         _ => {
             let size = ui.body_size(&m.name, width, name_size);
-            ui.body(&m.name, left, baseline, size, CREAM);
+            ui.body(&m.name, left, baseline(name_size), size, CREAM);
         }
     }
     if let Some(number) = number {
