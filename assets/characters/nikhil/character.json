@@ -16,7 +16,8 @@
     },
     {
       "name": "Vape Cloud",
-      "description": "Nikhil takes one long, dramatic pull and blows a thick mango cloud straight into the opponent's face. They cough, they wheeze, they question their life choices. Lowers DEF by 1 with a 30% chance to flinch.",
+      "description": "Nikhil takes one long, dramatic pull and blows a thick mango cloud straight into the opponent's face. They cough, they wheeze. Poisons for two turns and lowers DEF by 1, with a 30% chance to flinch.",
+      "poison": 2,
       "message": "Nikhil takes a long pull and (opp_name) vanishes into a mango-flavoured cloud. Cough, cough. Defense dropped by 1!",
       "accuracy": 100,
       "opp_defense": -1,

@@ -30,6 +30,7 @@ pub const ATTACK: Color = Color::from_rgba(232, 88, 80, 255);
 pub const HEAL: Color = Color::from_rgba(46, 170, 115, 255);
 pub const BOOST: Color = Color::from_rgba(226, 150, 30, 255);
 pub const WEAKEN: Color = Color::from_rgba(138, 102, 214, 255);
+pub const POISON: Color = Color::from_rgba(112, 156, 35, 255);
 pub const DEFENCE: Color = Color::from_rgba(92, 154, 236, 255);
 pub const GOOD: Color = Color::from_rgba(104, 232, 150, 255);
 pub const BAD: Color = Color::from_rgba(255, 108, 108, 255);

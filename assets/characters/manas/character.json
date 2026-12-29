@@ -49,10 +49,10 @@
   ],
   "signature": {
     "name": "Mosquito Monsoon",
-    "description": "THE SKY GOES BLACK. Every mosquito on campus answers to Manas and his racket. Damage now, and the swarm keeps feasting after each of the opponent's next three turns. No repellent will save you.",
+    "description": "THE SKY GOES BLACK. Every mosquito on campus answers to Manas and his racket. Damage now, and their venom poisons the opponent for three whole turns. No repellent will save you.",
     "message": "The sky turns black with mosquitoes! (value) damage now, and the swarm is staying on (opp_name).",
     "accuracy": 100,
-    "damage": 40,
-    "special": "monsoon"
+    "damage": 100,
+    "poison": 3
   }
 }

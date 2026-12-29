@@ -4,8 +4,8 @@ use serde::{Deserialize, Serialize};
 pub const GUARD: usize = 4;
 /// A full bar turns the fourth move into the signature.
 pub const FULL_HYPE: u8 = 100;
-/// What one mosquito bite takes.
-const BITE: i32 = 45;
+/// What poison takes after each of its victim's turns.
+pub const POISON_DAMAGE: i32 = 30;
 
 /// The rules a signature needs beyond a move's numbers.
 #[derive(Clone, Copy, Deserialize, PartialEq)]
@@ -15,8 +15,6 @@ pub enum Special {
     Confuse,
     /// Takes every stage the foe has raised.
     Vest,
-    /// Bites after each of the foe's next three turns.
-    Monsoon,
     /// Plays the foe's signature.
     Copy,
     /// The next attack is doubled.
@@ -68,6 +66,8 @@ pub struct Move {
     pub opp_attack: i8,
     pub opp_defense: i8,
     pub flinch: u8,
+    /// Turns of poison it leaves the foe with.
+    pub poison: u8,
     pub recoil: f32,
     pub recharge: bool,
     pub outcomes: Vec<Outcome>,
@@ -131,6 +131,7 @@ pub fn load_characters() -> Result<Vec<Character>, String> {
                     &[m.self_attack, m.self_defense, m.opp_attack, m.opp_defense],
                     m.flinch,
                 )
+                || m.poison > 3
                 || (m.recharge && c.cooldown_message.is_empty())
                 || m.outcomes.len() > 8
                 || m.outcomes.iter().any(|o| {
@@ -164,9 +165,10 @@ impl Move {
             || self.opp_attack < 0
             || self.opp_defense < 0
             || self.flinch > 0
+            || self.poison > 0
             || matches!(
                 self.special,
-                Some(Special::Confuse | Special::Vest | Special::Monsoon | Special::AllIn)
+                Some(Special::Confuse | Special::Vest | Special::AllIn)
             )
     }
 
@@ -226,8 +228,8 @@ pub struct Fighter {
     pub guarded: bool,
     /// Moves still to be picked at random.
     pub confused: u8,
-    /// Mosquito bites still to come.
-    pub bites: u8,
+    /// Turns of poison still to come.
+    pub poison: u8,
     /// Moves that cannot miss and always crit.
     pub sure: u8,
     /// The next attack is doubled.
@@ -249,7 +251,7 @@ impl Fighter {
             guarding: false,
             guarded: false,
             confused: 0,
-            bites: 0,
+            poison: 0,
             sure: 0,
             doubled: false,
             charging: false,
@@ -325,7 +327,7 @@ impl Battle {
                                     && (-6..=6).contains(&f.defense_stage)
                                     && f.hype <= FULL_HYPE
                                     && f.confused <= 2
-                                    && f.bites <= 3
+                                    && f.poison <= 3
                                     && f.sure <= 2
                             })
                     })
@@ -538,9 +540,14 @@ impl Battle {
             if m.flinch > 0 && !guard && roll(100) < u32::from(m.flinch) {
                 self.fighters[target].flinching = true;
             }
+            // A second dose tops it up; it never stacks.
+            if m.poison > 0 {
+                let f = &mut self.fighters[target];
+                f.poison = f.poison.max(m.poison);
+                text.push_str(&format!(" {} is poisoned!", foe.name));
+            }
             match m.special {
                 Some(Special::Confuse) => self.fighters[target].confused = 2,
-                Some(Special::Monsoon) => self.fighters[target].bites = 3,
                 Some(Special::Bhains) => self.fighters[actor].doubled = true,
                 Some(Special::TenPointer) => self.fighters[actor].sure = 2,
                 Some(Special::Vest) => {
@@ -600,13 +607,16 @@ impl Battle {
         while !self.settle() {
             let done = self.turn;
             let f = &mut self.fighters[done];
-            if f.bites > 0 {
-                f.bites -= 1;
-                f.hp = (f.hp - BITE).max(0);
+            if f.poison > 0 {
+                f.poison -= 1;
+                f.hp = (f.hp - POISON_DAMAGE).max(0);
                 let mut flashes = [0; 2];
                 flashes[done] = -1;
                 let name = &roster[f.character].name;
-                self.tell(format!("The mosquitoes bite {name}! ({BITE})"), flashes);
+                self.tell(
+                    format!("The poison hurts {name}! ({POISON_DAMAGE})"),
+                    flashes,
+                );
                 if self.settle() {
                     return;
                 }
@@ -655,106 +665,138 @@ mod tests {
         max - 1
     }
 
-    fn battle(first: &str, second: &str) -> (Battle, Vec<Character>) {
-        let roster = load_characters().unwrap();
-        let seat = |name| roster.iter().position(|c| c.name == name).unwrap();
-        (Battle::new([seat(first), seat(second)], &roster), roster)
+    /// A plain attack that always lands; a test changes only what it is about.
+    fn attack() -> Move {
+        Move {
+            name: "Jab".into(),
+            accuracy: 100,
+            damage: 100,
+            ..Move::default()
+        }
+    }
+
+    /// Two identical made-up fighters, so balancing the roster cannot break a rule's test.
+    fn duel() -> (Battle, Vec<Character>) {
+        let roster: Vec<_> = ["Ann", "Bob"]
+            .map(|name| Character {
+                name: name.into(),
+                max_hp: 500,
+                attack: 300,
+                defense: 300,
+                base_accuracy: 100,
+                sprite: String::new(),
+                cooldown_message: String::new(),
+                moves: std::array::from_fn(|_| attack()),
+                signature: attack(),
+            })
+            .into();
+        (Battle::new([0, 1], &roster), roster)
     }
 
     #[test]
     fn a_guard_halves_one_hit_and_cannot_be_repeated() {
-        let (mut open, roster) = battle("Daksh", "Daksh");
-        open.turn = 1;
-        let mut guarded = open.clone();
-        guarded.turn = 0;
-        open.act(2, &roster, steady);
-        guarded.act(GUARD, &roster, steady);
-        guarded.act(2, &roster, steady);
-        let lost = |b: &Battle| 530 - b.fighters[0].hp;
-        assert_eq!(lost(&guarded), lost(&open) / 2);
-        assert!(!guarded.fighters[0].guarding && !guarded.allowed(GUARD));
-        guarded.act(GUARD, &roster, steady);
-        assert_eq!(guarded.turn, 0, "a refused guard keeps the turn");
+        let (mut b, roster) = duel();
+        b.act(GUARD, &roster, steady);
+        b.act(0, &roster, steady);
+        assert_eq!(b.fighters[0].hp, 450);
+        assert!(!b.fighters[0].guarding && !b.allowed(GUARD));
+        b.act(GUARD, &roster, steady);
+        assert_eq!(b.turn, 0, "a refused guard keeps the turn");
     }
 
     #[test]
     fn a_full_bar_turns_the_fourth_move_into_the_signature() {
-        let (mut b, roster) = battle("Sohom", "Ravi");
+        let (mut b, mut roster) = duel();
+        roster[0].signature.name = "Domain".into();
+        roster[0].signature.special = Some(Special::Confuse);
+        roster[0].moves[3].recharge = true;
         b.fighters[0].hype = FULL_HYPE;
         b.act(3, &roster, steady);
-        assert!(b.messages[0].starts_with("BRAINROT DOMAIN! "));
+        assert!(b.messages[0].starts_with("DOMAIN! "));
         assert_eq!(b.fighters[1].confused, 2);
         assert_eq!(b.fighters[0].hype, 0);
-        assert!(!b.fighters[0].recharge, "not Mr. Fresher Smash");
+        assert!(!b.fighters[0].recharge, "not the fourth move");
     }
 
     /// The battle screen finds the move's own line by the notice before it.
     #[test]
     fn a_confused_move_is_announced_on_its_own_line() {
-        let (mut b, roster) = battle("Sohom", "Ravi");
+        let (mut b, mut roster) = duel();
+        roster[0].moves[3].name = "Smash".into();
+        roster[0].moves[3].message = "(name) smashes!".into();
         b.fighters[0].confused = 2;
         b.act(0, &roster, steady);
         assert_eq!(
-            b.messages[0],
-            "Sohom is lost in the brainrot! A move is picked at random: Mr. Fresher Smash."
+            b.messages[..2],
+            [
+                "Ann is lost in the brainrot! A move is picked at random: Smash.",
+                "Ann smashes!"
+            ]
         );
-        assert!(b.messages[1].starts_with("Sohom unveils"));
         assert_eq!(b.fighters[0].confused, 1);
     }
 
     #[test]
     fn a_charged_signature_lands_by_itself_next_turn() {
-        for (name, untouchable) in [("Aditya", false), ("Sarvesh", true)] {
-            let (mut b, roster) = battle(name, "Daksh");
+        for (special, untouchable) in [(Special::Charge, false), (Special::Summit, true)] {
+            let (mut b, mut roster) = duel();
+            roster[0].signature.special = Some(special);
             b.fighters[0].hype = FULL_HYPE;
             b.act(3, &roster, steady);
             assert!(b.fighters[0].charging);
-            assert_eq!(b.fighters[1].hp, 530);
-            let health = b.fighters[0].hp;
-            b.act(2, &roster, steady);
-            assert_eq!(b.fighters[0].hp == health, untouchable, "{name}");
+            assert_eq!(b.fighters[1].hp, 500);
+            b.act(0, &roster, steady);
+            assert_eq!(b.fighters[0].hp == 500, untouchable);
             assert!(!b.fighters[0].charging);
-            assert!(b.fighters[1].hp < 530);
+            assert_eq!(b.fighters[1].hp, 400);
             assert_eq!(b.turn, 1, "the landing used up the turn");
         }
     }
 
     #[test]
     fn a_copied_charge_lands_too() {
-        let (mut b, roster) = battle("HVA", "Aditya");
+        let (mut b, mut roster) = duel();
+        roster[0].signature.special = Some(Special::Copy);
+        roster[1].signature.special = Some(Special::Charge);
         b.fighters[0].hype = FULL_HYPE;
         b.act(3, &roster, steady);
+        assert!(b.fighters[0].charging);
         b.act(GUARD, &roster, steady);
-        assert!(!b.fighters[0].charging && b.fighters[1].hp < 440);
+        assert!(!b.fighters[0].charging && b.fighters[1].hp < 500);
     }
 
     #[test]
-    fn bites_follow_the_bitten_and_can_finish_them() {
-        let (mut b, roster) = battle("Daksh", "Manas");
-        b.fighters[0].bites = 1;
-        b.fighters[0].hp = BITE;
+    fn a_second_dose_of_poison_does_not_stack() {
+        let (mut b, mut roster) = duel();
+        roster[0].moves[0].poison = 2;
+        b.fighters[1].poison = 3;
+        b.act(0, &roster, steady);
+        assert_eq!(b.fighters[1].poison, 3);
+    }
+
+    #[test]
+    fn poison_follows_the_poisoned_and_can_finish_them() {
+        let (mut b, roster) = duel();
+        b.fighters[0].poison = 1;
+        b.fighters[0].hp = POISON_DAMAGE;
         b.act(0, &roster, steady);
         assert_eq!(b.winner, Some(1));
-        assert!(b.valid_snapshot(&roster, b.fighters.clone().map(|f| Some(f.character))));
+        assert!(b.valid_snapshot(&roster, [Some(0), Some(1)]));
     }
 
     #[test]
     fn a_guard_stops_a_flinch() {
         for guarded in [false, true] {
-            let (mut b, roster) = battle("Nikhil", "Shubh");
+            let (mut b, mut roster) = duel();
+            roster[1].moves[0].flinch = 100;
             if guarded {
                 b.act(GUARD, &roster, steady);
             } else {
                 b.turn = 1;
             }
-            b.fighters[1].hype = FULL_HYPE;
-            b.act(3, &roster, steady);
-            // Flinched, the turn comes straight back to Shubh.
+            b.act(0, &roster, steady);
+            // Flinched, the turn comes straight back to the attacker.
             assert_eq!(b.turn, usize::from(!guarded), "guarded: {guarded}");
-            assert_eq!(
-                b.messages.iter().any(|m| m.ends_with("couldn't move!")),
-                !guarded
-            );
         }
     }
 }

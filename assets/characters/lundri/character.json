@@ -1,6 +1,6 @@
 {
   "name": "Lundri",
-  "max_hp": 455,
+  "max_hp": 410,
   "attack": 290,
   "defense": 265,
   "base_accuracy": 100,
@@ -28,11 +28,12 @@
     },
     {
       "name": "RCBakch*d",
-      "description": "Lundri gathers his trauma of being an RCB fan into his tears and sprays the toxic drops onto the opponent. Deals damage and lowers ATK by 1 stage.",
+      "description": "Lundri gathers his trauma of being an RCB fan into his tears and sprays the toxic drops onto the opponent. Deals damage, lowers ATK by 1 stage and poisons for two turns.",
+      "poison": 2,
       "message": "Royally Challenged Lundri remembers all the trauma that RCB has put him through. (opp_name) hears faint sounds of \"Ee Sala Cup Namde\". Lundri throws his toxic tears onto (opp_name)! (value) damage dealt, and the second-hand heartbreak drops his Attack by 1!",
       "recharge": false,
       "accuracy": 100,
-      "damage": 50,
+      "damage": 25,
       "opp_attack": -1
     },
     {

@@ -364,7 +364,7 @@ impl BattleScreen {
             for (gained, word, color) in [
                 (new.guarding && !old.guarding, "GUARD!", BOOST),
                 (new.confused > old.confused, "CONFUSED!", WEAKEN),
-                (new.bites > old.bites, "SWARMED!", BAD),
+                (new.poison > old.poison, "POISONED!", POISON),
             ] {
                 if gained {
                     self.popup(seat, row, word.into(), color, 24);
@@ -654,14 +654,19 @@ impl BattleScreen {
         if shown.guarding {
             pixel_ellipse(centre, FLOOR - 100., vec2(128., 112.), fade(BOOST, 0.3));
         }
-        for i in 0..shown.bites * 3 {
-            let turn = time * 5. + f32::from(i) * 2.3;
-            let at = vec2(
-                centre + turn.cos() * (70. + f32::from(i) * 5.),
-                FLOOR - 120. + (turn * 1.7).sin() * 70.,
-            );
-            draw_rectangle(snap(at.x), snap(at.y), 10., 6., INK);
-            draw_rectangle(snap(at.x) + 2., snap(at.y) - 6., 6., 6., fade(WHITE, 0.7));
+        if shown.poison > 0 {
+            // Bubbles rising off the sick, outlined so they show on any backdrop.
+            const SLIME: Color = Color::new(0.62, 0.86, 0.2, 1.);
+            for i in 0..11 {
+                let rise = (time * 70. + (i * 37) as f32) % 230.;
+                let x = snap(centre - 130. + (i * 71 % 260) as f32);
+                let y = snap(FLOOR - 30. - rise);
+                let size = PIXEL * (2. + (i % 2) as f32);
+                let fading = 1. - (rise - 150.).max(0.) / 80.;
+                draw_rectangle(x, y, size, size, fade(INK, fading));
+                draw_rectangle(x + 4., y + 4., size - 8., size - 8., fade(SLIME, fading));
+                draw_rectangle(x + 4., y + 4., 4., 4., fade(WHITE, fading));
+            }
         }
         if shown.confused > 0 {
             let bob = (time * 6.).sin() * 6.;
@@ -690,6 +695,21 @@ impl BattleScreen {
                 let x = (i * 197 % 1100) as f32;
                 let y = ((self.clock - at) as f32 * 160. + (i * 41) as f32) % FLOOR;
                 draw_rectangle(snap(x), snap(y), PIXEL, PIXEL, fade(WHITE, 0.85));
+            }
+        }
+        // Manas's monsoon: mosquitoes swarm whoever it was sent at.
+        if let Some((name, at)) = &self.shout
+            && name == "MOSQUITO MONSOON"
+            && self.clock - at < 2.5
+        {
+            let time = (self.clock - at) as f32;
+            let centre = CENTRES[1 - self.acting];
+            for i in 0..14 {
+                let turn = time * 5. + i as f32 * 2.3;
+                let x = centre + turn.cos() * (60. + i as f32 * 8.);
+                let y = FLOOR - 120. + (turn * 1.7).sin() * 90.;
+                draw_rectangle(snap(x), snap(y), 10., 6., INK);
+                draw_rectangle(snap(x) + 2., snap(y) - 6., 6., 6., fade(WHITE, 0.7));
             }
         }
         if let Some((seat, at)) = self.hand
@@ -904,7 +924,7 @@ impl BattleScreen {
             (fighter.doubled, "NEXT x2", HEAL),
             (fighter.sure > 0, "SURE CRIT", HEAL),
             (fighter.confused > 0, "CONFUSED", WEAKEN),
-            (fighter.bites > 0, "SWARMED", BAD),
+            (fighter.poison > 0, "POISON", POISON),
         ] {
             if applies {
                 tags.push((text.into(), color));

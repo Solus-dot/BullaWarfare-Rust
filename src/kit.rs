@@ -256,11 +256,13 @@ pub fn move_tags(m: &Move) -> Vec<(String, Color)> {
     if m.recharge {
         tags.push(("RECHARGE".into(), BAD));
     }
+    if m.poison > 0 {
+        tags.push((format!("POISON x{}", m.poison), POISON));
+    }
     if let Some(special) = m.special {
         let text = match special {
             Special::Confuse => "FOE RANDOM x2",
             Special::Vest => "STEAL BOOSTS",
-            Special::Monsoon => "BITES x3",
             Special::Copy => "COPY",
             Special::Bhains => "NEXT x2",
             Special::Charge => "1 TURN CHARGE",

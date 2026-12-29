@@ -1,6 +1,6 @@
 {
   "name": "Daksh",
-  "max_hp": 530,
+  "max_hp": 490,
   "attack": 320,
   "defense": 255,
   "base_accuracy": 100,
@@ -19,7 +19,8 @@
     },
     {
       "name": "Pandora's Laddu",
-      "description": "Daksh whips out Besan ke Laddu and offers it to the opponent. The opponent gladly agrees and eats it but heavily loses his guard in the process. Opponent Heals 15% of total HP, but loses DEF by 2 stages.",
+      "description": "Daksh whips out Besan ke Laddu and offers it to the opponent, who gladly eats it. It was not a good laddu. Opponent heals 15% of total HP, but loses DEF by 2 stages and is poisoned for two turns.",
+      "poison": 2,
       "message": "The sweet and savory smell of Daksh's Laddus have enveloped the arena. (opp_name) gladly takes the Laddus offered by Daksh and heavily loses his guard! (opp_name) recovers HP, Defense dropped by 2!",
       "recharge": false,
       "accuracy": 100,

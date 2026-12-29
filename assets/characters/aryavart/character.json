@@ -1,6 +1,6 @@
 {
   "name": "Aryavart",
-  "max_hp": 480,
+  "max_hp": 500,
   "attack": 280,
   "defense": 250,
   "base_accuracy": 100,

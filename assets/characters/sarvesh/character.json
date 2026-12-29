@@ -1,6 +1,6 @@
 {
   "name": "Sarvesh",
-  "max_hp": 490,
+  "max_hp": 455,
   "attack": 310,
   "defense": 270,
   "base_accuracy": 100,
@@ -36,15 +36,16 @@
     },
     {
       "name": "Churan Heatwave",
-      "description": "Sarvesh ingests his special Churan passed onto him by his ancestors and releases a massive heatwave which damages the opponent. Deals good damage and has a 50% chance to lower enemy's DEF.",
+      "description": "Sarvesh ingests his special Churan passed onto him by his ancestors and releases a massive, foul heatwave. Deals good damage, poisons for two turns and has a 50% chance to lower enemy's DEF.",
+      "poison": 2,
       "message": "Sarvesh ingests the special Churan bestowed to him by his ancestors. He feels the heat inside him bubbling up and in a moment, the heat releases in a huge blast! (opp_name) takes (value) damage!!",
       "recharge": false,
       "accuracy": 100,
-      "damage": 90,
+      "damage": 65,
       "opp_defense": 0,
       "outcomes": [
         {
-          "damage": 90,
+          "damage": 65,
           "heal": 0,
           "opp_heal": 0,
           "opp_attack": 0,
@@ -54,7 +55,7 @@
           "message": "Sarvesh ingests the special Churan bestowed to him by his ancestors. He feels the heat inside him bubbling up and in a moment, the heat releases in a huge blast! (opp_name) takes (value) damage!! Defense dropped by 1!"
         },
         {
-          "damage": 90,
+          "damage": 65,
           "heal": 0,
           "opp_heal": 0,
           "opp_attack": 0,

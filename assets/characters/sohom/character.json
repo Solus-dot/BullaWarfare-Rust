@@ -28,7 +28,8 @@
     },
     {
       "name": "Brainrot Spew",
-      "description": "Spews insane brainrot phrases at the opponent, Causes the opponent to lose his ATK by 1 stage and 10% flinch chance.",
+      "description": "Spews insane brainrot phrases at the opponent. It rots their mind: poisoned for two turns, loses ATK by 1 stage and has a 10% chance to flinch.",
+      "poison": 2,
       "message": "Erm what the sigma? Sohom has started to spew filthy brainrot words to his opponent! (opp_name) does not have the skibidi rizz to handle it, (opp_name) loses Attack by 1 stage.",
       "recharge": false,
       "accuracy": 100,

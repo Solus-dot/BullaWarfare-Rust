@@ -112,8 +112,8 @@ fn lines(page: usize) -> Vec<(Mark, &'static str)> {
                 "The next moves are picked at random, whatever you press.",
             ),
             (
-                Tag("SWARMED", BAD),
-                "Mosquitoes bite for 45 after each of the next three turns.",
+                Tag("POISON", POISON),
+                "Takes 30 damage after each of the next few turns. It does not stack, and a guard does not stop it.",
             ),
             (Tag("NEXT x2", HEAL), "The next attack does double damage."),
             (
