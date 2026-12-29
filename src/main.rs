@@ -181,17 +181,17 @@ impl Ui {
         }
         let width = self.keycap_width(name, height);
         let (x, y) = (x.round(), y.round());
-        // Outline with clipped corners, a coloured border, then a face sitting high.
-        let (edge, fill, ink) = if enabled {
-            (MUTED, NIGHT_LIGHT, CREAM)
+        // One flat face with clipped corners, standing on its own shadow.
+        let (fill, ink) = if enabled {
+            (EDGE, CREAM)
         } else {
-            (EDGE, NIGHT, MUTED)
+            (NIGHT_LIGHT, MUTED)
         };
-        draw_rectangle(x + 2., y, width - 4., height, INK);
-        draw_rectangle(x, y + 2., width, height - 4., INK);
-        draw_rectangle(x + 2., y + 2., width - 4., height - 4., edge);
-        let face = Rect::new(x + 4., y + 4., width - 8., height - 10.);
-        draw_rectangle(face.x, face.y, face.w, face.h, fill);
+        let face = Rect::new(x, y, width, height - 4.);
+        for (top, color) in [(y + 4., INK), (y, fill)] {
+            draw_rectangle(x + 2., top, width - 4., face.h, color);
+            draw_rectangle(x, top + 2., width, face.h - 4., color);
+        }
         if matches!(name, "Left" | "Right" | "Up" | "Down") {
             let left = (x + (width - 7.) / 2.).round();
             let top = (face.y + (face.h - 7.) / 2.).round();
