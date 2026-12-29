@@ -2,9 +2,9 @@
 //! Combat rules live in battle.rs; this only plays back what they report.
 
 use crate::kit::{
-    GEAR, PIXEL, banner, card, chip, chip_width, ease_out, fade, frame, glow, label_bar, lettering,
-    measure, move_card, move_style, pixel_arrow, pixel_ellipse, platform, prose, section, shadow,
-    snap, struck, versus, well,
+    GEAR, PIXEL, SHIELD, banner, card, chip, chip_width, ease_out, fade, frame, glow, icon,
+    label_bar, lettering, measure, move_card, move_style, pixel_arrow, pixel_ellipse, platform,
+    prose, section, shadow, shine, snap, struck, versus, well,
 };
 use crate::menus::volume_control;
 use crate::sound::{self, Sfx};
@@ -24,7 +24,9 @@ const CENTRES: [f32; 2] = [250., 850.];
 /// Where the move cards go. The narration box fills exactly the same space.
 const MOVES_Y: f32 = 570.;
 const MOVE_HEIGHT: f32 = 88.;
-const MOVE_WIDTH: f32 = (W - 2. * MARGIN - GAP) / 2.;
+/// The guard stands to the right of the four moves, as tall as both rows.
+const GUARD_WIDTH: f32 = 144.;
+const MOVE_WIDTH: f32 = (W - 2. * MARGIN - 2. * GAP - GUARD_WIDTH) / 2.;
 const SPEECH: Rect = Rect {
     x: MARGIN,
     y: MOVES_Y,
@@ -1002,15 +1004,15 @@ impl BattleScreen {
         let mut hovered = None;
         let fighter = &self.sides[chooser].shown;
         let signature = (fighter.hype >= FULL_HYPE).then(|| self.battle.signature(chooser, roster));
-        let free = self.battle.allowed(GUARD);
+        // It slides up after the last card.
+        let arrival = ease_out(((self.clock - since) as f32 - 0.2) / 0.22);
         let guard = Rect::new(
-            W - MARGIN - 300.,
-            MOVES_Y - GAP - CONTROL_SMALL,
-            300.,
-            CONTROL_SMALL,
+            W - MARGIN - GUARD_WIDTH,
+            MOVES_Y + (1. - arrival) * 260.,
+            GUARD_WIDTH,
+            SPEECH.h,
         );
-        let label = if free { "Guard: -50%" } else { "Guard: wait" };
-        if ui.button(guard, label, false, free, Some(KeyCode::Key5)) && free {
+        if guard_card(ui, guard, self.battle.allowed(GUARD)) {
             chosen = Some(GUARD);
         }
         for (i, m) in c.moves.iter().enumerate() {
@@ -1278,6 +1280,58 @@ impl BattleScreen {
         }
         action
     }
+}
+
+/// The fifth choice: a shield over its name, greyed out on the turn after it was used.
+/// Returns whether it was chosen.
+fn guard_card(ui: &Ui, slot: Rect, free: bool) -> bool {
+    let hovered = free && Ui::hovered(slot);
+    let rect = if free {
+        card(slot, DEFENCE, hovered)
+    } else {
+        shadow(slot);
+        frame(slot, EDGE, DISABLED);
+        slot
+    };
+    // The icon on its block of colour, as the move cards have it, but across the top.
+    draw_rectangle(
+        rect.x + BORDER,
+        rect.y + BORDER,
+        rect.w - 2. * BORDER,
+        100.,
+        if free { DEFENCE } else { EDGE },
+    );
+    shine(rect);
+    let bounce = if hovered {
+        (get_time() as f32 * 11.).sin() * 4.
+    } else {
+        0.
+    };
+    let at = vec2(rect.x + (rect.w - 9. * 6.) / 2., rect.y + 27. + bounce);
+    icon(&SHIELD, at.x + 3., at.y + 4., 6., INK);
+    icon(&SHIELD, at.x, at.y, 6., if free { CREAM } else { MUTED });
+    ui.body_centered(
+        "Guard",
+        Rect::new(rect.x, rect.y + 112., rect.w, 24.),
+        TEXT_LARGE,
+        if free { CREAM } else { MUTED },
+    );
+    let (label, fill) = if free { ("-50%", HEAL) } else { ("WAIT", EDGE) };
+    // A touch screen has no key to show, so the tag takes the middle.
+    let x = if crate::touch() {
+        rect.x + (rect.w - chip_width(ui, label, TEXT)) / 2.
+    } else {
+        rect.x + INSET_TIGHT
+    };
+    chip(ui, label, x.round(), rect.y + 148., TEXT, fill);
+    ui.keycap(
+        "5",
+        rect.right() - INSET_TIGHT - 28.,
+        rect.y + 148.,
+        28.,
+        free,
+    );
+    free && (hovered && is_mouse_button_pressed(MouseButton::Left) || is_key_pressed(KeyCode::Key5))
 }
 
 /// A move's description above its card's column, clear of the cards and the ribbon.

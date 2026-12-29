@@ -55,6 +55,17 @@ pub const ARROW_DOWN: Icon = [
     "...###...",
     "....#....",
 ];
+pub const SHIELD: Icon = [
+    "#########",
+    "#####...#",
+    "#####...#",
+    "#####...#",
+    "#####...#",
+    ".####..#.",
+    "..###.#..",
+    "...###...",
+    "....#....",
+];
 pub const DICE: Icon = [
     ".#######.",
     "#########",
@@ -483,7 +494,8 @@ fn icon_block(rect: Rect, width: f32, symbol: &Icon, color: Color, hovered: bool
 }
 
 /// A move as the battle shows it: kind, name and effects. Without a number key it is the
-/// smaller card of character select. A name too long for its card is set smaller.
+/// smaller card of character select. A name or row of effects too long for its card is
+/// set smaller.
 pub fn move_card(ui: &Ui, m: &Move, slot: Rect, number: Option<&str>, hovered: bool) {
     let (color, symbol) = move_style(m);
     let rect = card(slot, color, hovered);
@@ -517,8 +529,24 @@ pub fn move_card(ui: &Ui, m: &Move, slot: Rect, number: Option<&str>, hovered: b
             true,
         );
     }
+    let tags = move_tags(m);
+    // The number key shares the tags' row.
+    let key = if number.is_some() && !crate::touch() {
+        28. + GAP_TIGHT
+    } else {
+        0.
+    };
+    let row: f32 = tags
+        .iter()
+        .map(|(text, _)| chip_width(ui, text, tag_size) + GAP_TIGHT)
+        .sum();
+    let tag_size = if row - GAP_TIGHT > width - key {
+        TAG_SMALL
+    } else {
+        tag_size
+    };
     let mut x = left;
-    for (text, color) in &move_tags(m) {
+    for (text, color) in &tags {
         x += chip(ui, text, x, rect.y + 52., tag_size, *color) + GAP_TIGHT;
     }
 }
