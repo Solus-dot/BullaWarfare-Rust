@@ -87,5 +87,13 @@
         }
       ]
     }
-  ]
+  ],
+  "signature": {
+    "name": "Ee Sala Cup Namde",
+    "description": "EE SALA CUP NAMDE! Every heartbreak, every collapse, every lost final boils over at once. The closer Lundri is to losing, the harder it hits. This time it really is our year.",
+    "message": "This is the year! Years of pain land on (opp_name) all at once. (value) damage!",
+    "accuracy": 100,
+    "damage": 50,
+    "special": "comeback"
+  }
 }

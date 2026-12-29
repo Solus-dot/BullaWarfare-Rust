@@ -1,5 +1,42 @@
 use serde::{Deserialize, Serialize};
 
+/// The fifth choice, after the four moves.
+pub const GUARD: usize = 4;
+/// A full bar turns the fourth move into the signature.
+pub const FULL_HYPE: u8 = 100;
+/// What one mosquito bite takes.
+const BITE: i32 = 45;
+
+/// The rules a signature needs beyond a move's numbers.
+#[derive(Clone, Copy, Deserialize, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum Special {
+    /// The foe's next two moves are picked at random.
+    Confuse,
+    /// Takes every stage the foe has raised.
+    Vest,
+    /// Bites after each of the foe's next three turns.
+    Monsoon,
+    /// Plays the foe's signature.
+    Copy,
+    /// The next attack is doubled.
+    Bhains,
+    /// Lands a turn after it is chosen.
+    Charge,
+    /// As `Charge`, and out of reach until then.
+    Summit,
+    /// Three shots, each rolled for accuracy.
+    Volley,
+    /// The next two moves cannot miss and always crit.
+    TenPointer,
+    /// A loaded coin toss for half of someone's health.
+    AllIn,
+    /// Stronger the less health is left.
+    Comeback,
+    /// The foe cannot heal or gain stats for three turns.
+    Freeze,
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Character {
@@ -13,6 +50,7 @@ pub struct Character {
     pub sprite: String,
     pub cooldown_message: String,
     pub moves: [Move; 4],
+    pub signature: Move,
 }
 
 #[derive(Clone, Default, Deserialize)]
@@ -35,6 +73,7 @@ pub struct Move {
     pub recoil: f32,
     pub recharge: bool,
     pub outcomes: Vec<Outcome>,
+    pub special: Option<Special>,
 }
 
 #[derive(Clone, Deserialize)]
@@ -81,7 +120,7 @@ pub fn load_characters() -> Result<Vec<Character>, String> {
         {
             return Err(format!("Invalid stats for {}", c.name));
         }
-        for m in &c.moves {
+        for m in c.moves.iter().chain([&c.signature]) {
             if m.name.is_empty()
                 || m.accuracy > 100
                 || !m.recoil.is_finite()
@@ -119,6 +158,24 @@ impl Move {
     /// Whether it hurts, by its own numbers or by any of its random outcomes.
     pub fn damaging(&self) -> bool {
         self.damage > 0 || self.true_damage > 0 || self.outcomes.iter().any(|o| o.damage > 0)
+    }
+
+    /// Whether it does anything to the other side.
+    fn targets_foe(&self) -> bool {
+        self.damaging()
+            || self.opp_attack < 0
+            || self.opp_defense < 0
+            || self.flinch > 0
+            || matches!(
+                self.special,
+                Some(
+                    Special::Confuse
+                        | Special::Vest
+                        | Special::Monsoon
+                        | Special::AllIn
+                        | Special::Freeze
+                )
+            )
     }
 
     fn hit_flashes(&self, actor: usize) -> [i8; 2] {
@@ -169,6 +226,24 @@ pub struct Fighter {
     pub defense_stage: i8,
     pub recharge: bool,
     pub flinching: bool,
+    /// Fills the bar that unlocks the signature.
+    pub hype: u8,
+    /// A guard is up: the next hit is halved.
+    pub guarding: bool,
+    /// Guarded on the last turn, so not this one.
+    pub guarded: bool,
+    /// Moves still to be picked at random.
+    pub confused: u8,
+    /// Mosquito bites still to come.
+    pub bites: u8,
+    /// Moves that cannot miss and always crit.
+    pub sure: u8,
+    /// The next attack is doubled.
+    pub doubled: bool,
+    /// Turns without healing or stat gains.
+    pub frozen: u8,
+    /// The signature is on its way.
+    pub charging: bool,
 }
 
 impl Fighter {
@@ -180,6 +255,15 @@ impl Fighter {
             defense_stage: 0,
             recharge: false,
             flinching: false,
+            hype: 0,
+            guarding: false,
+            guarded: false,
+            confused: 0,
+            bites: 0,
+            sure: 0,
+            doubled: false,
+            frozen: 0,
+            charging: false,
         }
     }
 
@@ -212,11 +296,14 @@ pub struct Battle {
 
 impl Battle {
     pub fn new(selected: [usize; 2], roster: &[Character]) -> Self {
+        let mut fighters = selected.map(|c| Fighter::new(c, roster));
+        // Going second is made up for with a head start on the bar.
+        fighters[1].hype = 25;
         Self {
-            fighters: selected.map(|c| Fighter::new(c, roster)),
+            fighters: fighters.clone(),
             turn: 0,
             winner: None,
-            message_states: vec![selected.map(|c| Fighter::new(c, roster))],
+            message_states: vec![fighters],
             message_flashes: vec![[0; 2]],
             messages: vec![format!(
                 "An intense battle between {} and {} commences...",
@@ -247,6 +334,11 @@ impl Battle {
                                 (0..=c.max_hp).contains(&f.hp)
                                     && (-6..=6).contains(&f.attack_stage)
                                     && (-6..=6).contains(&f.defense_stage)
+                                    && f.hype <= FULL_HYPE
+                                    && f.confused <= 2
+                                    && f.bites <= 3
+                                    && f.sure <= 2
+                                    && f.frozen <= 3
                             })
                     })
                 })
@@ -260,8 +352,12 @@ impl Battle {
 
     fn apply_stats(&mut self, actor: usize, m: &Move) {
         let f = &mut self.fighters[actor];
-        f.attack_stage = (f.attack_stage + m.self_attack).clamp(-6, 6);
-        f.defense_stage = (f.defense_stage + m.self_defense).clamp(-6, 6);
+        let gain = |stages: i8| {
+            if f.frozen > 0 { stages.min(0) } else { stages }
+        };
+        let (attack, defense) = (gain(m.self_attack), gain(m.self_defense));
+        f.attack_stage = (f.attack_stage + attack).clamp(-6, 6);
+        f.defense_stage = (f.defense_stage + defense).clamp(-6, 6);
         let f = &mut self.fighters[1 - actor];
         f.attack_stage = (f.attack_stage + m.opp_attack).clamp(-6, 6);
         f.defense_stage = (f.defense_stage + m.opp_defense).clamp(-6, 6);
@@ -270,101 +366,408 @@ impl Battle {
     fn apply_healing(&mut self, actor: usize, m: &Move, roster: &[Character]) {
         for (seat, percent) in [(actor, m.heal), (1 - actor, m.opp_heal)] {
             let f = &mut self.fighters[seat];
-            let max_hp = roster[f.character].max_hp;
-            f.hp = (f.hp + i32::from(percent) * max_hp / 100).min(max_hp);
+            if f.frozen == 0 {
+                let max_hp = roster[f.character].max_hp;
+                f.hp = (f.hp + i32::from(percent) * max_hp / 100).min(max_hp);
+            }
         }
     }
 
-    /// Plays the move of whoever's turn it is, offline and online alike. The caller
+    /// The move a seat's full bar unleashes: its own signature, or the foe's if it copies.
+    pub fn signature<'a>(&self, seat: usize, roster: &'a [Character]) -> &'a Move {
+        let own = &roster[self.fighters[seat].character].signature;
+        let other = &roster[self.fighters[1 - seat].character].signature;
+        if own.special == Some(Special::Copy) && other.special != Some(Special::Copy) {
+            other
+        } else {
+            own
+        }
+    }
+
+    /// Whether the fighter whose turn it is may choose this.
+    pub fn allowed(&self, index: usize) -> bool {
+        self.winner.is_none()
+            && (index < GUARD || index == GUARD && !self.fighters[self.turn].guarded)
+    }
+
+    /// Plays the choice of whoever's turn it is, offline and online alike. The caller
     /// supplies random rolls; presentation cannot change combat results.
-    pub fn act(&mut self, index: usize, roster: &[Character], mut roll: impl FnMut(u32) -> u32) {
-        if self.winner.is_some() || index >= 4 {
+    pub fn act(
+        &mut self,
+        mut index: usize,
+        roster: &[Character],
+        mut roll: impl FnMut(u32) -> u32,
+    ) {
+        if !self.allowed(index) {
             return;
         }
         let actor = self.turn;
-        let target = 1 - actor;
-        let c = &roster[self.fighters[actor].character];
-        let opponent = &roster[self.fighters[target].character];
-        let m = c.moves[index].resolved(&mut roll);
         self.messages.clear();
         self.message_states.clear();
         self.message_flashes.clear();
-        let mut flashes = [0; 2];
+        let c = &roster[self.fighters[actor].character];
+        if self.fighters[actor].confused > 0 {
+            self.fighters[actor].confused -= 1;
+            index = roll(4) as usize;
+            let picked = if index == 3 && self.fighters[actor].hype >= FULL_HYPE {
+                &self.signature(actor, roster).name
+            } else {
+                &c.moves[index].name
+            };
+            // Its own line, so the random move's story reads by itself.
+            self.tell(
+                format!(
+                    "{} is lost in the brainrot! A move is picked at random: {picked}.",
+                    c.name
+                ),
+                [0; 2],
+            );
+        }
+        let f = &mut self.fighters[actor];
+        f.guarding = index == GUARD;
+        f.guarded = f.guarding;
+        if f.guarding {
+            f.hype = (f.hype + 10).min(FULL_HYPE);
+            self.tell(format!("{} puts up a guard.", c.name), [0; 2]);
+        } else if index == 3 && f.hype >= FULL_HYPE {
+            f.hype = 0;
+            let m = self.signature(actor, roster);
+            self.perform(m, true, roster, &mut roll);
+        } else {
+            self.perform(&c.moves[index], false, roster, &mut roll);
+        }
+        self.end_turn(roster, &mut roll);
+    }
+
+    /// Adds a line of narration, with how things stand once it has been told.
+    fn tell(&mut self, message: String, flashes: [i8; 2]) {
+        self.messages.push(message);
+        self.message_states.push(self.fighters.clone());
+        self.message_flashes.push(flashes);
+    }
+
+    /// Carries out a move for the fighter whose turn it is.
+    fn perform(
+        &mut self,
+        chosen: &Move,
+        signature: bool,
+        roster: &[Character],
+        roll: &mut impl FnMut(u32) -> u32,
+    ) {
+        let actor = self.turn;
+        let target = 1 - actor;
+        let c = &roster[self.fighters[actor].character];
+        let foe = &roster[self.fighters[target].character];
+        let mut message = String::new();
+        if signature {
+            // A copied signature is announced under both names.
+            if c.signature.name != chosen.name {
+                message += &format!("{}! ", c.signature.name.to_uppercase());
+            }
+            message += &format!("{}! ", chosen.name.to_uppercase());
+        }
+        if matches!(chosen.special, Some(Special::Charge | Special::Summit)) {
+            let f = &mut self.fighters[actor];
+            f.charging = !f.charging;
+            if f.charging {
+                message += &c.name;
+                message += if chosen.special == Some(Special::Summit) {
+                    " climbs out of reach, ready to drop!"
+                } else {
+                    " starts charging. It lands next turn!"
+                };
+                self.tell(message, [0; 2]);
+                return;
+            }
+        }
+        let m = chosen.resolved(roll);
         let recoil = (c.max_hp as f32 * m.recoil).ceil() as i32;
         // A move whose recoil would knock its user out is refused before any effect.
         if recoil > 0 && recoil >= self.fighters[actor].hp {
-            self.messages.push(format!(
-                "{} is not healthy enough to use this move!",
-                c.name
-            ));
-        } else {
-            let mut message = m.message.replace("(opp_name)", &opponent.name);
-            if roll(100) < u32::from(c.base_accuracy) * u32::from(m.accuracy) / 100 {
-                flashes = m.hit_flashes(actor);
-                if m.damaging() {
-                    let mut damage = m.damage * self.fighters[actor].attack(roster)
-                        / self.fighters[target].defense(roster)
-                        + m.true_damage;
-                    // Keep the Unity message value before its critical-hit multiplier.
-                    message = message.replace("(value)", &damage.to_string());
-                    if roll(99) == 0 {
-                        damage *= 2;
-                        message.push_str(" It was a crit hit! It dealt double damage!");
-                    }
-                    self.fighters[target].hp = (self.fighters[target].hp - damage).max(0);
-                }
-                self.apply_healing(actor, &m, roster);
-                self.apply_stats(actor, &m);
-                if m.flinch > 0 && roll(100) < u32::from(m.flinch) {
-                    self.fighters[target].flinching = true;
-                }
-            } else {
-                message = m
-                    .miss_message
-                    .as_deref()
-                    .unwrap_or("The move missed!")
-                    .replace("(opp_name)", &opponent.name);
-            }
-            self.messages.push(message);
-            // Recoil and recharge apply even after a miss.
-            self.fighters[actor].hp -= recoil;
-            self.fighters[actor].recharge = m.recharge;
-            if m.recoil > 0. {
-                flashes[actor] = -1;
-            }
-        }
-        self.message_states.push(self.fighters.clone());
-        self.message_flashes.push(flashes);
-        if self.fighters[target].hp == 0 {
-            self.winner = Some(actor);
+            message += &format!("{} is not healthy enough to use this move!", c.name);
+            self.tell(message, [0; 2]);
             return;
         }
-        self.turn = target;
-        // EndTurn clears flinch and recharge together in the Unity source.
-        while self.fighters[self.turn].flinching || self.fighters[self.turn].recharge {
-            self.message_states.push(self.fighters.clone());
-            self.message_flashes.push([0; 2]);
+        let out_of_reach = self.fighters[target].charging
+            && self.signature(target, roster).special == Some(Special::Summit)
+            && m.targets_foe();
+        let sure = self.fighters[actor].sure > 0;
+        if sure {
+            self.fighters[actor].sure -= 1;
+        }
+        let shots = if m.special == Some(Special::Volley) {
+            3
+        } else {
+            1
+        };
+        let chance = u32::from(c.base_accuracy) * u32::from(m.accuracy) / 100;
+        let hits = if out_of_reach {
+            0
+        } else if sure {
+            shots
+        } else {
+            (0..shots).filter(|_| roll(100) < chance).count() as i32
+        };
+        let fill = |text: &str| {
+            text.replace("(name)", &c.name)
+                .replace("(opp_name)", &foe.name)
+        };
+        let mut flashes = [0; 2];
+        let mut dealt = 0;
+        if hits > 0 {
+            let mut text = fill(&m.message);
+            flashes = m.hit_flashes(actor);
+            let guard = self.fighters[target].guarding;
+            if m.damaging() {
+                let attacker = &self.fighters[actor];
+                let mut power = m.damage;
+                if m.special == Some(Special::Comeback) {
+                    power += 170 * (c.max_hp - attacker.hp) / c.max_hp;
+                }
+                let mut damage =
+                    power * attacker.attack(roster) / self.fighters[target].defense(roster);
+                if attacker.doubled {
+                    damage *= 2;
+                    self.fighters[actor].doubled = false;
+                }
+                // A guard halves what the stats decide; true damage goes through.
+                if guard {
+                    damage /= 2;
+                    self.fighters[target].guarding = false;
+                }
+                damage = (damage + m.true_damage) * hits;
+                // Keep the Unity message value before its critical-hit multiplier.
+                text = text.replace("(value)", &damage.to_string());
+                if sure || roll(99) == 0 {
+                    damage *= 2;
+                    text.push_str(" It was a crit hit! It dealt double damage!");
+                }
+                if guard {
+                    text.push_str(" The guard softened it!");
+                }
+                dealt = damage.min(self.fighters[target].hp);
+                self.fighters[target].hp -= dealt;
+            }
+            if shots > 1 {
+                text.push_str(&format!(" {hits} of {shots} shots landed."));
+            }
+            self.apply_healing(actor, &m, roster);
+            self.apply_stats(actor, &m);
+            if m.flinch > 0 && !guard && roll(100) < u32::from(m.flinch) {
+                self.fighters[target].flinching = true;
+            }
+            match m.special {
+                Some(Special::Confuse) => self.fighters[target].confused = 2,
+                Some(Special::Monsoon) => self.fighters[target].bites = 3,
+                Some(Special::Bhains) => self.fighters[actor].doubled = true,
+                Some(Special::TenPointer) => self.fighters[actor].sure = 2,
+                Some(Special::Freeze) => self.fighters[target].frozen = 3,
+                Some(Special::Vest) => {
+                    let attack = self.fighters[target].attack_stage.max(0);
+                    let defense = self.fighters[target].defense_stage.max(0);
+                    self.fighters[target].attack_stage -= attack;
+                    self.fighters[target].defense_stage -= defense;
+                    let f = &mut self.fighters[actor];
+                    f.attack_stage = (f.attack_stage + attack).min(6);
+                    f.defense_stage = (f.defense_stage + defense).min(6);
+                }
+                Some(Special::AllIn) => {
+                    let (loser, name) = if roll(4) == 0 {
+                        (actor, &c.name)
+                    } else {
+                        (target, &foe.name)
+                    };
+                    let lost = self.fighters[loser].hp / 2;
+                    self.fighters[loser].hp -= lost;
+                    flashes[loser] = -1;
+                    text.push_str(&format!(" {name} loses the toss and {lost} health!"));
+                }
+                _ => {}
+            }
+            message += &text;
+        } else if out_of_reach {
+            message += &format!("{} is out of reach!", foe.name);
+        } else {
+            message += &fill(m.miss_message.as_deref().unwrap_or("The move missed!"));
+        }
+        // Recoil and recharge apply even after a miss.
+        self.fighters[actor].hp -= recoil;
+        self.fighters[actor].recharge = m.recharge;
+        if m.recoil > 0. {
+            flashes[actor] = -1;
+        }
+        // Hype comes from acting and, more, from the health that changes hands.
+        let share = (dealt * 100 / foe.max_hp) as u8;
+        let gain = |f: &mut Fighter, hype: u8| f.hype = f.hype.saturating_add(hype).min(FULL_HYPE);
+        if !signature {
+            gain(&mut self.fighters[actor], 10 + share / 2);
+        }
+        gain(&mut self.fighters[target], share);
+        self.tell(message, flashes);
+    }
+
+    /// Records a knock-out, if there is one.
+    fn settle(&mut self) -> bool {
+        if let Some(down) = self.fighters.iter().position(|f| f.hp == 0) {
+            self.winner = Some(1 - down);
+        }
+        self.winner.is_some()
+    }
+
+    /// Passes the turn, playing out whatever needs no choice.
+    fn end_turn(&mut self, roster: &[Character], roll: &mut impl FnMut(u32) -> u32) {
+        while !self.settle() {
+            let done = self.turn;
+            let f = &mut self.fighters[done];
+            f.frozen = f.frozen.saturating_sub(1);
+            if f.bites > 0 {
+                f.bites -= 1;
+                f.hp = (f.hp - BITE).max(0);
+                let mut flashes = [0; 2];
+                flashes[done] = -1;
+                let name = &roster[f.character].name;
+                self.tell(format!("The mosquitoes bite {name}! ({BITE})"), flashes);
+                if self.settle() {
+                    return;
+                }
+            }
+            self.turn = 1 - done;
             let f = &mut self.fighters[self.turn];
             let c = &roster[f.character];
-            self.messages.push(if f.flinching {
-                format!("{} flinched and couldn't move!", c.name)
+            // A guard lasts until its owner's turn comes round.
+            f.guarding = false;
+            if f.flinching || f.recharge {
+                // EndTurn clears flinch and recharge together in the Unity source.
+                let message = if f.flinching {
+                    format!("{} flinched and couldn't move!", c.name)
+                } else {
+                    c.cooldown_message.clone()
+                };
+                f.flinching = false;
+                f.recharge = false;
+                f.guarded = false;
+                self.tell(message, [0; 2]);
+            } else if f.charging {
+                f.guarded = false;
+                let m = self.signature(self.turn, roster);
+                self.perform(m, true, roster, roll);
             } else {
-                c.cooldown_message.clone()
-            });
-            f.flinching = false;
-            f.recharge = false;
-            self.turn = 1 - self.turn;
+                break;
+            }
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
     /// A typo in a fighter's file still compiles; this keeps it off the website.
     #[test]
     fn every_fighter_loads() {
-        if let Err(error) = super::load_characters() {
+        if let Err(error) = load_characters() {
             panic!("{error}");
         }
+    }
+
+    /// Every attack of full accuracy lands, nothing crits and no lesser chance comes up.
+    fn steady(max: u32) -> u32 {
+        max - 1
+    }
+
+    fn battle(first: &str, second: &str) -> (Battle, Vec<Character>) {
+        let roster = load_characters().unwrap();
+        let seat = |name| roster.iter().position(|c| c.name == name).unwrap();
+        (Battle::new([seat(first), seat(second)], &roster), roster)
+    }
+
+    #[test]
+    fn a_guard_halves_one_hit_and_cannot_be_repeated() {
+        let (mut open, roster) = battle("Daksh", "Daksh");
+        open.turn = 1;
+        let mut guarded = open.clone();
+        guarded.turn = 0;
+        open.act(2, &roster, steady);
+        guarded.act(GUARD, &roster, steady);
+        guarded.act(2, &roster, steady);
+        let lost = |b: &Battle| 530 - b.fighters[0].hp;
+        assert_eq!(lost(&guarded), lost(&open) / 2);
+        assert!(!guarded.fighters[0].guarding && !guarded.allowed(GUARD));
+        guarded.act(GUARD, &roster, steady);
+        assert_eq!(guarded.turn, 0, "a refused guard keeps the turn");
+    }
+
+    #[test]
+    fn a_full_bar_turns_the_fourth_move_into_the_signature() {
+        let (mut b, roster) = battle("Sohom", "Ravi");
+        b.fighters[0].hype = FULL_HYPE;
+        b.act(3, &roster, steady);
+        assert!(b.messages[0].starts_with("BRAINROT DOMAIN! "));
+        assert_eq!(b.fighters[1].confused, 2);
+        assert_eq!(b.fighters[0].hype, 0);
+        assert!(!b.fighters[0].recharge, "not Mr. Fresher Smash");
+    }
+
+    /// The battle screen finds the move's own line by the notice before it.
+    #[test]
+    fn a_confused_move_is_announced_on_its_own_line() {
+        let (mut b, roster) = battle("Sohom", "Ravi");
+        b.fighters[0].confused = 2;
+        b.act(0, &roster, steady);
+        assert_eq!(
+            b.messages[0],
+            "Sohom is lost in the brainrot! A move is picked at random: Mr. Fresher Smash."
+        );
+        assert!(b.messages[1].starts_with("Sohom unveils"));
+        assert_eq!(b.fighters[0].confused, 1);
+    }
+
+    #[test]
+    fn a_charged_signature_lands_by_itself_next_turn() {
+        for (name, untouchable) in [("Aditya", false), ("Sarvesh", true)] {
+            let (mut b, roster) = battle(name, "Daksh");
+            b.fighters[0].hype = FULL_HYPE;
+            b.act(3, &roster, steady);
+            assert!(b.fighters[0].charging);
+            assert_eq!(b.fighters[1].hp, 530);
+            let health = b.fighters[0].hp;
+            b.act(2, &roster, steady);
+            assert_eq!(b.fighters[0].hp == health, untouchable, "{name}");
+            assert!(!b.fighters[0].charging);
+            assert!(b.fighters[1].hp < 530);
+            assert_eq!(b.turn, 1, "the landing used up the turn");
+        }
+    }
+
+    #[test]
+    fn a_copied_charge_lands_too() {
+        let (mut b, roster) = battle("HVA", "Aditya");
+        b.fighters[0].hype = FULL_HYPE;
+        b.act(3, &roster, steady);
+        b.act(GUARD, &roster, steady);
+        assert!(!b.fighters[0].charging && b.fighters[1].hp < 440);
+    }
+
+    #[test]
+    fn bites_follow_the_bitten_and_can_finish_them() {
+        let (mut b, roster) = battle("Daksh", "Manas");
+        b.fighters[0].bites = 1;
+        b.fighters[0].hp = BITE;
+        b.act(0, &roster, steady);
+        assert_eq!(b.winner, Some(1));
+        assert!(b.valid_snapshot(&roster, b.fighters.clone().map(|f| Some(f.character))));
+    }
+
+    #[test]
+    fn the_frozen_neither_heal_nor_grow() {
+        let (mut b, roster) = battle("Aryavart", "Shubh");
+        b.fighters[0].frozen = 3;
+        b.fighters[0].hp = 100;
+        b.act(0, &roster, steady);
+        assert_eq!(
+            (b.fighters[0].attack_stage, b.fighters[0].defense_stage),
+            (0, 0)
+        );
+        assert_eq!(b.fighters[0].frozen, 2);
     }
 }

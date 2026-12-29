@@ -65,5 +65,13 @@
         }
       ]
     }
-  ]
+  ],
+  "signature": {
+    "name": "Summit Drop",
+    "description": "TO THE SUMMIT. Sarvesh climbs where no attack can follow, takes in the view for one turn, then lets go. What comes down on the opponent is a mother's full disappointment.",
+    "message": "(name) lets go of the summit and lands on (opp_name). (value) damage!",
+    "accuracy": 100,
+    "damage": 260,
+    "special": "summit"
+  }
 }

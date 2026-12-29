@@ -15,6 +15,7 @@ Kept from Unity although they look odd: the weights of the random moves (Gamblin
 
 Changed from Unity:
 
+- New: guarding, a hype bar and a signature move for each fighter, which takes the fourth move's place while the bar is full. Player 2 starts with a quarter bar.
 - New fighter: Shubh.
 - Unity's online mode (`MPBattleSystem.cs`) had both players choose at once and ignored stages, flinch, recoil and recharge. Online play now takes turns under the rules above.
 - A move whose recoil would knock out its user is refused. Unity could leave a fighter at 0 HP with no winner.

@@ -46,5 +46,14 @@
       "damage": 195,
       "recoil": 0.2
     }
-  ]
+  ],
+  "signature": {
+    "name": "Full Bhains Mode",
+    "description": "ONE TANKER, ONE GULP. The campus buffaloes bow as Aryavart reaches his final form. ATK and DEF shoot up by 2, and his next attack hits TWICE as hard. Pure desi ghee power.",
+    "message": "(name) drinks the entire milk tanker. The campus buffaloes bow. (name) is enormous!",
+    "accuracy": 100,
+    "self_attack": 2,
+    "self_defense": 2,
+    "special": "bhains"
+  }
 }

@@ -4,7 +4,7 @@
 use crate::sound::{self, Sfx};
 use crate::theme::*;
 use crate::{Ui, W};
-use bulla_warfare::battle::Move;
+use bulla_warfare::battle::{Move, Special};
 use macroquad::prelude::*;
 
 /// One art pixel of a fighter, in screen pixels.
@@ -182,7 +182,9 @@ pub fn icon(rows: &Icon, x: f32, y: f32, pixel: f32, color: Color) {
 
 pub fn move_style(m: &Move) -> (Color, &'static Icon) {
     let random = !m.outcomes.is_empty();
-    let (color, symbol) = if m.damaging() {
+    let (color, symbol) = if m.special.is_some() {
+        (ACCENT, &STAR)
+    } else if m.damaging() {
         (ATTACK, &SWORD)
     } else if m.heal > 0 || m.outcomes.iter().any(|o| o.heal > 0) {
         (HEAL, &HEART)
@@ -242,6 +244,23 @@ pub fn move_tags(m: &Move) -> Vec<(String, Color)> {
     }
     if m.recharge {
         tags.push(("RECHARGE".into(), BAD));
+    }
+    if let Some(special) = m.special {
+        let text = match special {
+            Special::Confuse => "FOE RANDOM x2",
+            Special::Vest => "STEAL BOOSTS",
+            Special::Monsoon => "BITES x3",
+            Special::Copy => "COPY",
+            Special::Bhains => "NEXT x2",
+            Special::Charge => "1 TURN CHARGE",
+            Special::Summit => "UNTOUCHABLE",
+            Special::Volley => "3 SHOTS",
+            Special::TenPointer => "SURE CRIT x2",
+            Special::AllIn => "COIN TOSS",
+            Special::Comeback => "LOW HP = MORE",
+            Special::Freeze => "FREEZE",
+        };
+        tags.push((text.into(), BOOST));
     }
     tags
 }
@@ -464,8 +483,7 @@ fn icon_block(rect: Rect, width: f32, symbol: &Icon, color: Color, hovered: bool
 }
 
 /// A move as the battle shows it: kind, name and effects. Without a number key it is the
-/// smaller card of character select. Text is one size for every move on each, chosen so
-/// that the longest name and row of effects fit.
+/// smaller card of character select. A name too long for its card is set smaller.
 pub fn move_card(ui: &Ui, m: &Move, slot: Rect, number: Option<&str>, hovered: bool) {
     let (color, symbol) = move_style(m);
     let rect = card(slot, color, hovered);
@@ -477,13 +495,19 @@ pub fn move_card(ui: &Ui, m: &Move, slot: Rect, number: Option<&str>, hovered: b
     icon_block(rect, block, symbol, color, hovered);
 
     let left = rect.x + BORDER + block + GAP;
-    ui.body(
-        &m.name,
-        left,
-        rect.y + 29. + f32::from(name_size) * 0.44,
-        name_size,
-        CREAM,
-    );
+    let width = rect.right() - left - INSET_TIGHT;
+    let baseline = rect.y + 29. + f32::from(name_size) * 0.44;
+    match m.name.rsplit_once(' ') {
+        // The small card gives a long name two lines rather than tiny letters.
+        Some((first, last)) if number.is_none() && ui.body_width(&m.name, name_size) > width => {
+            ui.body(first, left, baseline - 10., name_size, CREAM);
+            ui.body(last, left, baseline + 10., name_size, CREAM);
+        }
+        _ => {
+            let size = ui.body_size(&m.name, width, name_size);
+            ui.body(&m.name, left, baseline, size, CREAM);
+        }
+    }
     if let Some(number) = number {
         ui.keycap(
             number,

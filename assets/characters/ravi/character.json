@@ -46,5 +46,14 @@
       "accuracy": 50,
       "damage": 150
     }
-  ]
+  ],
+  "signature": {
+    "name": "Vesting Day",
+    "description": "THE CLIFF IS OVER. Every promised share lands at once. Massive damage, Ravi rips away every boost the opponent has for himself, then raises his ATK by 2. Should have read the fine print.",
+    "message": "The cliff is over and the shares are Ravi's. (opp_name) loses (value) HP and every boost.",
+    "accuracy": 100,
+    "damage": 170,
+    "self_attack": 2,
+    "special": "vest"
+  }
 }

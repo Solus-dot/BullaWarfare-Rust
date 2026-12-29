@@ -48,5 +48,13 @@
       "accuracy": 65,
       "damage": 130
     }
-  ]
+  ],
+  "signature": {
+    "name": "GF on Speaker",
+    "description": "THE CALL GOES ON SPEAKER. Baby talk echoes across the arena at full volume. Khushal heals 20%, and unless they are guarding, the opponent is too awkward to move for a turn.",
+    "message": "(name) puts the call on speaker. Baby talk fills the arena. (opp_name) does not know where to look.",
+    "accuracy": 100,
+    "heal": 20,
+    "flinch": 100
+  }
 }

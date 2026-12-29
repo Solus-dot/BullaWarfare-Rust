@@ -46,5 +46,13 @@
       "accuracy": 100,
       "damage": 140
     }
-  ]
+  ],
+  "signature": {
+    "name": "Brainrot Domain",
+    "description": "DOMAIN EXPANSION. Skibidi walls rise, Ohio gyatts rain down and nobody has any rizz left. Heavy damage, and the opponent's brain is so cooked that their next two moves are random.",
+    "message": "Skibidi walls close in around (opp_name). (value) damage dealt! (opp_name)'s next two moves will be random.",
+    "accuracy": 100,
+    "damage": 125,
+    "special": "confuse"
+  }
 }

@@ -48,5 +48,13 @@
       "opp_attack": 0,
       "opp_defense": 0
     }
-  ]
+  ],
+  "signature": {
+    "name": "I'm Literally Him",
+    "description": "HVA stares into the distance, puts on the jacket and whispers the three words. He IS the opponent now, and he uses their own signature move against them. Literally them. Literally.",
+    "message": "HVA stares into the middle distance, then drives a red jacket into (opp_name). (value) damage!",
+    "accuracy": 100,
+    "damage": 130,
+    "special": "copy"
+  }
 }

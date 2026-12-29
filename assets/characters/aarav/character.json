@@ -49,5 +49,12 @@
       "opp_attack": 0,
       "opp_defense": 0
     }
-  ]
+  ],
+  "signature": {
+    "name": "Ten-Pointer",
+    "description": "AARAV LOCKS IN. The textbook opens, the CPI hits 10 and the professors weep with joy. His next two moves cannot miss and always land a critical hit. Institute Rank energy.",
+    "message": "(name) opens the one textbook. The CPI is now 10. Nothing (name) does can miss.",
+    "accuracy": 100,
+    "special": "ten_pointer"
+  }
 }

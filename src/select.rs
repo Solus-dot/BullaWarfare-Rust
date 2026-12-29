@@ -286,7 +286,7 @@ pub fn panel(
         true,
         Some(keys[0]),
     ) {
-        *browse = (*browse + 3) % 4;
+        *browse = (*browse + 4) % 5;
     }
     if ui.button(
         Rect::new(right - ARROW_WIDTH, 488., ARROW_WIDTH, 84.),
@@ -295,9 +295,10 @@ pub fn panel(
         true,
         Some(keys[1]),
     ) {
-        *browse = (*browse + 1) % 4;
+        *browse = (*browse + 1) % 5;
     }
-    let m = &c.moves[*browse];
+    // The signature comes after the four moves.
+    let m = c.moves.get(*browse).unwrap_or(&c.signature);
     let slot_left = left + ARROW_WIDTH + GAP_TIGHT;
     let slot = Rect::new(
         slot_left,
@@ -306,9 +307,14 @@ pub fn panel(
         84.,
     );
     move_card(ui, m, slot, None, Ui::hovered(slot));
-    // The whole description at once.
+    // The whole description at once, under a tag if this is the signature.
+    let mut baseline = 592.;
+    if *browse == 4 {
+        chip(ui, "SIGNATURE", left, 582., TAG_SMALL, ACCENT);
+        baseline += 30.;
+    }
     let lines = ui.wrapped_lines(&m.description, &ui.menu_font, right - left, TEXT);
-    prose(ui, &lines, left, 592.);
+    prose(ui, &lines, left, baseline);
     pressed
 }
 

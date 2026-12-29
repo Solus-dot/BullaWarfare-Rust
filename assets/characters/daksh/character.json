@@ -46,5 +46,14 @@
       "damage": 150,
       "recoil": 0.2
     }
-  ]
+  ],
+  "signature": {
+    "name": "Ghaziabad Shootout",
+    "description": "GHAZIABAD RULES APPLY. The family heirloom comes out and the whole magazine goes off. Three huge shots, each a coin flip. He still has not taken a single shooting lesson.",
+    "message": "The whole magazine flies at (opp_name)! (value) damage dealt.",
+    "miss_message": "Ghaziabad, three shots, not one hit.",
+    "accuracy": 50,
+    "damage": 90,
+    "special": "volley"
+  }
 }

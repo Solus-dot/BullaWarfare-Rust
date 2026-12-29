@@ -96,5 +96,13 @@
         }
       ]
     }
-  ]
+  ],
+  "signature": {
+    "name": "Chicken-Leg Hat-Trick",
+    "description": "THE CHICKEN LEGS AWAKEN. Messi watches from the stands, taking notes. Three screaming volleys that go straight through DEF and guard. There is no blocking this.",
+    "message": "Three shots, three screamers, straight at (opp_name). (value) damage!",
+    "accuracy": 100,
+    "true_damage": 55,
+    "special": "volley"
+  }
 }

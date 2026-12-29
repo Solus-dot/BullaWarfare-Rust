@@ -361,11 +361,14 @@ impl Server {
                     Request::Move { round, index }
                         if room.view.phase == Phase::Battle
                             && round == room.view.round
-                            && index < 4 =>
+                            && index <= battle::GUARD =>
                     {
                         let battle = room.battle.as_mut().ok_or("No battle in progress")?;
                         if battle.turn != seat {
                             return Err("It is not your turn".into());
+                        }
+                        if !battle.allowed(index) {
+                            return Err("You cannot guard twice in a row".into());
                         }
                         battle.act(index, &self.roster, |max| rand::random_range(0..max));
                         room.view.round = room

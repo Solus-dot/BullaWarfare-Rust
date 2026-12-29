@@ -66,5 +66,13 @@
       "accuracy": 100,
       "damage": 115
     }
-  ]
+  ],
+  "signature": {
+    "name": "All In",
+    "description": "EVERYTHING ON THE TABLE. Chips fly, then the loaded coin goes up. Deals damage, and somebody loses HALF their remaining health. Three times in four, it is not Himanshu.",
+    "message": "(name) pushes everything into the middle for (value) damage, then flips the coin.",
+    "accuracy": 100,
+    "damage": 80,
+    "special": "all_in"
+  }
 }

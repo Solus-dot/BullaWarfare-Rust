@@ -2,7 +2,13 @@
 
 **[Play in your browser](https://solus-dot.github.io/BullaWarfare-Rust/)**
 
-A two-player, turn-based fighting game in Rust and Macroquad, with 14 characters and 56 moves. It began as a port of a Unity game; [PORTING.md](PORTING.md) records how it differs.
+A two-player, turn-based fighting game in Rust and Macroquad, with 14 characters, each with four moves and a signature. It began as a port of a Unity game; [PORTING.md](PORTING.md) records how it differs.
+
+## Rules
+
+- **Guard** halves the next hit and stops it flinching. It cannot be used twice in a row, and true damage goes through it.
+- **Hype** fills a little with every move and more with damage dealt and taken. The second player starts a quarter full.
+- With a full bar, the fourth move becomes the fighter's **signature**. It uses up the bar.
 
 ## Run
 
@@ -55,7 +61,7 @@ It also plays on phones and tablets, held sideways. Key hints are replaced by to
 - Offline selection: use the arrow keys to preview and Enter to lock in, or click a character to preview, then click it again. Select Player 1 first, then Player 2. F resets; Space starts once both are ready. A/D and J/L change the move descriptions.
 - Online input: in the lobby, Tab moves between fields and clears focus after the last field. Backspace removes a character. Cmd+A or Ctrl+A clears the field. Enter connects, creates a room, or joins when the code field has focus. With no input focus, 1–5 joins a visible public room.
 - In a room: Enter starts selection for the host. The arrows change your character. Enter selects Sohom if none is selected, then locks in or takes it back; the battle starts once both are ready. A/D and J/L change the move descriptions. Esc leaves.
-- Battle: 1–4 or click a move, on your turn. Messages advance automatically. Space moves battle text along; long messages turn pages. Esc opens pause.
+- Battle: 1–4 or click a move, 5 to guard, on your turn. Messages advance automatically. Space moves battle text along; long messages turn pages. Esc opens pause.
 - Offline victory: R rematch, X character selection, Z main menu.
 - Online victory: Space returns to the lobby browser.
 
@@ -73,7 +79,7 @@ cargo test --lib
 cargo build --release
 ```
 
-Windows and Linux builds have not been checked. The one test loads every fighter; publishing the website runs it first, so a broken fighter file is never published.
+Windows and Linux builds have not been checked. The tests load every fighter and check the battle rules; publishing the website runs them first, so a broken fighter file is never published.
 
 ## Code
 
@@ -95,7 +101,7 @@ Windows and Linux builds have not been checked. The one test loads every fighter
 - `src/bin/lobby-server.rs`: rooms, connection limits and online moves.
 - `assets/characters/`: one folder per fighter, with its stats and moves in `character.json` and its picture in `sprite.png` (256 x 256). `roster.json` sets their order, and `build.rs` builds them all in.
 
-To add a fighter, copy a folder, edit its two files and add its name to `roster.json`. To change one, edit its `character.json`. Both the game and the lobby server carry their own copy of this data, so rebuild and restart the server too.
+To add a fighter, copy a folder, edit its two files and add its name to `roster.json`. To change one, edit its `character.json`. A `signature` is written like a move; its `special` names a rule from `Special` in `src/battle.rs`. Both the game and the lobby server carry their own copy of this data, so rebuild and restart the server too.
 
 ## UI Presentation
 

@@ -10,7 +10,7 @@ use crate::menus::volume_control;
 use crate::sound::{self, Sfx};
 use crate::theme::*;
 use crate::{H, Ui, W};
-use bulla_warfare::battle::{Battle, Character, Fighter, Move};
+use bulla_warfare::battle::{Battle, Character, FULL_HYPE, Fighter, GUARD, Move, Special};
 use macroquad::prelude::*;
 use std::{collections::VecDeque, f32::consts::PI};
 
@@ -138,6 +138,8 @@ pub struct BattleScreen {
     paused: bool,
     /// The move card under a finger, and since when.
     held: Option<(usize, f64)>,
+    /// The signature being shouted, and since when.
+    shout: Option<(String, f64)>,
     /// Whose hand is flying across, and since when.
     hand: Option<(usize, f64)>,
 }
@@ -181,6 +183,7 @@ impl BattleScreen {
             fanfare: false,
             paused: false,
             held: None,
+            shout: None,
             hand: None,
         }
     }
@@ -246,10 +249,16 @@ impl BattleScreen {
         self.reading && self.turn == 0
     }
 
+    /// Which message narrates the move chosen: a confused fighter's comes second.
+    fn move_message(&self) -> usize {
+        usize::from(self.battle.messages[0].contains("lost in the brainrot"))
+    }
+
     /// Who made the move now being narrated, if the message narrates a move.
     fn actor(&self) -> Option<usize> {
         // Later messages report turns that were skipped.
-        (self.reading && self.turn > 0 && self.message == 0).then_some(self.acting)
+        (self.reading && self.turn > 0 && self.message == self.move_message())
+            .then_some(self.acting)
     }
 
     fn popup(&mut self, seat: usize, row: usize, text: String, color: Color, size: u16) {
@@ -288,7 +297,13 @@ impl BattleScreen {
         let flashes = self.battle.message_flashes[self.message];
         let message = &self.battle.messages[self.message];
         let critical = message.contains("crit hit");
-        if self.message == 0 && message.contains("OYE BH*NCH*D!") {
+        for seat in 0..2 {
+            let name = self.battle.signature(seat, roster).name.to_uppercase();
+            if message.contains(&format!("{name}! ")) {
+                self.shout = Some((name, self.clock));
+            }
+        }
+        if self.message == self.move_message() && message.contains("OYE BH*NCH*D!") {
             self.hand = Some((self.acting, self.clock));
         }
         for (seat, new) in states.into_iter().enumerate() {
@@ -300,8 +315,12 @@ impl BattleScreen {
                 self.popup(seat, row, change.to_string(), BAD, 48);
                 row += 1;
                 // Recoil from a critical hit is not one itself.
-                if critical && seat != self.acting {
+                if critical && !(self.message == self.move_message() && seat == self.acting) {
                     self.popup(seat, row, "CRITICAL!".into(), ACCENT, 24);
+                    row += 1;
+                }
+                if old.guarding && !new.guarding {
+                    self.popup(seat, row, "BLOCKED!".into(), BOOST, 24);
                     row += 1;
                 }
                 self.burst(body, WHITE, 14, 500.);
@@ -338,6 +357,18 @@ impl BattleScreen {
             }
             if new.flinching && !old.flinching {
                 self.popup(seat, row, "FLINCH!".into(), ACCENT, 24);
+                row += 1;
+            }
+            for (gained, word, color) in [
+                (new.guarding && !old.guarding, "GUARD!", BOOST),
+                (new.confused > old.confused, "CONFUSED!", WEAKEN),
+                (new.bites > old.bites, "SWARMED!", BAD),
+                (new.frozen > old.frozen, "FROZEN!", BOOST),
+            ] {
+                if gained {
+                    self.popup(seat, row, word.into(), color, 24);
+                    row += 1;
+                }
             }
             if new.hp == 0 && old.hp > 0 {
                 self.sides[seat].ko_at = Some(self.clock);
@@ -547,7 +578,12 @@ impl BattleScreen {
         let mut rotation = 0.;
         let mut tint = WHITE;
         let attacking = since(self.message_started) / 0.44;
-        if self.actor() == Some(seat) && attacking < 1. {
+        // Raising a guard or starting a charge is no lunge.
+        let still = |fighter: &Fighter| fighter.guarding || fighter.charging;
+        if self.actor() == Some(seat)
+            && attacking < 1.
+            && !still(&self.battle.message_states[self.message][seat])
+        {
             let swing = (attacking * PI).sin();
             offset.x += swing * 112. * toward;
             offset.y -= swing * 32.;
@@ -567,6 +603,17 @@ impl BattleScreen {
         let healed = since(side.healed_at);
         if healed < 0.6 && (healed / 0.2) as u32 % 2 == 0 {
             tint = GREEN;
+        }
+        let shown = &side.shown;
+        if shown.frozen > 0 && tint == WHITE {
+            tint = SKYBLUE;
+        }
+        if shown.charging {
+            if self.battle.signature(seat, roster).special == Some(Special::Summit) {
+                offset.y -= 120.;
+            } else if (time * 6.) as u64 % 2 == 0 {
+                tint = YELLOW;
+            }
         }
         if let Some(at) = side.ko_at {
             // Three frames: upright, tipping, flat. Quarter turns keep pixels square.
@@ -603,6 +650,32 @@ impl BattleScreen {
                     ..Default::default()
                 },
             );
+        }
+        let centre = CENTRES[seat];
+        let time = time as f32;
+        if shown.guarding {
+            pixel_ellipse(centre, FLOOR - 100., vec2(128., 112.), fade(BOOST, 0.3));
+        }
+        if shown.frozen > 0 {
+            for i in 0..26 {
+                let x = centre - 130. + (i * 53 % 260) as f32;
+                let y = FLOOR - 250. + (time * 70. + (i * 41) as f32) % 250.;
+                draw_rectangle(snap(x), snap(y), PIXEL, PIXEL, WHITE);
+            }
+        }
+        for i in 0..shown.bites * 3 {
+            let turn = time * 5. + f32::from(i) * 2.3;
+            let at = vec2(
+                centre + turn.cos() * (70. + f32::from(i) * 5.),
+                FLOOR - 120. + (turn * 1.7).sin() * 70.,
+            );
+            draw_rectangle(snap(at.x), snap(at.y), 10., 6., INK);
+            draw_rectangle(snap(at.x) + 2., snap(at.y) - 6., 6., 6., fade(WHITE, 0.7));
+        }
+        if shown.confused > 0 {
+            let bob = (time * 6.).sin() * 6.;
+            // Split around the turn arrow.
+            banner(ui, "?     ?", centre, FLOOR - 232. + bob, 32, WEAKEN);
         }
         if deciding {
             let y = FLOOR - FIGHTER - 24.
@@ -736,7 +809,7 @@ impl BattleScreen {
 
         let max = c.max_hp as f32;
         let ratio = side.bar / max;
-        let bar = Rect::new(place(TEXT_X, TEXT_W), rect.y + 46., TEXT_W, 28.);
+        let bar = Rect::new(place(TEXT_X, TEXT_W), rect.y + 44., TEXT_W, 26.);
         well(bar, EDGE);
         let inner = crate::kit::inside(bar);
         let fill = |amount: f32, color: Color| {
@@ -777,8 +850,36 @@ impl BattleScreen {
         draw_text_ex(
             &health,
             place(TEXT_X, health_width),
-            rect.y + 92.,
+            rect.y + 94.,
             lettering(&ui.menu_font, TEXT, CREAM),
+        );
+        // The hype bar takes the rest of the health's row.
+        let from = TEXT_X + health_width + 2. * GAP;
+        let width = TEXT_X + TEXT_W - from;
+        let slot = Rect::new(place(from, width), rect.y + 74., width, 28.);
+        well(slot, EDGE);
+        let inner = crate::kit::inside(slot);
+        let full = fighter.hype >= FULL_HYPE;
+        let filled = inner.w * f32::from(fighter.hype) / f32::from(FULL_HYPE);
+        let x = if mirrored {
+            inner.right() - filled
+        } else {
+            inner.x
+        };
+        let lit = full && (self.clock * 4.) as u32 % 2 == 0;
+        draw_rectangle(
+            x,
+            inner.y,
+            filled,
+            inner.h,
+            if lit { CREAM } else { ACCENT },
+        );
+        ui.centered(
+            if full { "SIGNATURE READY" } else { "HYPE" },
+            slot,
+            &ui.menu_font,
+            TEXT,
+            if full { INK } else { CREAM },
         );
         // Status tags hang below the plate, and only for what differs from normal.
         let mut tags = Vec::new();
@@ -793,21 +894,36 @@ impl BattleScreen {
                 ));
             }
         }
-        if fighter.recharge {
-            tags.push(("RECHARGE".into(), BOOST));
+        for (applies, text, color) in [
+            (fighter.recharge, "RECHARGE", BOOST),
+            (fighter.flinching, "FLINCH", WEAKEN),
+            (fighter.guarding, "GUARD", BOOST),
+            (fighter.charging, "CHARGING", ACCENT),
+            (fighter.doubled, "NEXT x2", HEAL),
+            (fighter.sure > 0, "SURE CRIT", HEAL),
+            (fighter.confused > 0, "CONFUSED", WEAKEN),
+            (fighter.bites > 0, "SWARMED", BAD),
+            (fighter.frozen > 0, "FROZEN", BOOST),
+        ] {
+            if applies {
+                tags.push((text.into(), color));
+            }
         }
-        if fighter.flinching {
-            tags.push(("FLINCH".into(), WEAKEN));
-        }
-        let mut used = 0.;
+        // They wrap within the plate's width, clear of the other fighter's.
+        let (mut used, mut row) = (0., 0.);
         for (text, color) in tags {
-            let width = chip_width(ui, &text, TEXT);
+            // Small enough that two rows stay above the turn arrow.
+            let width = chip_width(ui, &text, TAG_SMALL);
+            if used + width > WIDTH {
+                used = 0.;
+                row += 1.;
+            }
             chip(
                 ui,
                 &text,
                 place(used, width),
-                rect.bottom() + GAP,
-                TEXT,
+                rect.bottom() + GAP + row * 24.,
+                TAG_SMALL,
                 color,
             );
             used += width + GAP_TIGHT;
@@ -832,6 +948,27 @@ impl BattleScreen {
     /// Full-width shouts at the start and end of a battle.
     fn splashes(&self, ui: &Ui) {
         let clock = self.clock as f32;
+        if let Some((name, at)) = &self.shout {
+            let age = (self.clock - at) as f32;
+            if age < 1.6 {
+                let alpha = ((1.6 - age) / 0.4).min(1.);
+                // Stacked in the gap between the fighters, clear of plates and numbers.
+                let mut lines: Vec<String> = Vec::new();
+                for word in name.split(' ') {
+                    match lines.last_mut() {
+                        Some(line) if line.len() + 1 + word.len() <= 13 => {
+                            line.push(' ');
+                            line.push_str(word);
+                        }
+                        _ => lines.push(word.into()),
+                    }
+                }
+                for (row, line) in lines.iter().enumerate() {
+                    let y = 290. + row as f32 * 36.;
+                    banner(ui, line, 550., y, TEXT_LARGE, fade(ACCENT, alpha));
+                }
+            }
+        }
         if self.turn == 0 && clock < 1.9 {
             let size = 88. + (0.35 - clock).max(0.) * 300.;
             let alpha = ((1.9 - clock) / 0.4).min(1.);
@@ -853,17 +990,34 @@ impl BattleScreen {
         networked: bool,
     ) -> Option<Action> {
         let c = &roster[self.sides[chooser].shown.character];
-        label_bar(
-            ui,
-            &format!("{}'s move", c.name),
-            MOVES_Y - GAP - CONTROL_SMALL,
-            TEAM[chooser],
-        );
+        let prompt = if self.sides[chooser].shown.confused > 0 {
+            format!("{}: random pick!", c.name)
+        } else {
+            format!("{}'s move", c.name)
+        };
+        label_bar(ui, &prompt, MOVES_Y - GAP - CONTROL_SMALL, TEAM[chooser]);
 
         let since = self.choosing_since.unwrap_or(self.clock);
         let mut chosen = None;
         let mut hovered = None;
+        let fighter = &self.sides[chooser].shown;
+        let signature = (fighter.hype >= FULL_HYPE).then(|| self.battle.signature(chooser, roster));
+        let free = self.battle.allowed(GUARD);
+        let guard = Rect::new(
+            W - MARGIN - 300.,
+            MOVES_Y - GAP - CONTROL_SMALL,
+            300.,
+            CONTROL_SMALL,
+        );
+        let label = if free { "Guard: -50%" } else { "Guard: wait" };
+        if ui.button(guard, label, false, free, Some(KeyCode::Key5)) && free {
+            chosen = Some(GUARD);
+        }
         for (i, m) in c.moves.iter().enumerate() {
+            let (m, unleashed) = match signature {
+                Some(signature) if i == 3 => (signature, true),
+                _ => (m, false),
+            };
             // Cards slide up one after another.
             let arrival = ease_out(((self.clock - since) as f32 - i as f32 * 0.05) / 0.22);
             let slot = Rect::new(
@@ -872,6 +1026,9 @@ impl BattleScreen {
                 MOVE_WIDTH,
                 MOVE_HEIGHT,
             );
+            if unleashed {
+                glow(slot, 0.55 + 0.45 * (self.clock as f32 * 5.).sin().abs());
+            }
             if self.card(ui, m, i, slot) {
                 chosen = Some(i);
             }
