@@ -35,6 +35,21 @@ const SPEECH: Rect = Rect {
 const IMPACT: f64 = 0.22;
 /// A finger resting on a move this long is reading it, not choosing it.
 const HOLD: f64 = 0.35;
+/// Shubh's hand, as it is thrown: thumb up, two fingers out, two curled.
+const HAND: [&str; 12] = [
+    "..........##........",
+    ".........###........",
+    "........###.........",
+    ".......####.........",
+    "###########.#######.",
+    "###################.",
+    "#############.......",
+    "################....",
+    "###########..######.",
+    "#############.......",
+    "##########.###......",
+    "#########...........",
+];
 
 /// What the player asked for; the caller owns navigation and the network.
 pub enum Action {
@@ -123,6 +138,8 @@ pub struct BattleScreen {
     paused: bool,
     /// The move card under a finger, and since when.
     held: Option<(usize, f64)>,
+    /// Whose hand is flying across, and since when.
+    hand: Option<(usize, f64)>,
 }
 
 /// Seconds a page of narration takes to type.
@@ -164,6 +181,7 @@ impl BattleScreen {
             fanfare: false,
             paused: false,
             held: None,
+            hand: None,
         }
     }
 
@@ -268,7 +286,11 @@ impl BattleScreen {
         self.impact_pending = false;
         let states = self.battle.message_states[self.message].clone();
         let flashes = self.battle.message_flashes[self.message];
-        let critical = self.battle.messages[self.message].contains("crit hit");
+        let message = &self.battle.messages[self.message];
+        let critical = message.contains("crit hit");
+        if self.message == 0 && message.contains("OYE BH*NCH*D!") {
+            self.hand = Some((self.acting, self.clock));
+        }
         for (seat, new) in states.into_iter().enumerate() {
             let old = self.sides[seat].shown.clone();
             let body = vec2(CENTRES[seat], FLOOR - 110.);
@@ -595,6 +617,37 @@ impl BattleScreen {
     }
 
     fn effects(&self, ui: &Ui) {
+        if let Some((seat, at)) = self.hand
+            && self.clock - at < 0.9
+        {
+            // It flies from its owner at the other fighter, then hangs there.
+            let flown = ease_out((self.clock - at) as f32 / 0.3);
+            const DOT: f32 = 10.;
+            // Snapped once: rounding each square by itself would leave seams.
+            let x = snap(CENTRES[seat] + (CENTRES[1 - seat] - CENTRES[seat]) * flown * 0.75);
+            for (dx, dy, color) in [
+                (-DOT / 2., 0., INK),
+                (DOT / 2., 0., INK),
+                (0., -DOT / 2., INK),
+                (0., DOT / 2., INK),
+                (0., 0., Color::new(0.94, 0.68, 0.51, 1.)),
+            ] {
+                for (row, line) in HAND.iter().enumerate() {
+                    for (column, cell) in line.bytes().enumerate() {
+                        if cell == b'#' {
+                            let column = if seat == 0 { column } else { 19 - column };
+                            draw_rectangle(
+                                x - 100. + column as f32 * DOT + dx,
+                                FLOOR - 180. + row as f32 * DOT + dy,
+                                DOT,
+                                DOT,
+                                color,
+                            );
+                        }
+                    }
+                }
+            }
+        }
         for p in &self.particles {
             // Half-pixel grid, so sparks stay blocky without bunching up.
             let at = (p.at / (PIXEL / 2.)).round() * (PIXEL / 2.);

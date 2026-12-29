@@ -1,0 +1,42 @@
+{
+  "name": "Shubh",
+  "max_hp": 440,
+  "attack": 310,
+  "defense": 260,
+  "base_accuracy": 100,
+  "cooldown_message": "",
+  "moves": [
+    {
+      "name": "Maggu Mode",
+      "description": "Mugs up all night. ATK up by 2 stages, but no sleep drops DEF by 1.",
+      "message": "Shubh mugs the entire syllabus, twice. Attack rose by 2! Defense dropped by 1.",
+      "accuracy": 100,
+      "self_attack": 2,
+      "self_defense": -1
+    },
+    {
+      "name": "Hisaab Kitaab",
+      "description": "Settles the accounts. Deals some damage and recovers 12% HP with interest.",
+      "message": "Shubh opens the ledger. (opp_name) still owes him from last week. (value) damage collected, and the interest heals Shubh.",
+      "accuracy": 100,
+      "damage": 40,
+      "heal": 12
+    },
+    {
+      "name": "OYE BH*NCH*D",
+      "description": "Throws the hand. Deals damage with a 30% chance to flinch.",
+      "message": "OYE BH*NCH*D! The hand comes out at (opp_name). (value) damage dealt.",
+      "accuracy": 100,
+      "damage": 70,
+      "flinch": 30
+    },
+    {
+      "name": "Chandelier Drop",
+      "description": "Unhooks the chandelier from his very posh house. Massive damage, but only lands 70% of the time.",
+      "message": "Imported crystal, straight from the drawing room! (opp_name) is buried for (value) damage.",
+      "miss_message": "The chandelier misses (opp_name). Mummy is going to be furious.",
+      "accuracy": 70,
+      "damage": 130
+    }
+  ]
+}

@@ -15,6 +15,7 @@ Kept from Unity although they look odd: the weights of the random moves (Gamblin
 
 Changed from Unity:
 
+- New fighter: Shubh.
 - Unity's online mode (`MPBattleSystem.cs`) had both players choose at once and ignored stages, flinch, recoil and recharge. Online play now takes turns under the rules above.
 - A move whose recoil would knock out its user is refused. Unity could leave a fighter at 0 HP with no winner.
 - Some names, move names, descriptions and messages differ, mostly to be safe to share. Descriptions were corrected where they contradicted the move's numbers.
