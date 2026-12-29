@@ -13,13 +13,14 @@ mod theme;
 #[cfg(target_arch = "wasm32")]
 mod web;
 
-use battle_screen::{Action, BattleScreen, NetInfo};
+use battle_screen::{Action, BattleScreen, Kind, NetInfo};
 use bulla_warfare::battle::{Battle, load_characters};
+use bulla_warfare::gauntlet::Gauntlet;
 use bulla_warfare::protocol::{Phase, Request};
 use macroquad::audio::{PlaySoundParams, Sound, play_sound, set_sound_volume, stop_sound};
 use macroquad::prelude::*;
 use online::Online;
-use select::Selection;
+use select::{Mode, Selection};
 use sound::Sfx;
 use std::{
     cell::Cell,
@@ -529,8 +530,14 @@ async fn main() {
         .filter(|v| *v <= 100)
         .unwrap_or(100);
     let mut page = Page::Menu;
-    let mut selection = Selection::new();
+    let mut selection = Selection::new(Mode::TwoPlayers);
     let mut battle: Option<BattleScreen> = None;
+    let mut gauntlet: Option<Gauntlet> = None;
+    // The longest gauntlet streak and whose it was, saved as "7 Aarav".
+    let mut best = storage::load("gauntlet.txt").and_then(|saved| {
+        let (wins, name) = saved.trim().split_once(' ')?;
+        Some((wins.parse::<usize>().ok()?, name.to_owned()))
+    });
     let mut online = Online::new();
     // Everything is loaded, music included: the page can offer to start. Entrances
     // and music then wait for the click that does.
@@ -646,6 +653,7 @@ async fn main() {
             );
         }
         let mut start_local_battle = false;
+        let new_run = |fighter| Gauntlet::new(fighter, &roster, |max| rand::gen_range(0, max));
         match page {
             Page::Menu => {
                 if menus::main_menu(&ui, age, &mut page, &mut selection) {
@@ -661,7 +669,9 @@ async fn main() {
                 menus::disconnected(&ui, &mut online.status, disconnected_until, &mut page)
             }
             Page::Selection => {
-                if selection.draw(&ui, &roster, age) {
+                if selection.draw(&ui, &roster, age, best.as_ref()) {
+                    gauntlet =
+                        (selection.mode == Mode::Gauntlet).then(|| new_run(selection.selected[0]));
                     start_local_battle = true;
                 }
             }
@@ -669,15 +679,41 @@ async fn main() {
                 let net = online.room.as_ref().map(|room| NetInfo {
                     seat: online.seat,
                     players: &room.players,
+                    rematch: if room.phase == Phase::Finished {
+                        room.ready
+                    } else {
+                        [false; 2]
+                    },
+                    gone: online.closed,
                 });
                 let action = battle
                     .as_mut()
                     .and_then(|screen| screen.draw(&ui, &roster, net, &mut volume));
+                // A win counts as soon as it shows, whatever is pressed next.
+                if let Some(run) = &mut gauntlet
+                    && let Some(end) = battle.as_mut().and_then(BattleScreen::result)
+                    && end.winner == Some(0)
+                {
+                    run.win(end, &roster);
+                    if best.as_ref().is_none_or(|(wins, _)| run.wins > *wins) {
+                        let name = roster[run.fighter].name.clone();
+                        storage::save("gauntlet.txt", &format!("{} {name}", run.wins));
+                        best = Some((run.wins, name));
+                    }
+                }
                 match action {
-                    Some(Action::Rematch) => start_local_battle = true,
+                    Some(Action::Rematch) if online.room.is_some() => {
+                        online.send(Request::Rematch);
+                    }
+                    Some(Action::Rematch) => {
+                        // Trying a lost gauntlet again starts a new run.
+                        gauntlet = gauntlet.map(|run| new_run(run.fighter));
+                        start_local_battle = true;
+                    }
+                    Some(Action::NextFight) => start_local_battle = true,
                     Some(Action::CharacterSelect) => {
                         page = Page::Selection;
-                        selection = Selection::new();
+                        selection = Selection::new(selection.mode);
                     }
                     Some(Action::Menu) => {
                         page = Page::Menu;
@@ -706,10 +742,25 @@ async fn main() {
             }
         }
         if start_local_battle {
-            battle = Some(BattleScreen::new(
-                Battle::new(selection.selected, &roster),
-                false,
-            ));
+            let (state, kind) = match &gauntlet {
+                Some(run) => (
+                    run.battle(&roster),
+                    Kind::Gauntlet {
+                        fight: run.wins + 1,
+                        fights: run.fights(),
+                        best: best.as_ref().map_or(0, |(wins, _)| *wins),
+                    },
+                ),
+                None => (
+                    Battle::new(selection.selected, &roster),
+                    if selection.mode == Mode::Computer {
+                        Kind::Computer
+                    } else {
+                        Kind::Local
+                    },
+                ),
+            };
+            battle = Some(BattleScreen::new(state, kind));
             page = Page::Battle;
         }
         if page != Page::Menu

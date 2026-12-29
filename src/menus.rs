@@ -1,7 +1,7 @@
 //! The screens around a match: the main menu, offline or online, options, credits and
 //! the disconnected notice, plus the volume control the pause menu shares.
 
-use crate::select::Selection;
+use crate::select::{Mode, Selection};
 use crate::sound::{self, Sfx};
 use crate::theme::*;
 use crate::{H, Page, Ui, W, key_name, kit, storage};
@@ -72,7 +72,7 @@ pub fn main_menu(ui: &Ui, age: f64, page: &mut Page, selection: &mut Selection) 
     // The Play screen's two keys work from here too.
     if is_key_pressed(KeyCode::O) {
         sound::play(Sfx::Click);
-        *selection = Selection::new();
+        *selection = Selection::new(Mode::TwoPlayers);
         *page = Page::Selection;
     }
     if is_key_pressed(KeyCode::N) {
@@ -83,12 +83,12 @@ pub fn main_menu(ui: &Ui, age: f64, page: &mut Page, selection: &mut Selection) 
     false
 }
 
-/// Offline or online.
+/// Two players, at one screen or two; or one against the computer.
 pub fn play(ui: &Ui, age: f64, page: &mut Page, selection: &mut Selection) {
     for (side, (image, label, key, destination)) in [
         (
             "OfflineButton.png",
-            "Offline Play",
+            "2 Players",
             KeyCode::O,
             Page::Selection,
         ),
@@ -125,8 +125,22 @@ pub fn play(ui: &Ui, age: f64, page: &mut Page, selection: &mut Selection) {
             sound::play(Sfx::Click);
             *page = destination;
             if *page == Page::Selection {
-                *selection = Selection::new();
+                *selection = Selection::new(Mode::TwoPlayers);
             }
+        }
+    }
+    for (side, (label, symbol, color, key, mode)) in [
+        ("Vs Computer", &kit::DICE, BOOST, KeyCode::C, Mode::Computer),
+        ("Gauntlet", &kit::SWORD, WEAKEN, KeyCode::G, Mode::Gauntlet),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let slide = (1. - kit::arrival(age, side + 2)) * [-640., 640.][side];
+        let slot = Rect::new([140., 570.][side] + slide, 648., 390., 64.);
+        if kit::menu_card(ui, slot, label, symbol, color, key) {
+            *selection = Selection::new(mode);
+            *page = Page::Selection;
         }
     }
 }

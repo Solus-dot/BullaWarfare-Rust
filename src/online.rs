@@ -1,7 +1,7 @@
 //! Online play: the connection to the lobby server, what it says, and the screens for
 //! connecting, finding a room and waiting in one.
 
-use crate::battle_screen::BattleScreen;
+use crate::battle_screen::{BattleScreen, Kind};
 use crate::select::{self, Side};
 use crate::sound::{self, Sfx};
 use crate::theme::*;
@@ -423,7 +423,8 @@ impl Online {
         } else if !ready {
             select::title(ui, "Choose your fighter", TEAM[self.seat]);
         }
-        if let Some(character) = select::grid(ui, roster, room.selected, selecting && !ready, age) {
+        let open = selecting && !ready;
+        if let Some(character) = select::grid(ui, roster, room.selected, "P2", open, age) {
             self.pick(character);
         }
         for p in 0..2 {
@@ -631,7 +632,8 @@ impl Online {
                 Event::Started { selected }
                     if selected.iter().all(|i| *i < roster.len()) && self.room.is_some() =>
                 {
-                    *battle = Some(BattleScreen::new(Battle::new(selected, roster), true));
+                    let state = Battle::new(selected, roster);
+                    *battle = Some(BattleScreen::new(state, Kind::Online));
                     self.closed = false;
                     *page = Page::Battle;
                 }

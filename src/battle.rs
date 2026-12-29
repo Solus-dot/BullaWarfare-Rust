@@ -5,7 +5,7 @@ pub const GUARD: usize = 4;
 /// A full bar turns the fourth move into the signature.
 pub const FULL_HYPE: u8 = 100;
 /// What poison takes after each of its victim's turns.
-pub const POISON_DAMAGE: i32 = 30;
+const POISON_DAMAGE: i32 = 30;
 
 /// The rules a signature needs beyond a move's numbers.
 #[derive(Clone, Copy, Deserialize, PartialEq)]
@@ -651,6 +651,7 @@ impl Battle {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::gauntlet::Gauntlet;
 
     /// A typo in a fighter's file still compiles; this keeps it off the website.
     #[test]
@@ -675,22 +676,66 @@ mod tests {
         }
     }
 
+    fn fighter(name: &str) -> Character {
+        Character {
+            name: name.into(),
+            max_hp: 500,
+            attack: 300,
+            defense: 300,
+            base_accuracy: 100,
+            sprite: String::new(),
+            cooldown_message: String::new(),
+            moves: std::array::from_fn(|_| attack()),
+            signature: attack(),
+        }
+    }
+
     /// Two identical made-up fighters, so balancing the roster cannot break a rule's test.
     fn duel() -> (Battle, Vec<Character>) {
-        let roster: Vec<_> = ["Ann", "Bob"]
-            .map(|name| Character {
-                name: name.into(),
-                max_hp: 500,
-                attack: 300,
-                defense: 300,
-                base_accuracy: 100,
-                sprite: String::new(),
-                cooldown_message: String::new(),
-                moves: std::array::from_fn(|_| attack()),
-                signature: attack(),
-            })
-            .into();
+        let roster: Vec<_> = ["Ann", "Bob"].map(fighter).into();
         (Battle::new([0, 1], &roster), roster)
+    }
+
+    #[test]
+    fn the_computer_takes_a_winning_move() {
+        let (mut b, mut roster) = duel();
+        for i in [0, 2, 3] {
+            roster[0].moves[i].damage = 0;
+        }
+        b.fighters[1].hp = 1;
+        assert_eq!(crate::bot::choose(&b, &roster, crate::bot::FULL, steady), 1);
+    }
+
+    #[test]
+    fn the_computer_guards_to_survive_a_hit_that_would_finish_it() {
+        let (mut b, mut roster) = duel();
+        // Only the charged signature can hurt, and it is on its way.
+        for m in &mut roster[1].moves {
+            m.damage = 0;
+        }
+        roster[1].signature.special = Some(Special::Charge);
+        b.fighters[1].charging = true;
+        b.fighters[1].hype = 0;
+        b.fighters[0].hp = 60;
+        b.fighters[1].hp = 200;
+        assert_eq!(
+            crate::bot::choose(&b, &roster, crate::bot::FULL, steady),
+            GUARD
+        );
+    }
+
+    #[test]
+    fn the_gauntlet_carries_health_and_hype_to_the_next_fight() {
+        let roster: Vec<_> = ["Ann", "Bob", "Cat"].map(fighter).into();
+        let mut run = Gauntlet::new(0, &roster, |_| 0);
+        let mut first = run.battle(&roster);
+        assert_eq!(first.fighters[1].hp, 250, "an early opponent is weakened");
+        (first.fighters[0].hp, first.fighters[0].hype) = (100, 40);
+        run.win(&first, &roster);
+        let second = run.battle(&roster);
+        assert_eq!((second.fighters[0].hp, second.fighters[0].hype), (350, 40));
+        assert_eq!(second.message_states[0][0].hp, 350);
+        assert_ne!(second.fighters[1].character, first.fighters[1].character);
     }
 
     #[test]

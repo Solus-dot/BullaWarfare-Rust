@@ -1,8 +1,8 @@
 //! Character select, drawn like the battle. Offline and online play share every piece.
 
 use crate::kit::{
-    arrival, banner, card, chip, chip_width, color_button, fade, frame, idle, label_bar, move_card,
-    pixel_arrow, pixel_ellipse, platform, prose, shadow,
+    STAR, arrival, banner, card, chip, chip_width, color_button, fade, frame, idle, label_bar,
+    move_card, pixel_arrow, pixel_ellipse, platform, prose, section, shadow,
 };
 use crate::sound::{self, Sfx};
 use crate::theme::*;
@@ -59,6 +59,7 @@ pub fn grid(
     ui: &Ui,
     roster: &[Character],
     picked: [Option<usize>; 2],
+    second_tag: &str,
     enabled: bool,
     age: f64,
 ) -> Option<usize> {
@@ -141,10 +142,10 @@ pub fn grid(
             );
         }
         if second {
-            let width = chip_width(ui, "P2", TAG_SMALL);
+            let width = chip_width(ui, second_tag, TAG_SMALL);
             chip(
                 ui,
-                "P2",
+                second_tag,
                 rect.right() - width + BORDER,
                 rect.y - BORDER,
                 TAG_SMALL,
@@ -323,7 +324,18 @@ pub fn versus(ui: &Ui) {
     crate::kit::versus(ui, 550., 408., 32);
 }
 
+/// Who an offline selection is for.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Mode {
+    TwoPlayers,
+    /// The player picks the computer's fighter too.
+    Computer,
+    /// The player picks only their own.
+    Gauntlet,
+}
+
 pub struct Selection {
+    pub mode: Mode,
     pub selected: [usize; 2],
     confirmed: [bool; 2],
     previewed: [bool; 2],
@@ -332,13 +344,19 @@ pub struct Selection {
 }
 
 impl Selection {
-    /// Whether anyone is still choosing.
-    pub fn choosing(&self) -> bool {
-        !self.confirmed[1]
+    /// How many fighters are to be chosen.
+    fn seats(&self) -> usize {
+        if self.mode == Mode::Gauntlet { 1 } else { 2 }
     }
 
-    pub fn new() -> Self {
+    /// Whether anyone is still choosing.
+    pub fn choosing(&self) -> bool {
+        !self.confirmed[self.seats() - 1]
+    }
+
+    pub fn new(mode: Mode) -> Self {
         Self {
+            mode,
             selected: [0, 1],
             confirmed: [false; 2],
             previewed: [false; 2],
@@ -346,15 +364,23 @@ impl Selection {
         }
     }
 
-    /// Offline character select. Returns whether the battle should start.
-    pub fn draw(&mut self, ui: &Ui, roster: &[Character], age: f64) -> bool {
-        let player = if self.confirmed[0] { 1 } else { 0 };
+    /// Offline character select. Returns whether the battle should start. `best` is
+    /// the longest gauntlet streak so far, and whose it was.
+    pub fn draw(
+        &mut self,
+        ui: &Ui,
+        roster: &[Character],
+        age: f64,
+        best: Option<&(usize, String)>,
+    ) -> bool {
+        let seats = self.seats();
+        let player = usize::from(self.confirmed[0] && seats == 2);
         for index in &mut self.selected {
             *index = (*index).min(roster.len() - 1);
         }
         // Enter first shows a fighter; only a later press, on its button, readies it.
         let shown = self.previewed;
-        if !self.confirmed[1] {
+        if self.choosing() {
             if let Some(index) = navigation(self.selected[player], roster.len()) {
                 self.selected[player] = index;
                 self.previewed[player] = true;
@@ -364,16 +390,31 @@ impl Selection {
                 sound::play(Sfx::Blip);
             }
         }
-        let both = self.confirmed.iter().all(|c| *c);
-        if !both {
-            let text = [
-                "Player 1: choose your fighter",
-                "Player 2: choose your fighter",
-            ];
-            title(ui, text[player], TEAM[player]);
+        let ready = !self.choosing();
+        let (titles, owners) = match self.mode {
+            Mode::TwoPlayers => (
+                [
+                    "Player 1: choose your fighter",
+                    "Player 2: choose your fighter",
+                ],
+                ["P1", "P2"],
+            ),
+            Mode::Computer => (
+                ["Choose your fighter", "Choose the computer's fighter"],
+                ["You", "CPU"],
+            ),
+            Mode::Gauntlet => (["Choose your gauntlet fighter", ""], ["You", ""]),
+        };
+        if !ready {
+            title(ui, titles[player], TEAM[player]);
         }
         let picked = std::array::from_fn(|p| self.previewed[p].then_some(self.selected[p]));
-        if let Some(i) = grid(ui, roster, picked, !both, age) {
+        let second_tag = if self.mode == Mode::Computer {
+            "CPU"
+        } else {
+            "P2"
+        };
+        if let Some(i) = grid(ui, roster, picked, second_tag, !ready, age) {
             if self.previewed[player] && self.selected[player] == i {
                 self.confirmed[player] = true;
             } else {
@@ -381,7 +422,7 @@ impl Selection {
                 self.previewed[player] = true;
             }
         }
-        for (p, owner) in ["P1", "P2"].into_iter().enumerate() {
+        for (p, owner) in owners.into_iter().take(seats).enumerate() {
             let turn = p == player && !self.confirmed[p];
             let side = Side {
                 owner,
@@ -394,6 +435,9 @@ impl Selection {
                 self.confirmed[p] = true;
             }
         }
+        if self.mode == Mode::Gauntlet {
+            gauntlet_rules(ui, roster.len() - 1, best);
+        }
         versus(ui);
         if ui.button(
             Rect::new(MARGIN, BOTTOM_ROW, 320., CONTROL),
@@ -402,13 +446,37 @@ impl Selection {
             true,
             Some(KeyCode::F),
         ) {
-            *self = Self::new();
+            *self = Self::new(self.mode);
         }
         let start = Rect::new(W - MARGIN - 400., BOTTOM_ROW, 400., CONTROL);
-        if both {
-            color_button(ui, start, "Start Battle", HEAL, Some(KeyCode::Space))
+        let label = if self.mode == Mode::Gauntlet {
+            "Start Gauntlet"
         } else {
-            ui.button(start, "Start Battle", false, false, Some(KeyCode::Space))
+            "Start Battle"
+        };
+        if ready {
+            color_button(ui, start, label, HEAL, Some(KeyCode::Space))
+        } else {
+            ui.button(start, label, false, false, Some(KeyCode::Space))
         }
     }
+}
+
+/// What the gauntlet asks, where the second fighter's panel would be.
+fn gauntlet_rules(ui: &Ui, fights: usize, best: Option<&(usize, String)>) {
+    let rect = Rect::new(W - MARGIN - PANEL_WIDTH, PANEL_Y, PANEL_WIDTH, PANEL_HEIGHT);
+    section(ui, rect, "Gauntlet", &STAR, TEAM[1]);
+    let text = format!(
+        "Beat {fights} fighters in a row. Your health carries over, and half of your full \
+         health comes back after each win. Opponents start weak and get sharper."
+    );
+    let lines = ui.wrapped_lines(&text, &ui.menu_font, rect.w - 2. * INSET, TEXT);
+    prose(ui, &lines, rect.x + INSET, rect.y + PANEL_TOP + 11.);
+    let centre = rect.x + rect.w / 2.;
+    banner(ui, "Best Streak", centre, rect.y + 270., TEXT_LARGE, ACCENT);
+    let record = best.map_or_else(
+        || "None yet".into(),
+        |(wins, name)| format!("{wins} with {name}"),
+    );
+    banner(ui, &record, centre, rect.y + 330., TEXT_LARGE, CREAM);
 }

@@ -378,6 +378,8 @@ impl Server {
                             .ok_or("Round limit reached")?;
                         if battle.winner.is_some() {
                             room.view.phase = Phase::Finished;
+                            // From here `ready` records who wants another round.
+                            room.view.ready = [false; 2];
                         }
                         let battle = battle.clone();
                         let round = room.view.round;
@@ -389,6 +391,24 @@ impl Server {
                                     battle: battle.clone(),
                                 },
                             );
+                        }
+                        self.room_update(&code);
+                    }
+                    Request::Rematch if room.view.phase == Phase::Finished => {
+                        // Repeating a request must not repeat messages to the opponent.
+                        if room.view.ready[seat] {
+                            return Ok(());
+                        }
+                        room.view.ready[seat] = true;
+                        if room.view.ready == [true; 2]
+                            && let [Some(a), Some(b)] = room.view.selected
+                        {
+                            room.view.phase = Phase::Battle;
+                            room.view.round = 0;
+                            room.battle = Some(battle::Battle::new([a, b], &self.roster));
+                            for peer in room.peers.into_iter().flatten() {
+                                self.send(peer, Event::Started { selected: [a, b] });
+                            }
                         }
                         self.room_update(&code);
                     }

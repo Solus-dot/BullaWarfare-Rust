@@ -34,17 +34,34 @@ pub struct Room {
 #[derive(Serialize, Deserialize)]
 #[serde(tag = "type", deny_unknown_fields)]
 pub enum Request {
-    Hello { version: String, name: String },
+    Hello {
+        version: String,
+        name: String,
+    },
     List,
-    Create { name: String, private: bool },
-    Join { code: String },
+    Create {
+        name: String,
+        private: bool,
+    },
+    Join {
+        code: String,
+    },
     Leave,
     Kick,
     Start,
-    Select { character: usize },
-    Ready { ready: bool },
-    Move { round: u64, index: usize },
+    Select {
+        character: usize,
+    },
+    Ready {
+        ready: bool,
+    },
+    Move {
+        round: u64,
+        index: usize,
+    },
     ReturnLobby,
+    /// Another round with the same fighters; it starts once both have asked.
+    Rematch,
 }
 #[derive(Serialize, Deserialize)]
 #[serde(tag = "type", deny_unknown_fields)]

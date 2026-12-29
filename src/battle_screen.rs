@@ -11,6 +11,8 @@ use crate::sound::{self, Sfx};
 use crate::theme::*;
 use crate::{H, Ui, W};
 use bulla_warfare::battle::{Battle, Character, FULL_HYPE, Fighter, GUARD, Move, Special};
+use bulla_warfare::bot;
+use bulla_warfare::gauntlet::Gauntlet;
 use macroquad::prelude::*;
 use std::{collections::VecDeque, f32::consts::PI};
 
@@ -37,6 +39,8 @@ const SPEECH: Rect = Rect {
 const IMPACT: f64 = 0.22;
 /// A finger resting on a move this long is reading it, not choosing it.
 const HOLD: f64 = 0.35;
+/// How long the computer seems to think, so that its turn can be followed.
+const THINK: f64 = 0.9;
 /// Shubh's hand, as it is thrown: thumb up, two fingers out, two curled.
 const HAND: [&str; 12] = [
     "..........##........",
@@ -54,17 +58,45 @@ const HAND: [&str; 12] = [
 ];
 
 /// What the player asked for; the caller owns navigation and the network.
+#[derive(Clone, Copy)]
 pub enum Action {
     Rematch,
+    NextFight,
     CharacterSelect,
     Menu,
     ReturnLobby,
     Submit(usize),
 }
 
+/// Who is fighting whom. Against the computer, the player is the first seat.
+#[derive(Clone, Copy)]
+pub enum Kind {
+    /// Two players at one screen.
+    Local,
+    Computer,
+    Online,
+    /// One fight of a run against the computer: which one, of how many, and the best
+    /// streak saved before it.
+    Gauntlet {
+        fight: usize,
+        fights: usize,
+        best: usize,
+    },
+}
+
+impl Kind {
+    fn computer(self) -> bool {
+        matches!(self, Self::Computer | Self::Gauntlet { .. })
+    }
+}
+
 pub struct NetInfo<'a> {
     pub seat: usize,
     pub players: &'a [Option<String>; 2],
+    /// Who has asked for another round.
+    pub rematch: [bool; 2],
+    /// The opponent has left.
+    pub gone: bool,
 }
 
 /// One fighter as currently on screen, which lags the rules until a move lands.
@@ -114,7 +146,11 @@ pub struct BattleScreen {
     battle: Battle,
     /// Results of moves that wait for the current one to be told.
     pending: VecDeque<Battle>,
-    networked: bool,
+    kind: Kind,
+    /// Since when the computer has been deciding.
+    thinking_since: Option<f64>,
+    /// Whether the result has been handed to the caller.
+    reported: bool,
     /// Online, our move is on its way to the server.
     submitted: bool,
     /// The current message, as pages of the speech box.
@@ -157,7 +193,7 @@ fn approach(value: f32, target: f32, step: f32) -> f32 {
 }
 
 impl BattleScreen {
-    pub fn new(battle: Battle, networked: bool) -> Self {
+    pub fn new(battle: Battle, kind: Kind) -> Self {
         let sides = [
             Side::new(&battle.fighters[0]),
             Side::new(&battle.fighters[1]),
@@ -168,7 +204,9 @@ impl BattleScreen {
             impact_pending: true,
             battle,
             pending: VecDeque::new(),
-            networked,
+            kind,
+            thinking_since: None,
+            reported: false,
             submitted: false,
             pages: Vec::new(),
             turn: 0,
@@ -215,6 +253,17 @@ impl BattleScreen {
     /// Whether the battle is decided and shown to be.
     pub fn over(&self) -> bool {
         self.finished_at.is_some()
+    }
+
+    /// The finished battle, handed out once, as soon as its end is on screen.
+    pub fn result(&mut self) -> Option<&Battle> {
+        (self.over() && !std::mem::replace(&mut self.reported, true)).then_some(&self.battle)
+    }
+
+    fn play_move(&mut self, index: usize, roster: &[Character]) {
+        let mut next = self.battle.clone();
+        next.act(index, roster, |max| rand::gen_range(0, max));
+        self.pending.push_back(next);
     }
 
     fn wrap(&self, ui: &Ui) -> Vec<Vec<String>> {
@@ -488,10 +537,25 @@ impl BattleScreen {
         let chooser = self.battle.turn;
         // Someone's move is awaited; `choosing` when it is for this screen to make it.
         let deciding = !self.reading && self.pending.is_empty() && self.battle.winner.is_none();
+        let computing = deciding && self.kind.computer() && chooser == 1;
         let choosing = deciding
+            && !computing
             && net
                 .as_ref()
                 .is_none_or(|n| n.seat == chooser && !self.submitted);
+        if computing {
+            let since = *self.thinking_since.get_or_insert(self.clock);
+            if self.clock - since >= THINK {
+                let effort = match self.kind {
+                    Kind::Gauntlet { fight, .. } => Gauntlet::effort(fight - 1),
+                    _ => bot::FULL,
+                };
+                let index =
+                    bot::choose(&self.battle, roster, effort, |max| rand::gen_range(0, max));
+                self.play_move(index, roster);
+                self.thinking_since = None;
+            }
+        }
         if choosing {
             self.choosing_since.get_or_insert(self.clock);
         } else {
@@ -505,7 +569,10 @@ impl BattleScreen {
         }
         self.effects(ui);
         for seat in 0..2 {
-            let owner = net.as_ref().and_then(|n| n.players[seat].as_deref());
+            let owner = match &net {
+                Some(n) => n.players[seat].as_deref(),
+                None => (self.kind.computer() && seat == 1).then_some("CPU"),
+            };
             let active = (deciding && chooser == seat) || self.actor() == Some(seat);
             self.plate(ui, roster, seat, owner, active);
         }
@@ -537,7 +604,12 @@ impl BattleScreen {
         } else if let Some(winner) = self.battle.winner {
             self.victory(ui, roster, winner, net.as_ref())
         } else {
-            self.waiting(ui);
+            if computing {
+                let name = &roster[self.sides[chooser].shown.character].name;
+                self.waiting(ui, &format!("{name} is thinking"));
+            } else {
+                self.waiting(ui, "Waiting for opponent");
+            }
             None
         }
     }
@@ -969,15 +1041,17 @@ impl BattleScreen {
 
     fn badge(&self, ui: &Ui) {
         versus(ui, 550., 54., 48);
-        let label = format!(
-            "TURN {}",
-            if self.battle.winner.is_some() && !self.reading {
+        let label = if let Kind::Gauntlet { fight, fights, .. } = self.kind {
+            // It has only the gap between the two plates.
+            format!("{fight} OF {fights}")
+        } else {
+            let turn = if self.battle.winner.is_some() && !self.reading {
                 self.turn
             } else {
                 self.turn + u32::from(!self.reading)
-            }
-            .max(1)
-        );
+            };
+            format!("TURN {}", turn.max(1))
+        };
         let left = 550. - ui.body_width(&label, TEXT) / 2.;
         struck(ui, &label, left, 112., TEXT, CREAM);
     }
@@ -1088,9 +1162,7 @@ impl BattleScreen {
             self.submitted = true;
             return Some(Action::Submit(index));
         }
-        let mut next = self.battle.clone();
-        next.act(index, roster, |max| rand::gen_range(0, max));
-        self.pending.push_back(next);
+        self.play_move(index, roster);
         None
     }
 
@@ -1194,12 +1266,12 @@ impl BattleScreen {
         }
     }
 
-    fn waiting(&self, ui: &Ui) {
+    fn waiting(&self, ui: &Ui, what: &str) {
         card(SPEECH, ACCENT, false);
         let dots = &"..."[..(self.clock * 3.) as usize % 4];
         banner(
             ui,
-            &format!("Waiting for opponent{dots:<3}"),
+            &format!("{what}{dots:<3}"),
             550.,
             SPEECH.y + SPEECH.h / 2. + 10.,
             TEXT_LARGE,
@@ -1216,18 +1288,70 @@ impl BattleScreen {
     ) -> Option<Action> {
         let since = self.finished_at.unwrap_or(self.clock);
         let age = (self.clock - since) as f32;
-        // After the game-over sting: the loser of an online battle hears their defeat.
+        // After the game-over sting: a player who lost to another or to the computer
+        // hears their defeat.
         if age > 0.9 && !self.fanfare {
             self.fanfare = true;
-            sound::play(if net.is_some_and(|n| n.seat != winner) {
-                Sfx::Defeat
-            } else {
-                Sfx::Victory
-            });
+            let lost = net.is_some_and(|n| n.seat != winner) || self.kind.computer() && winner == 1;
+            sound::play(if lost { Sfx::Defeat } else { Sfx::Victory });
         }
-        let name = &roster[self.sides[winner].shown.character].name;
+        let fighter = &self.sides[winner].shown;
+        let c = &roster[fighter.character];
         card(SPEECH, TEAM[winner], false);
-        let text = format!("{name} wins!");
+        let mut text = format!("{} wins!", c.name);
+        // A second line, under the winner's.
+        let mut note = String::new();
+        let mut buttons = vec![
+            ("Rematch", KeyCode::R, true, Action::Rematch),
+            (
+                "Character Select",
+                KeyCode::X,
+                true,
+                Action::CharacterSelect,
+            ),
+            ("Main Menu", KeyCode::Z, true, Action::Menu),
+        ];
+        match self.kind {
+            Kind::Local | Kind::Computer => {}
+            Kind::Online => {
+                buttons = vec![("Return to Lobby", KeyCode::Space, true, Action::ReturnLobby)];
+                if let Some(n) = net {
+                    let (mine, theirs) = (n.rematch[n.seat], n.rematch[1 - n.seat]);
+                    if n.gone {
+                        note = "Your opponent has left".into();
+                    } else {
+                        let label = if mine { "Waiting..." } else { "Rematch" };
+                        buttons.insert(0, (label, KeyCode::R, !mine, Action::Rematch));
+                        if theirs {
+                            note = "Your opponent wants a rematch!".into();
+                        }
+                    }
+                }
+            }
+            Kind::Gauntlet {
+                fight,
+                fights,
+                best,
+            } => {
+                if winner == 1 {
+                    let streak = fight - 1;
+                    note = format!("Streak: {streak}   Best: {}", best.max(streak));
+                    buttons[0].0 = "Try Again";
+                } else if fight == fights {
+                    text = "Gauntlet cleared!".into();
+                    note = format!("All {fights} beaten");
+                    buttons.remove(0);
+                } else {
+                    text = format!("Round {fight} cleared!");
+                    let health = Gauntlet::recovered(fighter.hp, c.max_hp);
+                    note = format!("Next fight: {health} / {} health", c.max_hp);
+                    buttons = vec![
+                        ("Next Fight", KeyCode::Space, true, Action::NextFight),
+                        ("Main Menu", KeyCode::Z, true, Action::Menu),
+                    ];
+                }
+            }
+        }
         // The line types itself out.
         let typed = (age / 0.05) as usize + 1;
         let shown = text
@@ -1239,7 +1363,7 @@ impl BattleScreen {
             shown,
             550.,
             SPEECH.y
-                + 72.
+                + if note.is_empty() { 72. } else { 60. }
                 + if (self.clock * 3.) as u64 % 2 == 0 {
                     0.
                 } else {
@@ -1248,35 +1372,22 @@ impl BattleScreen {
             40,
             ACCENT,
         );
-        let buttons_y = SPEECH.bottom() - INSET - CONTROL;
-        if self.networked {
-            // Space also skips narration: a last tap must not skip the result too.
-            if !self.fanfare {
-                return None;
-            }
-            return ui
-                .button(
-                    Rect::new(370., buttons_y, 360., CONTROL),
-                    "Return to Lobby",
-                    false,
-                    true,
-                    Some(KeyCode::Space),
-                )
-                .then_some(Action::ReturnLobby);
+        if !note.is_empty() {
+            banner(ui, &note, 550., SPEECH.y + 100., TEXT, CREAM);
         }
+        // Space also skips narration: a last tap must not skip the result too.
+        if !self.fanfare && buttons.iter().any(|b| b.1 == KeyCode::Space) {
+            return None;
+        }
+        let buttons_y = SPEECH.bottom() - INSET - CONTROL;
+        let count = buttons.len() as f32;
+        let width = ((SPEECH.w - 2. * INSET - (count - 1.) * GAP) / count).min(360.);
+        let left = 550. - (count * width + (count - 1.) * GAP) / 2.;
         let mut action = None;
-        let width = (SPEECH.w - 2. * INSET - 2. * GAP) / 3.;
-        for (i, (label, key, result)) in [
-            ("Rematch", KeyCode::R, Action::Rematch),
-            ("Character Select", KeyCode::X, Action::CharacterSelect),
-            ("Main Menu", KeyCode::Z, Action::Menu),
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            let x = SPEECH.x + INSET + i as f32 * (width + GAP);
+        for (i, (label, key, enabled, result)) in buttons.into_iter().enumerate() {
+            let x = left + i as f32 * (width + GAP);
             let slot = Rect::new(x, buttons_y, width, CONTROL);
-            if ui.button(slot, label, false, true, Some(key)) {
+            if ui.button(slot, label, false, enabled, Some(key)) {
                 action = Some(result);
             }
         }
@@ -1285,7 +1396,9 @@ impl BattleScreen {
 
     fn pause_menu(&mut self, ui: &Ui, volume: &mut u8) -> Option<Action> {
         draw_rectangle(0., 0., W, H, Color::new(0., 0., 0., 0.7));
-        let height = if self.networked { 330. } else { 386. };
+        // Restarting would undo a bad gauntlet fight, and online it takes two.
+        let restart = matches!(self.kind, Kind::Local | Kind::Computer);
+        let height = if restart { 386. } else { 330. };
         let panel = modal(150., height);
         section(ui, panel, "Paused", &GEAR, WEAKEN);
         volume_control(
@@ -1304,7 +1417,7 @@ impl BattleScreen {
         }
         let mut action = None;
         let mut y = 360. + CONTROL + GAP;
-        if !self.networked {
+        if restart {
             if ui.button(button(y), "Restart Battle", false, true, Some(KeyCode::R)) {
                 action = Some(Action::Rematch);
             }

@@ -2,13 +2,19 @@
 
 **[Play in your browser](https://solus-dot.github.io/BullaWarfare-Rust/)**
 
-A two-player, turn-based fighting game in Rust and Macroquad, with 15 characters, each with four moves and a signature. It began as a port of a Unity game; [PORTING.md](PORTING.md) records how it differs.
+A turn-based fighting game in Rust and Macroquad, for two players or one against the computer, with 15 characters, each with four moves and a signature. It began as a port of a Unity game; [PORTING.md](PORTING.md) records how it differs.
 
 ## Rules
 
 - **Guard** halves the next hit and stops it flinching. It cannot be used twice in a row, and true damage goes through it.
 - **Hype** fills a little with every move and more with damage dealt and taken. The second player starts a quarter full.
 - With a full bar, the fourth move becomes the fighter's **signature**. It uses up the bar.
+
+## Modes
+
+- **2 Players** share one screen; **Online Play** puts them on two.
+- **Vs Computer**: choose your fighter, then the computer's.
+- **Gauntlet**: choose a fighter and beat the other 14 in a row. Health and hype carry over, half of your full health comes back after each win. The first opponents arrive weakened and barely think ahead; each one after plays better. The best streak is saved.
 
 ## Run
 
@@ -57,13 +63,14 @@ It also plays on phones and tablets, held sideways. Key hints are replaced by to
 
 ## Controls
 
-- Main menu: Enter opens Play, O starts offline selection, N opens the lobby, G opens the guide, V opens options, C opens credits, and Esc exits.
+- Main menu: Enter opens Play, O starts a two-player selection, N opens the lobby, G opens the guide, V opens options, C opens credits, and Esc exits.
+- Play: O for two players, N online, C against the computer, G for the gauntlet.
 - Offline selection: use the arrow keys to preview and Enter to lock in, or click a character to preview, then click it again. Select Player 1 first, then Player 2. F resets; Space starts once both are ready. A/D and J/L change the move descriptions.
 - Online input: in the lobby, Tab moves between fields and clears focus after the last field. Backspace removes a character. Cmd+A or Ctrl+A clears the field. Enter connects, creates a room, or joins when the code field has focus. With no input focus, 1–5 joins a visible public room.
 - In a room: Enter starts selection for the host. The arrows change your character. Enter selects Sohom if none is selected, then locks in or takes it back; the battle starts once both are ready. A/D and J/L change the move descriptions. Esc leaves.
 - Battle: 1–4 or click a move, 5 to guard, on your turn. Messages advance automatically. Space moves battle text along; long messages turn pages. Esc opens pause.
-- Offline victory: R rematch, X character selection, Z main menu.
-- Online victory: Space returns to the lobby browser.
+- Offline victory: R rematch (or a new gauntlet run), X character selection, Z main menu. Between gauntlet fights, Space starts the next.
+- Online victory: R asks for a rematch, which starts once both have asked; Space returns to the lobby browser.
 
 ## Music and builds
 
@@ -84,6 +91,8 @@ Windows and Linux builds have not been checked. The tests load every fighter and
 ## Code
 
 - `src/battle.rs`: content validation and the combat rules.
+- `src/bot.rs`: the computer's player, a Monte Carlo tree search.
+- `src/gauntlet.rs`: the gauntlet's opponents and what carries between fights.
 - `src/main.rs`: startup, the frame loop, music and the text and button drawing.
 - `src/menus.rs`: the main menu, options and credits.
 - `src/guide.rs`: the in-game guidebook. Its numbers follow `src/battle.rs`, so change them together.

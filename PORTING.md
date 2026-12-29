@@ -18,6 +18,7 @@ Changed from Unity:
 - New: guarding, a hype bar and a signature move for each fighter, which takes the fourth move's place while the bar is full. Player 2 starts with a quarter bar.
 - New: poison, on some moves of six fighters. Vape Cloud, Brainrot Spew, Pandora's Laddu, RCBakch*d, Churan Heatwave and Mosquito Monsoon leave it.
 - New fighters: Shubh and Nikhil.
+- New: play against the computer, a gauntlet run, online rematches and sounds for hits, guards and poison.
 - Unity's online mode (`MPBattleSystem.cs`) had both players choose at once and ignored stages, flinch, recoil and recharge. Online play now takes turns under the rules above.
 - A move whose recoil would knock out its user is refused. Unity could leave a fighter at 0 HP with no winner.
 - Some names, move names, descriptions and messages differ, mostly to be safe to share. Descriptions were corrected where they contradicted the move's numbers.
