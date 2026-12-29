@@ -57,7 +57,7 @@ It also plays on phones and tablets, held sideways. Key hints are replaced by to
 
 ## Controls
 
-- Main menu: Enter opens Play, O starts offline selection, N opens the lobby, V opens options, C opens credits, and Esc exits.
+- Main menu: Enter opens Play, O starts offline selection, N opens the lobby, G opens the guide, V opens options, C opens credits, and Esc exits.
 - Offline selection: use the arrow keys to preview and Enter to lock in, or click a character to preview, then click it again. Select Player 1 first, then Player 2. F resets; Space starts once both are ready. A/D and J/L change the move descriptions.
 - Online input: in the lobby, Tab moves between fields and clears focus after the last field. Backspace removes a character. Cmd+A or Ctrl+A clears the field. Enter connects, creates a room, or joins when the code field has focus. With no input focus, 1–5 joins a visible public room.
 - In a room: Enter starts selection for the host. The arrows change your character. Enter selects Sohom if none is selected, then locks in or takes it back; the battle starts once both are ready. A/D and J/L change the move descriptions. Esc leaves.
@@ -86,6 +86,7 @@ Windows and Linux builds have not been checked. The tests load every fighter and
 - `src/battle.rs`: content validation and the combat rules.
 - `src/main.rs`: startup, the frame loop, music and the text and button drawing.
 - `src/menus.rs`: the main menu, options and credits.
+- `src/guide.rs`: the in-game guidebook. Its numbers follow `src/battle.rs`, so change them together.
 - `src/online.rs`: the server connection and the lobby and room screens.
 - `src/select.rs`: character select, shared by offline and online play.
 - `src/theme.rs`: the design system: colours, spacing, borders, control heights and type sizes.

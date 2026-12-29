@@ -1,5 +1,6 @@
 mod assets;
 mod battle_screen;
+mod guide;
 mod kit;
 mod menus;
 #[cfg_attr(target_arch = "wasm32", path = "net_web.rs")]
@@ -51,6 +52,7 @@ fn key_name(key: KeyCode) -> &'static str {
         KeyCode::C => "C",
         KeyCode::D => "D",
         KeyCode::F => "F",
+        KeyCode::G => "G",
         KeyCode::J => "J",
         KeyCode::L => "L",
         KeyCode::N => "N",
@@ -436,6 +438,7 @@ enum Page {
     Battle,
     Options,
     Credits,
+    Guide,
     Online,
     Disconnected,
 }
@@ -560,6 +563,7 @@ async fn main() {
     let mut scene = (Page::Menu, false);
     let mut scene_since = get_time();
     let mut disconnected_until = 0.;
+    let mut guide_page = 0;
     loop {
         if !is_mouse_button_down(MouseButton::Left) {
             ui.dragging.set(false);
@@ -567,7 +571,7 @@ async fn main() {
         online.poll(&roster, &mut page, &mut battle, &mut disconnected_until);
         let menu_scene = matches!(
             page,
-            Page::Menu | Page::Play | Page::Options | Page::Credits
+            Page::Menu | Page::Play | Page::Options | Page::Credits | Page::Guide
         );
         if menu_scene && !was_menu_scene {
             menu_started = get_time();
@@ -651,6 +655,7 @@ async fn main() {
             Page::Play => menus::play(&ui, age, &mut page, &mut selection),
             Page::Options => menus::options(&ui, &mut volume),
             Page::Credits => menus::credits(&ui),
+            Page::Guide => guide::guide(&ui, &mut guide_page),
             Page::Online => online.draw(&ui, &roster, age),
             Page::Disconnected => {
                 menus::disconnected(&ui, &mut online.status, disconnected_until, &mut page)
@@ -711,7 +716,10 @@ async fn main() {
             && page != Page::Battle
             && page != Page::Disconnected
             && online.room.is_none()
-            && if matches!(page, Page::Play | Page::Options | Page::Credits) {
+            && if matches!(
+                page,
+                Page::Play | Page::Options | Page::Credits | Page::Guide
+            ) {
                 ui.button(
                     Rect::new(430., BOTTOM_ROW, 240., CONTROL),
                     "Back",
@@ -744,6 +752,7 @@ async fn main() {
             Page::Battle => battle.as_ref().map_or("", BattleScreen::hint),
             Page::Selection if selection.choosing() => ARROWS,
             Page::Online if choosing_online => ARROWS,
+            Page::Guide => "[Left][Right] Turn page",
             _ => "",
         };
         if !hint.is_empty() && !touch() {

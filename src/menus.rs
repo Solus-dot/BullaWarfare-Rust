@@ -29,6 +29,16 @@ pub fn main_menu(ui: &Ui, age: f64, page: &mut Page, selection: &mut Selection) 
     if kit::menu_card(
         ui,
         rise(Rect::new(330., 390., 440., 68.), 1),
+        "Guide",
+        &kit::BOOK,
+        BOOST,
+        KeyCode::G,
+    ) {
+        *page = Page::Guide;
+    }
+    if kit::menu_card(
+        ui,
+        rise(Rect::new(330., 470., 440., 68.), 2),
         "Options",
         &kit::GEAR,
         WEAKEN,
@@ -38,7 +48,7 @@ pub fn main_menu(ui: &Ui, age: f64, page: &mut Page, selection: &mut Selection) 
     }
     if kit::menu_card(
         ui,
-        rise(Rect::new(330., 470., 440., 68.), 2),
+        rise(Rect::new(330., 550., 440., 68.), 3),
         "Credits",
         &kit::STAR,
         HEAL,
@@ -50,7 +60,7 @@ pub fn main_menu(ui: &Ui, age: f64, page: &mut Page, selection: &mut Selection) 
     if !cfg!(target_arch = "wasm32")
         && kit::menu_card(
             ui,
-            rise(Rect::new(330., 550., 440., 68.), 3),
+            rise(Rect::new(330., 630., 440., 68.), 4),
             "Exit",
             &kit::DOOR,
             ATTACK,
