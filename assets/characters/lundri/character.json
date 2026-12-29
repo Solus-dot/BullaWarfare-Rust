@@ -1,6 +1,6 @@
 {
   "name": "Lundri",
-  "max_hp": 475,
+  "max_hp": 455,
   "attack": 290,
   "defense": 265,
   "base_accuracy": 100,
