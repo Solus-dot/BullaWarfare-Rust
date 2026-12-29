@@ -786,8 +786,9 @@ impl BattleScreen {
         }
         if let Some(at) = self.finished_at {
             let age = (self.clock - at) as f32;
-            let size = 112. + (0.25 - age).max(0.) * 400.;
-            banner(ui, "K.O.!", 550., 320., size as u16, ATTACK);
+            // Lands in the band between the plates and the winner's face.
+            let size = 80. + (0.25 - age).max(0.) * 400.;
+            banner(ui, "K.O.!", 550., 214., size as u16, ATTACK);
         }
     }
 

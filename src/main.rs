@@ -265,6 +265,8 @@ impl Ui {
         color: Color,
         enabled: bool,
     ) {
+        // A label never touches its button's border.
+        let rect = Rect::new(rect.x + 8., rect.y, rect.w - 16., rect.h);
         let Some(key) = key.filter(|_| !touch()) else {
             self.body_centered(label, rect, size, color);
             return;
