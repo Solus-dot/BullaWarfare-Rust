@@ -65,6 +65,25 @@ save("click", tone(880, 0.035, 0.28, duty=0.25) + tone(1320, 0.055, 0.28, duty=0
 save("blip", tone(660, 0.04, 0.18, duty=0.25))
 # Knock-out: a falling sweep over a crash.
 save("game_over", mix(tone(520, 0.7, 0.26, end=70), noise(0.45)))
+# A hit landing: a low thud under a short crunch.
+save("hit", mix(tone(160, 0.12, 0.34, end=50), noise(0.09, 0.3)))
+# A critical hit: a sharp crack, then a heavier thud.
+save(
+    "crit",
+    noise(0.03, 0.6)
+    + mix(tone(220, 0.26, 0.32, end=40), noise(0.2, 0.4), tone(1760, 0.08, 0.16, end=440, duty=0.25)),
+)
+# A blocked hit: two ringing notes that clash.
+save(
+    "guard",
+    mix(tone(990, 0.22, 0.17, duty=0.25, release=0.18), tone(1397, 0.22, 0.15, duty=0.125, release=0.18)),
+)
+# Poison: three rising bubbles.
+save(
+    "poison",
+    tone(220, 0.06, 0.24, end=440) + rest(0.03) + tone(260, 0.06, 0.2, end=560)
+    + rest(0.02) + tone(300, 0.08, 0.2, end=700),
+)
 # Victory: a rising fanfare onto a held chord.
 save(
     "victory",

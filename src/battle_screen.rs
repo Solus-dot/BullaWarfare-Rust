@@ -299,6 +299,7 @@ impl BattleScreen {
         let flashes = self.battle.message_flashes[self.message];
         let message = &self.battle.messages[self.message];
         let critical = message.contains("crit hit");
+        let poison_tick = message.starts_with("The poison hurts");
         for seat in 0..2 {
             let name = self.battle.signature(seat, roster).name.to_uppercase();
             if message.contains(&format!("{name}! ")) {
@@ -317,14 +318,26 @@ impl BattleScreen {
                 self.popup(seat, row, change.to_string(), BAD, 48);
                 row += 1;
                 // Recoil from a critical hit is not one itself.
-                if critical && !(self.message == self.move_message() && seat == self.acting) {
+                let crit =
+                    critical && !(self.message == self.move_message() && seat == self.acting);
+                if crit {
                     self.popup(seat, row, "CRITICAL!".into(), ACCENT, 24);
                     row += 1;
                 }
-                if old.guarding && !new.guarding {
+                let blocked = old.guarding && !new.guarding;
+                if blocked {
                     self.popup(seat, row, "BLOCKED!".into(), BOOST, 24);
                     row += 1;
                 }
+                sound::play(if poison_tick {
+                    Sfx::Poison
+                } else if blocked {
+                    Sfx::Guard
+                } else if crit {
+                    Sfx::Crit
+                } else {
+                    Sfx::Hit
+                });
                 self.burst(body, WHITE, 14, 500.);
                 self.burst(body, ACCENT, 14, 500.);
                 let share = -change as f32 / roster[new.character].max_hp as f32;
@@ -356,6 +369,9 @@ impl BattleScreen {
                     self.popup(seat, row, format!("{label} {word}"), color, 24);
                     row += 1;
                 }
+            }
+            if new.poison > old.poison {
+                sound::play(Sfx::Poison);
             }
             if new.flinching && !old.flinching {
                 self.popup(seat, row, "FLINCH!".into(), ACCENT, 24);

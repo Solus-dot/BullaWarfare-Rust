@@ -1,7 +1,7 @@
 //! Sound effects. Anything can ask for one; the main loop plays the requests once a frame.
 
 use macroquad::audio::{PlaySoundParams, Sound, load_sound_from_bytes, play_sound};
-use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::atomic::{AtomicU16, Ordering};
 
 /// Loads a music track. Browsers decode MP3 themselves; the native decoder only reads
 /// WAV, so there it is unpacked to one first.
@@ -42,27 +42,35 @@ pub enum Sfx {
     GameOver,
     Victory,
     Defeat,
+    Hit,
+    Crit,
+    Guard,
+    Poison,
 }
 
 /// One bit per effect asked for since the last frame.
-static PENDING: AtomicU8 = AtomicU8::new(0);
+static PENDING: AtomicU16 = AtomicU16::new(0);
 
 pub fn play(effect: Sfx) {
-    PENDING.fetch_or(1 << effect as u8, Ordering::Relaxed);
+    PENDING.fetch_or(1 << effect as u16, Ordering::Relaxed);
 }
 
 /// The effects, in the order of `Sfx`.
-pub struct Effects([Option<Sound>; 5]);
+pub struct Effects([Option<Sound>; 9]);
 
 impl Effects {
     pub async fn load() -> Self {
-        let mut sounds = [const { None }; 5];
-        let files: [&[u8]; 5] = [
+        let mut sounds = [const { None }; 9];
+        let files: [&[u8]; 9] = [
             include_bytes!("../assets/sfx/click.wav"),
             include_bytes!("../assets/sfx/blip.wav"),
             include_bytes!("../assets/sfx/game_over.wav"),
             include_bytes!("../assets/sfx/victory.wav"),
             include_bytes!("../assets/sfx/defeat.wav"),
+            include_bytes!("../assets/sfx/hit.wav"),
+            include_bytes!("../assets/sfx/crit.wav"),
+            include_bytes!("../assets/sfx/guard.wav"),
+            include_bytes!("../assets/sfx/poison.wav"),
         ];
         for (sound, bytes) in sounds.iter_mut().zip(files) {
             match load_sound_from_bytes(bytes).await {
