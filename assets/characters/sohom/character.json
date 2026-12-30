@@ -23,12 +23,11 @@
     },
     {
       "name": "Brainrot Spew",
-      "description": "Sohom spews insane brainrot phrases that rot the opponent's mind. Lowers opponent's ATK by 1. Poisons for 2 turns. 10% flinch chance.",
+      "description": "Sohom spews insane brainrot phrases that rot the opponent's mind. Lowers opponent's ATK by 1. Poisons for 3 turns.",
       "message": "ERM, WHAT THE SIGMA?! (opp_name) does NOT have the skibidi rizz for this!",
       "accuracy": 100,
       "opp_attack": -1,
-      "flinch": 10,
-      "poison": 2
+      "poison": 3
     },
     {
       "name": "Mr. Fresher Smash",
