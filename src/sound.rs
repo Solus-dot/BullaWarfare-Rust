@@ -46,6 +46,9 @@ pub enum Sfx {
     Crit,
     Guard,
     Poison,
+    Heal,
+    Buff,
+    Debuff,
 }
 
 /// One bit per effect asked for since the last frame.
@@ -56,12 +59,12 @@ pub fn play(effect: Sfx) {
 }
 
 /// The effects, in the order of `Sfx`.
-pub struct Effects([Option<Sound>; 9]);
+pub struct Effects([Option<Sound>; 12]);
 
 impl Effects {
     pub async fn load() -> Self {
-        let mut sounds = [const { None }; 9];
-        let files: [&[u8]; 9] = [
+        let mut sounds = [const { None }; 12];
+        let files: [&[u8]; 12] = [
             include_bytes!("../assets/sfx/click.wav"),
             include_bytes!("../assets/sfx/blip.wav"),
             include_bytes!("../assets/sfx/game_over.wav"),
@@ -71,6 +74,9 @@ impl Effects {
             include_bytes!("../assets/sfx/crit.wav"),
             include_bytes!("../assets/sfx/guard.wav"),
             include_bytes!("../assets/sfx/poison.wav"),
+            include_bytes!("../assets/sfx/heal.wav"),
+            include_bytes!("../assets/sfx/buff.wav"),
+            include_bytes!("../assets/sfx/debuff.wav"),
         ];
         for (sound, bytes) in sounds.iter_mut().zip(files) {
             match load_sound_from_bytes(bytes).await {

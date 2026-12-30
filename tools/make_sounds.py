@@ -84,6 +84,24 @@ save(
     tone(220, 0.06, 0.24, end=440) + rest(0.03) + tone(260, 0.06, 0.2, end=560)
     + rest(0.02) + tone(300, 0.08, 0.2, end=700),
 )
+# Healing: a quick sparkle up a major chord that lingers at the top.
+save(
+    "heal",
+    tone(C5, 0.05, 0.5) + tone(E5, 0.05, 0.5) + tone(G5, 0.05, 0.5) + tone(C6, 0.05, 0.5)
+    + tone(E5 * 2, 0.22, 0.45, duty=0.25, release=0.2),
+)
+# A stat raised: three power-up sweeps, each higher than the last.
+save(
+    "buff",
+    tone(220, 0.08, 0.5, end=440, duty=0.25) + tone(330, 0.08, 0.5, end=660, duty=0.25)
+    + tone(440, 0.18, 0.5, end=990, duty=0.25, release=0.08),
+)
+# A stat lowered: the same idea sliding down into a drone.
+save(
+    "debuff",
+    tone(440, 0.1, 0.5, end=240, duty=0.125) + tone(330, 0.1, 0.5, end=180, duty=0.125)
+    + tone(230, 0.26, 0.5, end=70, release=0.12),
+)
 # Victory: a rising fanfare onto a held chord.
 save(
     "victory",

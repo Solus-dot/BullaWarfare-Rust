@@ -400,6 +400,7 @@ impl BattleScreen {
                 };
                 self.popup(seat, row, text, GOOD, 40);
                 row += 1;
+                sound::play(Sfx::Heal);
                 self.burst(body, GOOD, 22, -260.);
                 self.sides[seat].healed_at = self.clock;
             } else if flashes[seat] < 0 {
@@ -410,11 +411,12 @@ impl BattleScreen {
                 ("DEF", old.defense_stage, new.defense_stage),
             ] {
                 if before != after {
-                    let (word, color) = if after > before {
-                        ("UP", GOOD)
+                    let (word, color, effect) = if after > before {
+                        ("UP", GOOD, Sfx::Buff)
                     } else {
-                        ("DOWN", BAD)
+                        ("DOWN", BAD, Sfx::Debuff)
                     };
+                    sound::play(effect);
                     self.popup(seat, row, format!("{label} {word}"), color, 24);
                     row += 1;
                 }
