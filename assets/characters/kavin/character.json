@@ -1,0 +1,51 @@
+{
+  "name": "Kavin",
+  "max_hp": 440,
+  "attack": 290,
+  "defense": 260,
+  "base_accuracy": 100,
+  "cooldown_message": "",
+  "moves": [
+    {
+      "name": "Chill QT",
+      "description": "Kavin is just a chill QT guy, and nobody can bring themselves to hit that face properly. Lowers opponent's ATK by 1. Raises own DEF by 1.",
+      "message": "Kavin just smiles. SO CHILL. SO CUTE. (opp_name) can't even stay angry!!",
+      "accuracy": 100,
+      "self_defense": 1,
+      "opp_attack": -1
+    },
+    {
+      "name": "Leash Yank",
+      "description": "His girlfriend yanks the leash and Kavin gets flung straight into the opponent. Heavy damage. 10% recoil.",
+      "message": "\"KAVIN. COME HERE.\" YOINK!!! The leash swings him right into (opp_name)!",
+      "accuracy": 100,
+      "damage": 110,
+      "recoil": 0.1
+    },
+    {
+      "name": "RM Residency",
+      "description": "Kavin moves into Starbucks and the RM building and studies until he is unstoppable. Heals 15% HP. Raises own ATK by 1.",
+      "message": "Day 12 at STARBUCKS. The RM building has issued him a room. KNOWLEDGE!!!",
+      "accuracy": 100,
+      "heal": 15,
+      "self_attack": 1
+    },
+    {
+      "name": "Chaapa Launde",
+      "description": "Kavin yells his catchphrase in a Hindi accent so broken it physically hurts. Medium damage. 30% flinch chance.",
+      "message": "\"CHAAPA LAUNDEEE!!!\" The Hindi is SO broken. (opp_name) is in actual pain!",
+      "accuracy": 100,
+      "damage": 70,
+      "flinch": 30
+    }
+  ],
+  "signature": {
+    "name": "Bangalore Clones",
+    "description": "NAMMA BENGALURU. One typical Bangalore boy calls, and every one of his clones answers. Three shots of medium damage, each hitting 80% of the time.",
+    "message": "KAVIN. KAVIN!! ANOTHER KAVIN?! Bangalore sends the CLONES at (opp_name)!",
+    "miss_message": "The clones all left for filter coffee. Not ONE hit.",
+    "accuracy": 80,
+    "damage": 70,
+    "special": "volley"
+  }
+}

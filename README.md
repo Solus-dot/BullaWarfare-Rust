@@ -2,7 +2,7 @@
 
 **[Play in your browser](https://solus-dot.github.io/BullaWarfare-Rust/)**
 
-A turn-based fighting game in Rust and Macroquad, for two players or one against the computer, with 15 characters, each with four moves and a signature. It began as a port of a Unity game; [PORTING.md](PORTING.md) records how it differs.
+A turn-based fighting game in Rust and Macroquad, for two players or one against the computer, with 16 characters, each with four moves and a signature. It began as a port of a Unity game; [PORTING.md](PORTING.md) records how it differs.
 
 ## Rules
 
