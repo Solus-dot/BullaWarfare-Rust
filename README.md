@@ -9,12 +9,13 @@ A turn-based fighting game in Rust and Macroquad, for two players or one against
 - **Guard** halves the next hit and stops it flinching. It cannot be used twice in a row, and true damage goes through it.
 - **Hype** fills a little with every move and more with damage dealt and taken. The second player starts a quarter full.
 - With a full bar, the fourth move becomes the fighter's **signature**. It uses up the bar.
+- **Poison** hurts after each of the victim's turns, **blind** spoils the aim of their next two attacks, **drain** heals from the damage dealt, **cleanse** clears your own debuffs, **strip** removes the other side's boosts and **counter** sends half of the next hit back. Some moves also fill or drain the hype bar.
 
 ## Modes
 
 - **2 Players** share one screen; **Online Play** puts them on two.
 - **Vs Computer**: choose your fighter, then the computer's.
-- **Gauntlet**: choose a fighter and beat the other 14 in a row. Health and hype carry over, half of your full health comes back after each win. The first opponents arrive weakened and barely think ahead; each one after plays better. The best streak is saved.
+- **Gauntlet**: choose a fighter and beat all the others in a row. Health and hype carry over, half of your full health comes back after each win. The first opponents arrive weakened and barely think ahead; each one after plays better. The best streak is saved.
 
 ## Run
 

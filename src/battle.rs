@@ -6,6 +6,8 @@ pub const GUARD: usize = 4;
 pub const FULL_HYPE: u8 = 100;
 /// What poison takes after each of its victim's turns.
 const POISON_DAMAGE: i32 = 30;
+/// Percent by which blindness spoils an attack's aim.
+const BLIND_MISS: u32 = 40;
 
 /// The rules a signature needs beyond a move's numbers.
 #[derive(Clone, Copy, Deserialize, PartialEq)]
@@ -68,6 +70,19 @@ pub struct Move {
     pub flinch: u8,
     /// Turns of poison it leaves the foe with.
     pub poison: u8,
+    /// How many of the foe's next attacks are likely to miss.
+    pub blind: u8,
+    /// Percent of the damage dealt that heals the user.
+    pub drain: u8,
+    /// Rids the user of poison, blindness, confusion and lowered stats.
+    pub cleanse: bool,
+    /// Takes away the foe's raised stats and whatever is boosting their next moves.
+    pub strip: bool,
+    /// Points added to the user's hype bar, and taken from the foe's.
+    pub hype: u8,
+    pub opp_hype: u8,
+    /// The next hit the user takes sends half of it back.
+    pub counter: bool,
     pub recoil: f32,
     pub recharge: bool,
     pub outcomes: Vec<Outcome>,
@@ -136,6 +151,10 @@ pub fn load_characters() -> Result<Vec<Character>, String> {
                     m.flinch,
                 )
                 || m.poison > 3
+                || m.blind > 2
+                || m.drain > 100
+                || m.hype > FULL_HYPE
+                || m.opp_hype > FULL_HYPE
                 || (m.recharge && c.cooldown_message.is_empty())
                 || m.outcomes.len() > 8
                 || m.outcomes.iter().any(|o| {
@@ -170,6 +189,9 @@ impl Move {
             || self.opp_defense < 0
             || self.flinch > 0
             || self.poison > 0
+            || self.blind > 0
+            || self.strip
+            || self.opp_hype > 0
             || matches!(
                 self.special,
                 Some(Special::Confuse | Special::Vest | Special::AllIn)
@@ -238,6 +260,10 @@ pub struct Fighter {
     pub confused: u8,
     /// Turns of poison still to come.
     pub poison: u8,
+    /// Attacks still to be made blind.
+    pub blind: u8,
+    /// The next hit taken sends half of it back.
+    pub counter: bool,
     /// Moves that cannot miss and always crit.
     pub sure: u8,
     /// The next attack is doubled.
@@ -260,6 +286,8 @@ impl Fighter {
             guarded: false,
             confused: 0,
             poison: 0,
+            blind: 0,
+            counter: false,
             sure: 0,
             doubled: false,
             charging: false,
@@ -336,6 +364,7 @@ impl Battle {
                                     && f.hype <= FULL_HYPE
                                     && f.confused <= 2
                                     && f.poison <= 3
+                                    && f.blind <= 2
                                     && f.sure <= 2
                             })
                     })
@@ -504,7 +533,13 @@ impl Battle {
         } else {
             1
         };
-        let chance = u32::from(c.base_accuracy) * u32::from(m.accuracy) / 100;
+        let mut chance = u32::from(c.base_accuracy) * u32::from(m.accuracy) / 100;
+        // Blindness is spent on attacks only; a sure hit lands all the same.
+        let blinded = self.fighters[actor].blind > 0 && m.damaging();
+        if blinded {
+            self.fighters[actor].blind -= 1;
+            chance = chance * (100 - BLIND_MISS) / 100;
+        }
         let hits = if out_of_reach {
             0
         } else if sure {
@@ -558,8 +593,52 @@ impl Battle {
                     results.push("Guard soaks up half!".to_owned());
                 }
             }
+            // Only a fighter still standing hits back.
+            let counter = &mut self.fighters[target];
+            if counter.counter && dealt > 0 && counter.hp > 0 {
+                counter.counter = false;
+                let f = &mut self.fighters[actor];
+                let back = (dealt / 2).min(f.hp);
+                f.hp -= back;
+                flashes[actor] = -1;
+                results.push(format!("{} takes {back} back!", c.name));
+            }
+            if m.drain > 0 {
+                let f = &mut self.fighters[actor];
+                let healed = (dealt * i32::from(m.drain) / 100).min(c.max_hp - f.hp);
+                if healed > 0 {
+                    f.hp += healed;
+                    flashes[actor] = 1;
+                    results.push(format!("{} drains {healed} HP!", c.name));
+                }
+            }
             if shots > 1 {
                 results.push(format!("{hits} of {shots} shots CONNECT!"));
+            }
+            // Before the stage changes are noted, so these are told once, in their own words.
+            if m.cleanse {
+                let f = &mut self.fighters[actor];
+                if f.poison > 0
+                    || f.blind > 0
+                    || f.confused > 0
+                    || f.attack_stage < 0
+                    || f.defense_stage < 0
+                {
+                    (f.poison, f.blind, f.confused) = (0, 0, 0);
+                    f.attack_stage = f.attack_stage.max(0);
+                    f.defense_stage = f.defense_stage.max(0);
+                    results.push(format!("{} is CLEANSED!", c.name));
+                }
+            }
+            if m.strip {
+                let f = &mut self.fighters[target];
+                let boosted = f.doubled || f.counter || f.sure > 0;
+                if boosted || f.attack_stage > 0 || f.defense_stage > 0 {
+                    (f.doubled, f.counter, f.sure) = (false, false, 0);
+                    f.attack_stage = f.attack_stage.min(0);
+                    f.defense_stage = f.defense_stage.min(0);
+                    results.push(format!("{}'s boosts are STRIPPED!", foe.name));
+                }
             }
             let before = self.fighters.clone();
             self.apply_healing(actor, &m, roster);
@@ -586,6 +665,25 @@ impl Battle {
                 let f = &mut self.fighters[target];
                 f.poison = f.poison.max(m.poison);
                 results.push(format!("{} is POISONED!", foe.name));
+            }
+            if m.blind > 0 {
+                let f = &mut self.fighters[target];
+                f.blind = f.blind.max(m.blind);
+                results.push(format!("{} is BLINDED!", foe.name));
+            }
+            let f = &mut self.fighters[actor];
+            if m.hype > 0 && f.hype < FULL_HYPE {
+                f.hype = f.hype.saturating_add(m.hype).min(FULL_HYPE);
+                results.push(format!("{} gets HYPED!", c.name));
+            }
+            if m.counter {
+                f.counter = true;
+                results.push(format!("{} is ready to HIT BACK!", c.name));
+            }
+            let f = &mut self.fighters[target];
+            if m.opp_hype > 0 && f.hype > 0 {
+                f.hype = f.hype.saturating_sub(m.opp_hype);
+                results.push(format!("{} loses HYPE!", foe.name));
             }
             match m.special {
                 Some(Special::Confuse) => {
@@ -640,11 +738,15 @@ impl Battle {
             }
         } else if out_of_reach {
             message += &format!("{} is out of reach!", foe.name);
+        } else if let Some(miss) = &m.miss_message {
+            message += &fill(miss);
+        } else if blinded {
+            message += &format!("{} is blinded and misses!", c.name);
         } else {
-            message += &fill(m.miss_message.as_deref().unwrap_or("The move missed!"));
+            message += "The move missed!";
         }
         // Recoil and recharge apply even after a miss.
-        self.fighters[actor].hp -= recoil;
+        self.fighters[actor].hp = (self.fighters[actor].hp - recoil).max(0);
         self.fighters[actor].recharge = m.recharge;
         if recoil > 0 {
             flashes[actor] = -1;
@@ -922,6 +1024,88 @@ mod tests {
         b.act(0, &roster, steady);
         assert_eq!(b.winner, Some(1));
         assert!(b.valid_snapshot(&roster, [Some(0), Some(1)]));
+    }
+
+    #[test]
+    fn blindness_spoils_the_next_two_attacks_and_nothing_else() {
+        let (mut b, mut roster) = duel();
+        roster[0].moves[1].damage = 0;
+        b.fighters[0].blind = 2;
+        // The highest roll misses once the aim is spoiled; a move that hurts no one uses none up.
+        b.act(1, &roster, steady);
+        assert_eq!(b.fighters[0].blind, 2);
+        for left in [1, 0] {
+            b.turn = 0;
+            b.act(0, &roster, steady);
+            assert_eq!((b.fighters[0].blind, b.fighters[1].hp), (left, 500));
+        }
+        b.turn = 0;
+        b.act(0, &roster, steady);
+        assert_eq!(b.fighters[1].hp, 400);
+    }
+
+    #[test]
+    fn draining_heals_from_what_was_dealt_up_to_full_health() {
+        for (hp, after) in [(300, 350), (480, 500)] {
+            let (mut b, mut roster) = duel();
+            roster[0].moves[0].drain = 50;
+            b.fighters[0].hp = hp;
+            b.act(0, &roster, steady);
+            assert_eq!(b.fighters[0].hp, after);
+        }
+    }
+
+    #[test]
+    fn cleansing_and_stripping_take_only_what_they_should() {
+        let (mut b, mut roster) = duel();
+        roster[0].moves[0].cleanse = true;
+        roster[0].moves[0].strip = true;
+        roster[0].moves[0].damage = 0;
+        let me = &mut b.fighters[0];
+        (me.poison, me.blind, me.attack_stage, me.defense_stage) = (2, 1, -2, 1);
+        let them = &mut b.fighters[1];
+        (them.attack_stage, them.defense_stage, them.doubled) = (3, -1, true);
+        b.act(0, &roster, steady);
+        let me = &b.fighters[0];
+        assert_eq!(
+            (me.poison, me.blind, me.attack_stage, me.defense_stage),
+            (0, 0, 0, 1)
+        );
+        let them = &b.fighters[1];
+        assert_eq!(
+            (them.attack_stage, them.defense_stage, them.doubled),
+            (0, -1, false)
+        );
+    }
+
+    #[test]
+    fn a_counter_answers_one_hit_with_half_of_it() {
+        let (mut b, roster) = duel();
+        b.fighters[1].counter = true;
+        b.act(0, &roster, steady);
+        assert_eq!((b.fighters[0].hp, b.fighters[1].hp), (450, 400));
+        b.turn = 0;
+        b.act(0, &roster, steady);
+        assert_eq!((b.fighters[0].hp, b.fighters[1].hp), (450, 300));
+        // It can finish the attacker off, but a knocked-out fighter never counters.
+        for (attacker, defender, winner) in [(30, 500, 1), (30, 80, 0)] {
+            let (mut b, roster) = duel();
+            (b.fighters[0].hp, b.fighters[1].hp) = (attacker, defender);
+            b.fighters[1].counter = true;
+            b.act(0, &roster, steady);
+            assert_eq!(b.winner, Some(winner));
+            assert!(b.valid_snapshot(&roster, [Some(0), Some(1)]));
+        }
+    }
+
+    #[test]
+    fn hype_is_filled_and_drained_within_the_bar() {
+        let (mut b, mut roster) = duel();
+        let m = &mut roster[0].moves[0];
+        (m.damage, m.hype, m.opp_hype) = (0, 100, 30);
+        (b.fighters[0].hype, b.fighters[1].hype) = (50, 10);
+        b.act(0, &roster, steady);
+        assert_eq!((b.fighters[0].hype, b.fighters[1].hype), (FULL_HYPE, 0));
     }
 
     #[test]

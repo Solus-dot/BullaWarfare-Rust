@@ -199,7 +199,7 @@ pub fn move_style(m: &Move) -> (Color, &'static Icon) {
         (ATTACK, &SWORD)
     } else if m.heal > 0 || m.outcomes.iter().any(|o| o.heal > 0) {
         (HEAL, &HEART)
-    } else if m.self_attack > 0 || m.self_defense > 0 {
+    } else if m.self_attack > 0 || m.self_defense > 0 || m.special == Some(Special::Bhains) {
         (BOOST, &ARROW_UP)
     } else {
         (WEAKEN, &ARROW_DOWN)
@@ -258,6 +258,27 @@ pub fn move_tags(m: &Move) -> Vec<(String, Color)> {
     }
     if m.poison > 0 {
         tags.push((format!("POISON x{}", m.poison), POISON));
+    }
+    if m.blind > 0 {
+        tags.push((format!("BLIND x{}", m.blind), WEAKEN));
+    }
+    if m.drain > 0 {
+        tags.push((format!("DRAIN {}%", m.drain), HEAL));
+    }
+    if m.cleanse {
+        tags.push(("CLEANSE".into(), HEAL));
+    }
+    if m.strip {
+        tags.push(("STRIP BOOSTS".into(), WEAKEN));
+    }
+    if m.hype > 0 {
+        tags.push((format!("HYPE +{}", m.hype), HEAL));
+    }
+    if m.opp_hype > 0 {
+        tags.push((format!("FOE HYPE -{}", m.opp_hype), WEAKEN));
+    }
+    if m.counter {
+        tags.push(("COUNTER".into(), BOOST));
     }
     if let Some(special) = m.special {
         let text = match special {

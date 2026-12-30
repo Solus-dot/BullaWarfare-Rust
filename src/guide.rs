@@ -14,7 +14,7 @@ enum Mark {
 }
 use Mark::{Symbol, Tag};
 
-const PAGES: usize = 6;
+const PAGES: usize = 7;
 /// The coloured block on a card's left.
 const MARK_WIDTH: f32 = 144.;
 /// The narrow face at [`TEXT_LARGE`]: how tall its capitals are, and its line pitch.
@@ -117,6 +117,32 @@ fn cards(page: usize) -> Vec<(Mark, &'static str)> {
             ),
         ],
         4 => vec![
+            (
+                Tag("BLIND", WEAKEN),
+                "Your next two attacks are much likelier to miss. Buffs and heals still work.",
+            ),
+            (
+                Tag("DRAIN", HEAL),
+                "Heals you by a share of the damage the move deals.",
+            ),
+            (
+                Tag("CLEANSE", HEAL),
+                "Clears your poison, blindness, confusion and lowered stats.",
+            ),
+            (
+                Tag("STRIP", WEAKEN),
+                "Takes away their raised stats, counter and next-attack boosts.",
+            ),
+            (
+                Tag("COUNTER", BOOST),
+                "The next hit you take sends half of it back.",
+            ),
+            (
+                Tag("HYPE", BOOST),
+                "Some moves fill your hype bar, or drain theirs.",
+            ),
+        ],
+        5 => vec![
             (Tag("2 PLAYERS", MINT), "Share one screen and take turns."),
             (
                 Tag("ONLINE", CORAL),
@@ -205,13 +231,16 @@ fn rule(ui: &Ui, rect: Rect, mark: Mark, text: &str) {
 }
 
 pub fn guide(ui: &Ui, page: &mut usize) {
-    let panel = Rect::new((W - 900.) / 2., 32., 900., 676.);
+    // Wide enough that seven tabs keep full-size lettering.
+    let panel = Rect::new((W - 1056.) / 2., 32., 1056., 676.);
     kit::section(ui, panel, "Guide", &kit::BOOK, BOOST);
 
     let left = panel.x + INSET;
     let width = panel.w - 2. * INSET;
     let last = if touch() { "Touch" } else { "Keys" };
-    let names = ["Basics", "Guard", "Moves", "Status", "Modes", last];
+    let names = [
+        "Basics", "Guard", "Moves", "Status", "Extras", "Modes", last,
+    ];
     let tab = (width - (PAGES - 1) as f32 * GAP) / PAGES as f32;
     for (i, name) in names.into_iter().enumerate() {
         let slot = Rect::new(

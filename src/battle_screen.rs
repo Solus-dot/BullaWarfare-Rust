@@ -432,6 +432,8 @@ impl BattleScreen {
                 (new.guarding && !old.guarding, "GUARD!", BOOST),
                 (new.confused > old.confused, "CONFUSED!", WEAKEN),
                 (new.poison > old.poison, "POISONED!", POISON),
+                (new.blind > old.blind, "BLINDED!", WEAKEN),
+                (new.counter && !old.counter, "COUNTER!", BOOST),
             ] {
                 if gained {
                     self.popup(seat, row, word.into(), color, 24);
@@ -1015,6 +1017,8 @@ impl BattleScreen {
             (fighter.sure > 0, "SURE CRIT", HEAL),
             (fighter.confused > 0, "CONFUSED", WEAKEN),
             (fighter.poison > 0, "POISON", POISON),
+            (fighter.blind > 0, "BLIND", WEAKEN),
+            (fighter.counter, "COUNTER", BOOST),
         ] {
             if applies {
                 tags.push((text.into(), color));
