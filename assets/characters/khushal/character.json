@@ -42,10 +42,11 @@
   ],
   "signature": {
     "name": "GF on Speaker",
-    "description": "THE CALL GOES ON SPEAKER. Baby talk echoes across the arena at full volume. Heals 20% HP. The opponent flinches unless guarding.",
+    "description": "THE CALL GOES ON SPEAKER. Baby talk echoes across the arena at full volume. Medium damage. Heals 10% HP. The opponent flinches unless guarding.",
     "message": "(name) puts her on SPEAKER. \"Shona babyyy~\" (opp_name) is DYING of secondhand shame!",
     "accuracy": 100,
-    "heal": 20,
+    "damage": 80,
+    "heal": 10,
     "flinch": 100
   }
 }
