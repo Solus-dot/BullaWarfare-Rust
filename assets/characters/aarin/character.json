@@ -1,0 +1,80 @@
+{
+  "name": "Aarin",
+  "max_hp": 440,
+  "attack": 270,
+  "defense": 260,
+  "base_accuracy": 100,
+  "cooldown_message": "",
+  "moves": [
+    {
+      "name": "Haalo!",
+      "description": "Aarin yells his catchphrase and charges before anyone can react. Medium damage. 30% flinch chance.",
+      "message": "\"HAALOOOO!!!\" Aarin charges in. (opp_name) never saw it coming!",
+      "accuracy": 100,
+      "damage": 75,
+      "flinch": 30
+    },
+    {
+      "name": "Unlimited Credits",
+      "description": "Aarin unleashes Claude agents on unlimited credits. How many show up is anyone's guess. Light to massive damage.",
+      "message": "Aarin spins up his agents on UNLIMITED CREDITS. The fans start SCREAMING...",
+      "accuracy": 100,
+      "outcomes": [
+        {
+          "weight": 40,
+          "message": "One lonely agent shows up and writes (opp_name) a VERY long plan. Ouch.",
+          "damage": 45,
+          "heal": 0,
+          "opp_heal": 0,
+          "opp_attack": 0,
+          "opp_defense": 0,
+          "flinch": 0
+        },
+        {
+          "weight": 40,
+          "message": "TEN AGENTS swarm (opp_name)! \"You're absolutely right!\" they all scream.",
+          "damage": 90,
+          "heal": 0,
+          "opp_heal": 0,
+          "opp_attack": 0,
+          "opp_defense": 0,
+          "flinch": 0
+        },
+        {
+          "weight": 20,
+          "message": "A THOUSAND AGENTS!!! Token bill be damned, (opp_name) gets REFACTORED!",
+          "damage": 160,
+          "heal": 0,
+          "opp_heal": 0,
+          "opp_attack": 0,
+          "opp_defense": 0,
+          "flinch": 0
+        }
+      ]
+    },
+    {
+      "name": "B2B SaaS Pitch",
+      "description": "Aarin walks the opponent through his startup, slide by slide. Their will to fight does not survive it. Lowers opponent's ATK by 2.",
+      "message": "\"So we're B2B SaaS, but with AI...\" (opp_name) loses the will to live.",
+      "accuracy": 100,
+      "opp_attack": -2
+    },
+    {
+      "name": "Solo Militia",
+      "description": "Aarin plays Mini Militia all by himself. Yes, the multiplayer one. He comes out strangely at peace. Heals 20% HP. Raises own DEF by 1.",
+      "message": "MINI MILITIA... ALL ALONE!! Jetpack ON, zero friends, pure PEACE.",
+      "accuracy": 100,
+      "heal": 20,
+      "self_defense": 1
+    }
+  ],
+  "signature": {
+    "name": "Pec Bounce",
+    "description": "LEFT. RIGHT. LEFT. His chest takes turns and nobody can look away. Three shots of medium damage, each hitting 80% of the time.",
+    "message": "LEFT PEC! RIGHT PEC! LEFT PEC!!! The bouncing flattens (opp_name)!",
+    "miss_message": "Left... right... nothing. (opp_name) looked away just in time.",
+    "accuracy": 80,
+    "damage": 75,
+    "special": "volley"
+  }
+}
