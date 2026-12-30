@@ -30,7 +30,7 @@
     },
     {
       "name": "Volleyball Smash",
-      "description": "A smashed volleyball with terrible aim. Massive damage. Hits 50% of the time.",
+      "description": "Ravi goes for a smashing volleyball serve despite his terrible aim. Massive damage. Hits 50% of the time.",
       "message": "Ravi LEAPS... (opp_name) is sweating... SMAAAAASH!!! Right in the face!",
       "miss_message": "Ravi LEAPS for the jump serve... and completely WHIFFS. (opp_name) is HOWLING.",
       "accuracy": 50,
@@ -39,8 +39,8 @@
   ],
   "signature": {
     "name": "Vesting Day",
-    "description": "THE CLIFF IS OVER. Every promised share lands at once. Should have read the fine print. Massive damage. Raises own ATK by 2. Steals the opponent's raised ATK and DEF.",
-    "message": "THE CLIFF IS OVER!!! Read the fine print, (opp_name)!",
+    "description": "THE CLIFF IS OVER. Every promised share lands at once. Massive damage. Raises own ATK by 2. Steals the opponent's raised ATK and DEF.",
+    "message": "CLIFF OVER!!! Every share VESTS. READ THE FINE PRINT, (opp_name)!",
     "accuracy": 100,
     "damage": 170,
     "self_attack": 2,

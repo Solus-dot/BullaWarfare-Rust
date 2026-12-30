@@ -25,7 +25,7 @@
     },
     {
       "name": "Speeder Cuber",
-      "description": "Khushal speed-solves his cubes, then throws them. Medium damage. 30% flinch chance.",
+      "description": "Khushal speed-solves a pile of cubes in seconds, then throws every one. Medium damage. 30% flinch chance.",
       "message": "Cubes solved in SECONDS... and then LAUNCHED!! CLACK CLACK! (opp_name) gets pelted!",
       "accuracy": 100,
       "damage": 70,

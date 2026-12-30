@@ -16,7 +16,7 @@
     },
     {
       "name": "MCDonel",
-      "description": "Sohom orders McDonald's in the middle of the fight. Heals 15% HP.",
+      "description": "Sohom orders McDonald's mid-fight and finishes it before anyone even notices. Heals 15% HP.",
       "message": "ZOMATO DING!!! McDonel has arrived! Sohom INHALES it. Not one fry survives.",
       "accuracy": 100,
       "heal": 15

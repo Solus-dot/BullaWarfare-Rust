@@ -41,7 +41,7 @@
   ],
   "signature": {
     "name": "Twarper Mode",
-    "description": "Half LARP, half twerk. Ravpreet fully commits to the character and then throws it back. Nobody recovers. Medium damage. The opponent's next 2 moves are random.",
+    "description": "Half LARP, half twerk. Ravpreet commits to the character and throws it back. Medium damage. The opponent's next 2 moves are random.",
     "message": "TWARPER MODE!!! Ravpreet is IN CHARACTER and THROWING IT BACK at (opp_name)!",
     "accuracy": 100,
     "damage": 90,

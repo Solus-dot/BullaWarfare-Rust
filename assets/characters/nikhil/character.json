@@ -16,7 +16,7 @@
     },
     {
       "name": "Vape Cloud",
-      "description": "Nikhil takes one long, dramatic pull and blows a thick mango cloud into the opponent's face. Poisons for 2 turns. Lowers opponent's DEF by 1. 30% flinch chance.",
+      "description": "Nikhil blows a thick mango cloud into the opponent's face. Poisons for 2 turns. Lowers opponent's DEF by 1. 30% flinch chance.",
       "message": "FWOOOOOSH!! (opp_name) vanishes into a mango cloud. Cough! COUGH!!",
       "accuracy": 100,
       "opp_defense": -1,
@@ -25,8 +25,8 @@
     },
     {
       "name": "Mood Swing",
-      "description": "Nobody knows which Nikhil will show up, not even Nikhil. RAGE: heavy damage. HYPER: medium damage, lowers opponent's DEF by 1. SULK: light damage, lowers opponent's ATK by 1. CHILL: heals 15% HP.",
-      "message": "Nikhil's mood SWINGS!",
+      "description": "One of four moods. RAGE: heavy damage. HYPER: medium damage, lowers their DEF by 1. SULK: light damage, lowers their ATK by 1. CHILL: heals 15% HP.",
+      "message": "Nikhil's mood SWINGS! Nobody is ready, not even Nikhil himself!",
       "accuracy": 100,
       "outcomes": [
         {
@@ -75,7 +75,7 @@
       "name": "Zinger Slam",
       "description": "Nikhil polishes off the last wing, then brings the whole bucket down with the force of a missed Wednesday. Medium damage. Hits 85% of the time.",
       "message": "EXTRA CRISPY, STRAIGHT TO THE FACE!!! Nikhil SLAMS the bucket on (opp_name)!",
-      "miss_message": "The zinger MISSES!! Nikhil picks it up. Five second rule.",
+      "miss_message": "The zinger MISSES!! Nikhil picks it up anyway. Five second rule.",
       "accuracy": 85,
       "damage": 95
     }
@@ -83,7 +83,7 @@
   "signature": {
     "name": "Koi Pyaar Kardo",
     "description": "REY KOI HUME BHI PYAAR KARDO! The violins start and the whole arena tears up. Heavy damage. Heals 15% HP. Lowers opponent's ATK by 1.",
-    "message": "\"REY KOI HUME BHIIII...\" Cue the VIOLINS!",
+    "message": "\"REY KOI HUME BHI PYAAR KARDOOOO...\" Cue the saddest VIOLINS!",
     "accuracy": 100,
     "damage": 105,
     "heal": 15,

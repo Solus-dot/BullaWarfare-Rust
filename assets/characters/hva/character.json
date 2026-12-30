@@ -8,7 +8,7 @@
   "moves": [
     {
       "name": "Too Much Radio",
-      "description": "HVA plays a Radiohead song and everyone around him gets sad. Lowers opponent's DEF by 1.",
+      "description": "HVA plays a Radiohead song and everyone around him gets very sad. Lowers opponent's DEF by 1.",
       "message": "RADIOHEAD comes on. A British man starts crying. (opp_name)'s whole vibe DIES.",
       "accuracy": 100,
       "opp_defense": -1
@@ -23,7 +23,7 @@
     },
     {
       "name": "QC Ka Ch*da",
-      "description": "HVA spits random facts until it hurts. Medium damage.",
+      "description": "HVA keeps spitting random facts nobody asked for until it physically hurts to listen. Medium damage.",
       "message": "\"DID YOU KNOW Kanye...\" NOBODY asked!! The useless trivia HURTS (opp_name)!",
       "accuracy": 100,
       "damage": 60
@@ -39,7 +39,7 @@
   ],
   "signature": {
     "name": "I'm Literally Him",
-    "description": "HVA stares into the distance, puts on the jacket and whispers the three words. Literally them. Literally. Uses the opponent's own signature move against them.",
+    "description": "HVA puts on the jacket and whispers the three words. Literally them. Uses the opponent's own signature move against them.",
     "message": "HVA stares into the distance... \"I'm. Literally. HIM.\" WHAM!! Red jacket to the face!",
     "accuracy": 100,
     "damage": 130,

@@ -33,7 +33,7 @@
     },
     {
       "name": "Proper All Rounder",
-      "description": "Lundri combines his prowess in every sport and attacks with random equipment. Medium damage. Hits 75% of the time. Half the hits also lower opponent's ATK by 1, DEF by 1, or make them flinch.",
+      "description": "Lundri attacks with random sports gear. Medium damage. Hits 75% of the time. Half the hits also lower opponent's ATK or DEF by 1, or make them flinch.",
       "message": "Sporty Boy Lundri conjures a BASKETBALL and SLAMS it into (opp_name)!",
       "miss_message": "A... KABADDI MAT?! \"Kabaddi kabaddi...\" He gets a point. (opp_name) is FINE.",
       "accuracy": 75,
@@ -84,7 +84,7 @@
   ],
   "signature": {
     "name": "Ee Sala Cup Namde",
-    "description": "EE SALA CUP NAMDE! Every heartbreak, collapse and lost final boils over at once. This time it really is our year. Light damage that grows to massive as Lundri's HP drops.",
+    "description": "EE SALA CUP NAMDE! Every heartbreak and lost final boils over at once. Light damage that grows to massive as Lundri's HP drops.",
     "message": "THIS IS THE YEAR!!! Every heartbreak, every collapse, ALL of it lands on (opp_name)!",
     "accuracy": 100,
     "damage": 50,

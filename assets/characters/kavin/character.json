@@ -43,7 +43,7 @@
     "name": "Bangalore Clones",
     "description": "NAMMA BENGALURU. One typical Bangalore boy calls, and every one of his clones answers. Three shots of medium damage, each hitting 80% of the time.",
     "message": "KAVIN. KAVIN!! ANOTHER KAVIN?! Bangalore sends the CLONES at (opp_name)!",
-    "miss_message": "The clones all left for filter coffee. Not ONE hit.",
+    "miss_message": "The clones all wandered off for filter coffee. Not ONE hit. Typical!",
     "accuracy": 80,
     "damage": 70,
     "special": "volley"

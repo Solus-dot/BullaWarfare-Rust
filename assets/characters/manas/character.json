@@ -8,7 +8,7 @@
   "moves": [
     {
       "name": "Mosquito Rack-hit",
-      "description": "Manas zaps the opponent with his trusty mosquito racket. Light damage. 50% flinch chance.",
+      "description": "Manas zaps the opponent with his trusty, crackling mosquito racket. Light damage. 50% flinch chance.",
       "message": "BZZZZZT!!! Out comes the LEGENDARY mosquito racket. (opp_name) gets FRIED!",
       "accuracy": 100,
       "damage": 30,
@@ -33,7 +33,7 @@
     },
     {
       "name": "Cooler Throw",
-      "description": "Furious about who owns the cooler, Manas smashes the opponent into it. Medium damage.",
+      "description": "Furious about who really owns the cooler, Manas smashes the opponent straight into it. Medium damage.",
       "message": "\"WHERE'S MY COOLER MONEY?!\" Manas grabs (opp_name) by the hair. SLAM!!!",
       "accuracy": 100,
       "damage": 95

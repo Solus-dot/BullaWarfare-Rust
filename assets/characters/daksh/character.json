@@ -15,7 +15,7 @@
     },
     {
       "name": "Pandora's Laddu",
-      "description": "Daksh offers Besan ke Laddu, and the opponent gladly eats it. It was not a good laddu. Opponent heals 15% HP. Lowers opponent's DEF by 2. Poisons for 2 turns.",
+      "description": "Daksh offers a Besan ke Laddu. It was not a good laddu. Opponent heals 15% HP. Lowers opponent's DEF by 2. Poisons for 2 turns.",
       "message": "Ooh, that sweet smell... (opp_name) happily GOBBLES Daksh's Laddu. BIG MISTAKE!!",
       "accuracy": 100,
       "opp_heal": 15,
@@ -41,9 +41,9 @@
   ],
   "signature": {
     "name": "Ghaziabad Shootout",
-    "description": "GHAZIABAD RULES APPLY. The whole magazine goes off, and he still has not taken a single shooting lesson. Three shots of medium damage, each hitting 50% of the time.",
+    "description": "GHAZIABAD RULES APPLY. The whole magazine goes off, shooting lessons be damned. Three shots of medium damage, each hitting 50% of the time.",
     "message": "RAT-TAT-TAT-TAT!!! Daksh empties the WHOLE magazine at (opp_name)!",
-    "miss_message": "Three shots. THREE. Not ONE hit. Ghaziabad is embarrassed.",
+    "miss_message": "Three shots. THREE. Not ONE hit. All of Ghaziabad is embarrassed.",
     "accuracy": 50,
     "damage": 90,
     "special": "volley"

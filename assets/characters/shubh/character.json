@@ -8,7 +8,7 @@
   "moves": [
     {
       "name": "Maggu Mode",
-      "description": "Shubh mugs up all night and gets no sleep. Raises own ATK by 2. Lowers own DEF by 1.",
+      "description": "Shubh mugs up the whole syllabus all night and gets no sleep at all. Raises own ATK by 2. Lowers own DEF by 1.",
       "message": "MAGGU MODE ON!!! Shubh inhales the ENTIRE syllabus. TWICE. Sleep is for the weak!",
       "accuracy": 100,
       "self_attack": 2,
@@ -16,7 +16,7 @@
     },
     {
       "name": "Hisaab Kitaab",
-      "description": "Shubh settles the accounts, interest included. Light damage. Heals 12% HP.",
+      "description": "Shubh opens his ledger and settles every pending account, interest included. Light damage. Heals 12% HP.",
       "message": "Shubh SLAMS open the ledger. \"(opp_name), last week ka hisaab?\" PAY UP!!",
       "accuracy": 100,
       "damage": 40,
@@ -24,7 +24,7 @@
     },
     {
       "name": "OYE BH*NCH*D",
-      "description": "Shubh throws the hand. Medium damage. 30% flinch chance.",
+      "description": "Shubh has had enough and throws the legendary hand with his full chest behind it. Medium damage. 30% flinch chance.",
       "message": "OYE BH*NCH*D!!! THE HAND comes out. (opp_name) never saw it coming!",
       "accuracy": 100,
       "damage": 70,

@@ -16,7 +16,7 @@
     },
     {
       "name": "Puppy Eyes",
-      "description": "Aryavart says \"Aisa karega mere saath\" in a very sweet voice. Lowers opponent's ATK by 1.",
+      "description": "Aryavart says \"Aisa karega mere saath\" in the sweetest little voice. Lowers opponent's ATK by 1.",
       "message": "\"Aisa karega mere saath?\" Those EYES. (opp_name) is DROWNING in regret!",
       "accuracy": 100,
       "opp_attack": -1
@@ -40,7 +40,7 @@
   ],
   "signature": {
     "name": "Full Bhains Mode",
-    "description": "ONE TANKER, ONE GULP. The campus buffaloes bow as Aryavart reaches his final form. Pure desi ghee power. Raises own ATK and DEF by 2. His next attack is doubled.",
+    "description": "ONE TANKER, ONE GULP. The campus buffaloes bow to Aryavart's final form. Raises own ATK and DEF by 2. His next attack is doubled.",
     "message": "(name) chugs the ENTIRE milk tanker. The buffaloes BOW. BEHOLD... BHAINS MODE!!!",
     "accuracy": 100,
     "self_attack": 2,

@@ -8,7 +8,7 @@
   "moves": [
     {
       "name": "Chill Like'At",
-      "description": "Aaryaman strolls up with utter coolness and lands a perfect dap. The echo pumps up both fighters. Raises own ATK by 1. Raises opponent's ATK by 1. Lowers opponent's DEF by 1.",
+      "description": "Aaryaman lands a perfect dap that fires up both sides. Raises own ATK by 1. Raises opponent's ATK by 1. Lowers opponent's DEF by 1.",
       "message": "Aaryaman strolls up, chill as ever... CLAP!! A dap so perfect the whole arena FEELS it!",
       "accuracy": 100,
       "self_attack": 1,
@@ -32,7 +32,7 @@
     {
       "name": "Ankara Messi",
       "description": "Aaryaman uses his chicken legs and soccer skills to hit the opponent with shot after shot. 2 to 6 shots, for light to massive damage.",
-      "message": "Skinny Legs Aaryaman starts a VOLLEY!",
+      "message": "Skinny Legs Aaryaman flicks up a football and starts a VOLLEY!",
       "accuracy": 100,
       "damage": 30,
       "outcomes": [
@@ -44,7 +44,7 @@
           "opp_defense": 0,
           "flinch": 0,
           "weight": 20,
-          "message": "Skinny Legs volleys it into (opp_name) TWICE! THUD! THUD!"
+          "message": "Skinny Legs volleys it into (opp_name) TWICE! THUD! THUD! Warming up!"
         },
         {
           "damage": 75,
@@ -74,7 +74,7 @@
           "opp_defense": 0,
           "flinch": 0,
           "weight": 20,
-          "message": "FIVE screamers!! Somebody STOP those chicken legs!"
+          "message": "FIVE screamers!! Somebody PLEASE stop those skinny chicken legs!"
         },
         {
           "damage": 150,
@@ -84,7 +84,7 @@
           "opp_defense": 0,
           "flinch": 0,
           "weight": 19,
-          "message": "SIX!!! ANKARA MESSI!!! The crowd has LOST ITS MIND!"
+          "message": "SIX!!! SIX!!! ANKARA MESSI!!! The whole crowd has LOST ITS MIND!"
         }
       ]
     }

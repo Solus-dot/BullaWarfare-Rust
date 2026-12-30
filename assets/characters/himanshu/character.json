@@ -24,7 +24,7 @@
     {
       "name": "Gambling is Fun",
       "description": "Himanshu offers a coin toss with a coin biased in his favour. 75%: heals 20% HP. 25%: opponent heals 15% HP.",
-      "message": "Himanshu switches on GAMBLING MODE and flips a coin...",
+      "message": "Himanshu switches on GAMBLING MODE and flips his favourite coin...",
       "accuracy": 100,
       "outcomes": [
         {
@@ -51,7 +51,7 @@
     },
     {
       "name": "Master Debater",
-      "description": "Himanshu's masterful debating convinces the opponent to hurt themselves. Heavy damage.",
+      "description": "Himanshu's masterful debating convinces the opponent to hurt themselves, no notes. Heavy damage.",
       "message": "\"This House believes (opp_name) should HIT HIMSELF.\" FLAWLESS logic. He obeys!",
       "accuracy": 100,
       "damage": 115
@@ -59,7 +59,7 @@
   ],
   "signature": {
     "name": "All In",
-    "description": "EVERYTHING ON THE TABLE. Chips fly, then the loaded coin goes up. Medium damage, then somebody loses half their HP. Three times in four, it is not Himanshu.",
+    "description": "EVERYTHING ON THE TABLE. The loaded coin goes up. Medium damage, then somebody loses half their HP. Three times in four, it is not Himanshu.",
     "message": "(name) shoves EVERYTHING into the middle. The loaded coin goes UP...",
     "accuracy": 100,
     "damage": 80,
