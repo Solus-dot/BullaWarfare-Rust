@@ -1,7 +1,7 @@
 {
   "name": "Ravpreet",
-  "max_hp": 500,
-  "attack": 265,
+  "max_hp": 480,
+  "attack": 270,
   "defense": 240,
   "base_accuracy": 100,
   "cooldown_message": "",
@@ -16,11 +16,10 @@
     },
     {
       "name": "Gold Tier",
-      "description": "Nobody at home tracks a single rupee, so Ravpreet orders the whole Starbucks menu. Heals 15% HP. Raises own DEF by 1.",
+      "description": "Nobody at home tracks a single rupee, so Ravpreet orders the whole Starbucks menu. Heals 15% HP.",
       "message": "\"Gold member, paaji.\" He swipes WITHOUT LOOKING. Parents? What parents?",
       "accuracy": 100,
-      "heal": 15,
-      "self_defense": 1
+      "heal": 15
     },
     {
       "name": "Brown Munde",
@@ -35,7 +34,7 @@
       "description": "A warm paaji hug that keeps squeezing and does not let go. Medium damage. 30% flinch chance.",
       "message": "\"Aaja PAAJI!!\" The biggest jhappi in IITK. (opp_name)'s ribs file a complaint.",
       "accuracy": 100,
-      "damage": 70,
+      "damage": 80,
       "flinch": 30
     }
   ],
