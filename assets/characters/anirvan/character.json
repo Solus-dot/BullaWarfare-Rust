@@ -1,0 +1,51 @@
+{
+  "name": "Anirvan",
+  "max_hp": 480,
+  "attack": 295,
+  "defense": 260,
+  "base_accuracy": 100,
+  "cooldown_message": "",
+  "moves": [
+    {
+      "name": "One Sip",
+      "description": "Anirvan has one sip and he is already gone. All courage, no balance. Raises own ATK by 2. Lowers own DEF by 1.",
+      "message": "ONE SIP. Just ONE. Anirvan is already telling (opp_name) how much he loves them!",
+      "accuracy": 100,
+      "self_attack": 2,
+      "self_defense": -1
+    },
+    {
+      "name": "Kickflip",
+      "description": "Anirvan hops on a skateboard. Last time this cost him an arm. Massive damage. Hits 70% of the time. 15% recoil.",
+      "message": "KICKFLIP!!! The board flies, Anirvan flies, (opp_name) gets FLATTENED!",
+      "miss_message": "Anirvan bails HARD. His arm goes CRACK. Again.",
+      "accuracy": 70,
+      "damage": 150,
+      "recoil": 0.15
+    },
+    {
+      "name": "Kyrgyz Trek",
+      "description": "Anirvan disappears into the mountains of Kyrgyzstan and returns a new man. Heals 20% HP. Raises own DEF by 1.",
+      "message": "Back from KYRGYZSTAN with mountain air and 400 photos. REFRESHED!!",
+      "accuracy": 100,
+      "heal": 20,
+      "self_defense": 1
+    },
+    {
+      "name": "GeoGuessr",
+      "description": "One look at the road markings and he has the opponent's exact location. Nowhere to hide. 65 true damage. Lowers opponent's DEF by 1.",
+      "message": "\"Those bollards? Obviously.\" 5000 POINTS!!! He knows where (opp_name) lives!",
+      "accuracy": 100,
+      "true_damage": 65,
+      "opp_defense": -1
+    }
+  ],
+  "signature": {
+    "name": "Quant Pivot",
+    "description": "\"I am going to do RESEARCH.\" He spends a whole turn convincing everyone, then signs with a quant firm. Massive damage. Charges for one turn first.",
+    "message": "\"About that research...\" The QUANT OFFER lands on (opp_name). KA-CHING!!!",
+    "accuracy": 100,
+    "damage": 230,
+    "special": "charge"
+  }
+}
