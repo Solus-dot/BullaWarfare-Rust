@@ -40,7 +40,7 @@
   "signature": {
     "name": "Vesting Day",
     "description": "THE CLIFF IS OVER. Every promised share lands at once. Should have read the fine print. Massive damage. Raises own ATK by 2. Steals the opponent's raised ATK and DEF.",
-    "message": "THE CLIFF IS OVER!!! Every share lands at once. Read the fine print, (opp_name)!",
+    "message": "THE CLIFF IS OVER!!! Read the fine print, (opp_name)!",
     "accuracy": 100,
     "damage": 170,
     "self_attack": 2,
