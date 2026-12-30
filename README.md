@@ -111,7 +111,7 @@ Windows and Linux builds have not been checked. The tests load every fighter and
 - `src/bin/lobby-server.rs`: rooms, connection limits and online moves.
 - `assets/characters/`: one folder per fighter, with its stats and moves in `character.json` and its picture in `sprite.png` (256 x 256). `roster.json` sets their order, and `build.rs` builds them all in.
 
-To add a fighter, copy a folder, edit its two files and add its name to `roster.json`. To change one, edit its `character.json`. A `signature` is written like a move; its `special` names a rule from `Special` in `src/battle.rs`. Both the game and the lobby server carry their own copy of this data, so rebuild and restart the server too.
+To add a fighter, copy a folder, edit its two files and add its name to `roster.json`. To change one, edit its `character.json`. A `signature` is written like a move; its `special` names a rule from `Special` in `src/battle.rs`. A `message` is just the joke, with `(name)` and `(opp_name)` for the two fighters: the game adds what happened (damage, healing, stat changes) after it. Both the game and the lobby server carry their own copy of this data, so rebuild and restart the server too.
 
 ## UI Presentation
 

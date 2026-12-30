@@ -8,51 +8,42 @@
   "moves": [
     {
       "name": "Love Call",
-      "description": "Dials a call to his GF, and the lovey-dovey talks powers him up but also annoys the opponent. He gets 1 ATK with 10% HP recovery, Opponent gets 1 ATK too.",
-      "message": "Khushal dials a call to his GF. He starts talking all lovey dovey with her which boosts his Will and Health. (opp_name) is angered by Khushal's happiness. Attack goes up by 1 on both sides. Khushal restores 10% Health!",
-      "recharge": false,
+      "description": "Khushal calls his GF. The lovey-dovey talk powers him up and annoys the opponent. Heals 10% HP. Raises own ATK by 1. Raises opponent's ATK by 1.",
+      "message": "\"Hiii BAABUUU~\" Khushal goes FULL lovey-dovey. (opp_name) is BOILING with rage!",
       "accuracy": 100,
       "heal": 10,
       "self_attack": 1,
-      "self_defense": 0,
-      "opp_attack": 1,
-      "opp_defense": 0
+      "opp_attack": 1
     },
     {
       "name": "Shower Boy",
-      "description": "Marches straight out of the shower in a bathrobe, hair still dripping, leaving the opponent too embarrassed to focus. Lowers ATK by 1 with a 30% chance to flinch.",
-      "message": "Khushal, have some shame! He struts out of the shower in a bathrobe, flicking water everywhere. (opp_name) doesn't know where to look. Attack dropped by 1 stage!",
-      "recharge": false,
+      "description": "Khushal marches out of the shower in a bathrobe, hair dripping, too embarrassing to look at. Lowers opponent's ATK by 1. 30% flinch chance.",
+      "message": "KHUSHAL, HAVE SOME SHAME!!! Bathrobe, wet hair, water flying EVERYWHERE!",
       "accuracy": 100,
-      "self_attack": 0,
-      "self_defense": 0,
       "opp_attack": -1,
-      "opp_defense": 0,
       "flinch": 30
     },
     {
       "name": "Speeder Cuber",
-      "description": "Quickly solves his cubes and attacks the opponents using them, Deals decent damage and has a 30% chance to flinch the opponent.",
-      "message": "Speedcubing expert Khushal solves a barrage of cubes and throws them at (opp_name). (value) damage dealt!",
-      "recharge": false,
+      "description": "Khushal speed-solves his cubes, then throws them. Medium damage. 30% flinch chance.",
+      "message": "Cubes solved in SECONDS... and then LAUNCHED!! CLACK CLACK! (opp_name) gets pelted!",
       "accuracy": 100,
       "damage": 70,
       "flinch": 30
     },
     {
       "name": "Music Club Rage",
-      "description": "Swings his keyboard at the opponent's face with everything he has. Massive damage, but the angry swing only lands 65% of the time.",
-      "message": "Mclub Secy Khushal Wadhwa shows his Keyboard Skills to (opp_name) who boos him. Enraged, Khushal slams his keyboard straight into (opp_name)'s face. Ouch! (value) damage dealt!",
-      "miss_message": "Mclub Secy Khushal Wadhwa shows his Keyboard Skills to (opp_name) who boos him. Enraged, Khushal swings his keyboard... and misses! Only a few keys go flying.",
-      "recharge": false,
+      "description": "Khushal swings his keyboard at the opponent's face with everything he has. Heavy damage. Hits 65% of the time.",
+      "message": "\"BOOOO!\" Mclub Secy Khushal SNAPS. KEYBOARD TO THE FACE!!! CRUNCH!",
+      "miss_message": "\"BOOOO!\" Khushal SNAPS and swings his keyboard... WHIFF!! Keys everywhere!",
       "accuracy": 65,
       "damage": 130
     }
   ],
   "signature": {
     "name": "GF on Speaker",
-    "description": "THE CALL GOES ON SPEAKER. Baby talk echoes across the arena at full volume. Khushal heals 20%, and unless they are guarding, the opponent is too awkward to move for a turn.",
-    "message": "(name) puts the call on speaker. Baby talk fills the arena. (opp_name) does not know where to look.",
+    "description": "THE CALL GOES ON SPEAKER. Baby talk echoes across the arena at full volume. Heals 20% HP. The opponent flinches unless guarding.",
+    "message": "(name) puts her on SPEAKER. \"Shona babyyy~\" (opp_name) is DYING of secondhand shame!",
     "accuracy": 100,
     "heal": 20,
     "flinch": 100

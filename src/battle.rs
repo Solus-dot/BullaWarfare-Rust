@@ -518,8 +518,10 @@ impl Battle {
         };
         let mut flashes = [0; 2];
         let mut dealt = 0;
+        // What happened, in the same words for every move, after the move's own line.
+        let mut results = Vec::new();
         if hits > 0 {
-            let mut text = fill(&m.message);
+            message += &fill(&m.message);
             flashes = m.hit_flashes(actor);
             let guard = self.fighters[target].guarding;
             if m.damaging() {
@@ -540,36 +542,64 @@ impl Battle {
                     self.fighters[target].guarding = false;
                 }
                 damage = (damage + m.true_damage) * hits;
-                // Keep the Unity message value before its critical-hit multiplier.
-                text = text.replace("(value)", &damage.to_string());
-                if sure || roll(99) == 0 {
+                let crit = sure || roll(99) == 0;
+                if crit {
                     damage *= 2;
-                    text.push_str(" It was a crit hit! It dealt double damage!");
-                }
-                if guard {
-                    text.push_str(" The guard softened it!");
                 }
                 dealt = damage.min(self.fighters[target].hp);
                 self.fighters[target].hp -= dealt;
+                if crit {
+                    results.push("CRITICAL HIT!!".to_owned());
+                } else if dealt * 10 >= foe.max_hp * 3 {
+                    results.push("MASSIVE HIT!".to_owned());
+                }
+                results.push(format!("{} takes {dealt} damage!", foe.name));
+                if guard {
+                    results.push("Guard soaks up half!".to_owned());
+                }
             }
             if shots > 1 {
-                text.push_str(&format!(" {hits} of {shots} shots landed."));
+                results.push(format!("{hits} of {shots} shots CONNECT!"));
             }
+            let before = self.fighters.clone();
             self.apply_healing(actor, &m, roster);
             self.apply_stats(actor, &m);
+            for (seat, percent, name) in [(actor, m.heal, &c.name), (target, m.opp_heal, &foe.name)]
+            {
+                if percent > 0 {
+                    let healed = self.fighters[seat].hp - before[seat].hp;
+                    results.push(if healed > 0 {
+                        format!("{name} heals {healed} HP!")
+                    } else {
+                        format!("{name} is already at full HP.")
+                    });
+                }
+            }
             if m.flinch > 0 && !guard && roll(100) < u32::from(m.flinch) {
                 self.fighters[target].flinching = true;
+                results.push(format!("{} FLINCHES!", foe.name));
+            } else if m.flinch == 100 && !m.damaging() {
+                results.push("Guard stops the flinch!".to_owned());
             }
             // A second dose tops it up; it never stacks.
             if m.poison > 0 {
                 let f = &mut self.fighters[target];
                 f.poison = f.poison.max(m.poison);
-                text.push_str(&format!(" {} is poisoned!", foe.name));
+                results.push(format!("{} is POISONED!", foe.name));
             }
             match m.special {
-                Some(Special::Confuse) => self.fighters[target].confused = 2,
-                Some(Special::Bhains) => self.fighters[actor].doubled = true,
-                Some(Special::TenPointer) => self.fighters[actor].sure = 2,
+                Some(Special::Confuse) => {
+                    self.fighters[target].confused = 2;
+                    results.push(format!("{}'s next 2 moves are random!", foe.name));
+                }
+                Some(Special::Bhains) => {
+                    self.fighters[actor].doubled = true;
+                    results.push(format!("{}'s next attack hits DOUBLE!", c.name));
+                }
+                Some(Special::TenPointer) => {
+                    self.fighters[actor].sure = 2;
+                    results.push(format!("{}'s next 2 moves are sure crits!", c.name));
+                }
                 Some(Special::Vest) => {
                     let attack = self.fighters[target].attack_stage.max(0);
                     let defense = self.fighters[target].defense_stage.max(0);
@@ -588,11 +618,26 @@ impl Battle {
                     let lost = self.fighters[loser].hp / 2;
                     self.fighters[loser].hp -= lost;
                     flashes[loser] = -1;
-                    text.push_str(&format!(" {name} loses the toss and {lost} health!"));
+                    results.push(format!("{name} LOSES the toss and {lost} HP!"));
                 }
                 _ => {}
             }
-            message += &text;
+            for (seat, name) in [(actor, &c.name), (target, &foe.name)] {
+                let (old, new) = (&before[seat], &self.fighters[seat]);
+                let attack = new.attack_stage - old.attack_stage;
+                let defense = new.defense_stage - old.defense_stage;
+                if attack != 0 && attack == defense {
+                    let (moved, by) = (if attack > 0 { "soar" } else { "drop" }, attack.abs());
+                    results.push(format!("{name}'s ATK and DEF {moved} by {by}!"));
+                    continue;
+                }
+                for (stat, stage) in [("ATK", attack), ("DEF", defense)] {
+                    if stage != 0 {
+                        let (moved, by) = (if stage > 0 { "soars" } else { "drops" }, stage.abs());
+                        results.push(format!("{name}'s {stat} {moved} by {by}!"));
+                    }
+                }
+            }
         } else if out_of_reach {
             message += &format!("{} is out of reach!", foe.name);
         } else {
@@ -601,8 +646,13 @@ impl Battle {
         // Recoil and recharge apply even after a miss.
         self.fighters[actor].hp -= recoil;
         self.fighters[actor].recharge = m.recharge;
-        if m.recoil > 0. {
+        if recoil > 0 {
             flashes[actor] = -1;
+            results.push(format!("{} takes {recoil} recoil!", c.name));
+        }
+        for result in results {
+            message.push(' ');
+            message += &result;
         }
         // Hype comes from acting and, more, from the health that changes hands.
         let share = (dealt * 100 / foe.max_hp) as u8;
@@ -634,7 +684,7 @@ impl Battle {
                 flashes[done] = -1;
                 let name = &roster[f.character].name;
                 self.tell(
-                    format!("The poison hurts {name}! ({POISON_DAMAGE})"),
+                    format!("{name} takes {POISON_DAMAGE} poison damage!"),
                     flashes,
                 );
                 if self.settle() {
@@ -649,7 +699,7 @@ impl Battle {
             if f.flinching || f.recharge {
                 // EndTurn clears flinch and recharge together in the Unity source.
                 let message = if f.flinching {
-                    format!("{} flinched and couldn't move!", c.name)
+                    format!("{} flinched and misses this turn!", c.name)
                 } else {
                     c.cooldown_message.clone()
                 };
@@ -795,10 +845,35 @@ mod tests {
             b.messages[..2],
             [
                 "Ann is lost in the brainrot! A move is picked at random: Smash.",
-                "Ann smashes!"
+                "Ann smashes! Bob takes 100 damage!"
             ]
         );
         assert_eq!(b.fighters[0].confused, 1);
+    }
+
+    #[test]
+    fn the_damage_told_is_the_damage_dealt_on_a_critical_hit() {
+        let (mut b, roster) = duel();
+        b.fighters[0].sure = 1;
+        b.act(0, &roster, steady);
+        assert_eq!(b.fighters[1].hp, 300);
+        assert!(
+            b.messages[0].ends_with("CRITICAL HIT!! Bob takes 200 damage!"),
+            "{}",
+            b.messages[0]
+        );
+    }
+
+    #[test]
+    fn recoil_that_would_knock_its_user_out_cannot_be_chosen() {
+        let (mut b, mut roster) = duel();
+        roster[0].moves[0].recoil = 0.2;
+        b.fighters[0].hp = 100;
+        assert!(!b.allowed(0, &roster) && b.allowed(1, &roster));
+        b.act(0, &roster, steady);
+        assert_eq!((b.turn, b.fighters[1].hp), (0, 500), "the turn is kept");
+        b.fighters[0].hp = 101;
+        assert!(b.allowed(0, &roster));
     }
 
     #[test]

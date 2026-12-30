@@ -8,41 +8,32 @@
   "moves": [
     {
       "name": "Mogger",
-      "description": "Daksh Mogger whips out his killer jawline and flexes in front of the opponent. Its so over for the opponent!, Reduces opponent ATK by 1 stage.",
-      "message": "Mogger Daksh starts mewing and flexes on (opp_name). BYE BYE! Its so over for (opp_name). Attack dropped by 1!",
-      "recharge": false,
+      "description": "Daksh whips out his killer jawline and flexes. It's so over for the opponent! Lowers opponent's ATK by 1.",
+      "message": "Daksh starts MEWING. That jawline could cut glass. BYE BYE (opp_name), it's SO over!",
       "accuracy": 100,
-      "self_attack": 0,
-      "self_defense": 0,
-      "opp_attack": -1,
-      "opp_defense": 0
+      "opp_attack": -1
     },
     {
       "name": "Pandora's Laddu",
-      "description": "Daksh whips out Besan ke Laddu and offers it to the opponent, who gladly eats it. It was not a good laddu. Opponent heals 15% of total HP, but loses DEF by 2 stages and is poisoned for two turns.",
-      "poison": 2,
-      "message": "The sweet and savory smell of Daksh's Laddus have enveloped the arena. (opp_name) gladly takes the Laddus offered by Daksh and heavily loses his guard! (opp_name) recovers HP, Defense dropped by 2!",
-      "recharge": false,
+      "description": "Daksh offers Besan ke Laddu, and the opponent gladly eats it. It was not a good laddu. Opponent heals 15% HP. Lowers opponent's DEF by 2. Poisons for 2 turns.",
+      "message": "Ooh, that sweet smell... (opp_name) happily GOBBLES Daksh's Laddu. BIG MISTAKE!!",
       "accuracy": 100,
       "opp_heal": 15,
-      "self_attack": 0,
-      "self_defense": 0,
-      "opp_attack": 0,
-      "opp_defense": -2
+      "opp_defense": -2,
+      "poison": 2
     },
     {
       "name": "Dunk on'em Haters",
-      "description": "Daksh uses his basketball skills and dunks a heavy basketball straight to the opponent's face. Deals moderate damage to the opponent.",
-      "message": "Daksh Pratap Jordan whips out his basketball and dribbles his way to (opp_name). (opp_name) looks ready to block him but is left surprised when Daksh just straight up dunks the ball into his head! (value) damage dealt.",
-      "recharge": false,
+      "description": "Daksh uses his basketball skills to dunk a heavy ball straight onto the opponent's face. Medium damage.",
+      "message": "Daksh Pratap JORDAN dribbles, LEAPS... and DUNKS it right onto (opp_name)'s skull!",
       "accuracy": 100,
       "damage": 75
     },
     {
       "name": "Ghazia Glock",
-      "description": "Daksh whips out a gun and shoots the opponent straight up, But he hasn't taken shooting lessons. Only 75% accurate and 20% recoil but deals Massive Damage.",
-      "message": "Ghaziabad's very own whips out his family heirloom: an actual gun, and shoots towards (opp_name)! The bullet hits (opp_name) straight in the chest! Yikes, that's gotta hurt, (value) damage dealt. Daksh also takes recoil damage from the gun.",
-      "miss_message": "Ghaziabad's very own whips out his family heirloom: an actual gun, and shoots towards (opp_name)! And the bullet misses (opp_name) completely! Perhaps Daksh should invest in shooting lessons. No damage dealt, Daksh takes recoil!",
+      "description": "Daksh whips out a gun and fires, but he never took shooting lessons. Massive damage. Hits 75% of the time. 20% recoil.",
+      "message": "Out comes the family HEIRLOOM. BANG!!! Right in (opp_name)'s chest. Ghaziabad style!",
+      "miss_message": "BANG!!! ...and it hits a tree. (opp_name) is untouched. Shooting lessons, Daksh!",
       "accuracy": 75,
       "damage": 150,
       "recoil": 0.2
@@ -50,9 +41,9 @@
   ],
   "signature": {
     "name": "Ghaziabad Shootout",
-    "description": "GHAZIABAD RULES APPLY. The family heirloom comes out and the whole magazine goes off. Three huge shots, each a coin flip. He still has not taken a single shooting lesson.",
-    "message": "The whole magazine flies at (opp_name)! (value) damage dealt.",
-    "miss_message": "Ghaziabad, three shots, not one hit.",
+    "description": "GHAZIABAD RULES APPLY. The whole magazine goes off, and he still has not taken a single shooting lesson. Three shots of medium damage, each hitting 50% of the time.",
+    "message": "RAT-TAT-TAT-TAT!!! Daksh empties the WHOLE magazine at (opp_name)!",
+    "miss_message": "Three shots. THREE. Not ONE hit. Ghaziabad is embarrassed.",
     "accuracy": 50,
     "damage": 90,
     "special": "volley"

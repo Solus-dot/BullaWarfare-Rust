@@ -347,8 +347,8 @@ impl BattleScreen {
         let states = self.battle.message_states[self.message].clone();
         let flashes = self.battle.message_flashes[self.message];
         let message = &self.battle.messages[self.message];
-        let critical = message.contains("crit hit");
-        let poison_tick = message.starts_with("The poison hurts");
+        let critical = message.contains("CRITICAL HIT!!");
+        let poison_tick = message.ends_with("poison damage!");
         for seat in 0..2 {
             let name = self.battle.signature(seat, roster).name.to_uppercase();
             if message.contains(&format!("{name}! ")) {

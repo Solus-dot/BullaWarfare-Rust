@@ -4,53 +4,45 @@
   "attack": 285,
   "defense": 255,
   "base_accuracy": 100,
-  "cooldown_message": "Manas has exhausted himself with the lethal spew of insults he threw so furiously. He can't move this turn!",
+  "cooldown_message": "Manas is PANTING after that rant and misses this turn!",
   "moves": [
     {
       "name": "Mosquito Rack-hit",
-      "description": "Zaps the opponent with his trusty mosquito racket. Low damage, but a 50% chance to flinch.",
-      "message": "Manas whips out his famed mosquito racket. BZZT! (opp_name) is zapped for (value) damage.",
-      "recharge": false,
+      "description": "Manas zaps the opponent with his trusty mosquito racket. Light damage. 50% flinch chance.",
+      "message": "BZZZZZT!!! Out comes the LEGENDARY mosquito racket. (opp_name) gets FRIED!",
       "accuracy": 100,
       "damage": 30,
       "flinch": 50
     },
     {
       "name": "Silly Pookie",
-      "description": "Uses his silliness to lull the opponent into a false sense of security, Lowers DEF of opponent by 2 stages and has a 20% flinch chance.",
-      "message": "Manas activates his inner silliness. Aww look at that silly little boy :3. (opp_name) thinks this will be easy, Defense dropped by 2.",
-      "recharge": false,
+      "description": "Manas lulls the opponent into a false sense of security with pure silliness. Lowers opponent's DEF by 2. 20% flinch chance.",
+      "message": "Aww, look at that silly little boy :3 (opp_name) thinks this will be EASY. Oh no.",
       "accuracy": 100,
-      "self_attack": 0,
-      "self_defense": 0,
-      "opp_attack": 0,
       "opp_defense": -2,
       "flinch": 20
     },
     {
       "name": "Toxic Rant",
-      "description": "Unleashes a barrage of savage roasts that crushes the opponent's will. Lowers the opponent's ATK and DEF by 2 stages, but Manas can't move next turn.",
-      "message": "Manas unleashes a roast of legendary proportions. Dear God! What am I even hearing? (opp_name) questions his entire existence, Attack and Defense dropped by 2!",
+      "description": "Manas unleashes savage roasts that crush the opponent's will. Lowers opponent's ATK and DEF by 2. Rests the next turn.",
+      "message": "Manas goes NUCLEAR. DEAR GOD!! (opp_name) is questioning their whole EXISTENCE!",
       "recharge": true,
       "accuracy": 100,
-      "self_attack": 0,
-      "self_defense": 0,
       "opp_attack": -2,
       "opp_defense": -2
     },
     {
       "name": "Cooler Throw",
-      "description": "In a fit of rage and fury about the ownership of the cooler, The user smashes the opponent into the cooler, dealing huge damage",
-      "message": "Manas remembers the debt that (opp_name) owes him for the cooler in his room. Enraged, Manas grabs a hold of (opp_name)'s hair and slams him into the cooler! (value) damage dealt!",
-      "recharge": false,
+      "description": "Furious about who owns the cooler, Manas smashes the opponent into it. Medium damage.",
+      "message": "\"WHERE'S MY COOLER MONEY?!\" Manas grabs (opp_name) by the hair. SLAM!!!",
       "accuracy": 100,
       "damage": 95
     }
   ],
   "signature": {
     "name": "Mosquito Monsoon",
-    "description": "THE SKY GOES BLACK. Every mosquito on campus answers to Manas and his racket. Damage now, and their venom poisons the opponent for three whole turns. No repellent will save you.",
-    "message": "The sky turns black with mosquitoes! (value) damage now, and the swarm is staying on (opp_name).",
+    "description": "THE SKY GOES BLACK. Every mosquito on campus answers to Manas and his racket. No repellent will save you. Heavy damage. Poisons for 3 turns.",
+    "message": "THE SKY GOES BLACK. BZZZZZZZ!!! A MILLION mosquitoes descend on (opp_name)!",
     "accuracy": 100,
     "damage": 100,
     "poison": 3

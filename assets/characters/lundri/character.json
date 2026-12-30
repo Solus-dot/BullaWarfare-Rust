@@ -8,43 +8,36 @@
   "moves": [
     {
       "name": "Dosa Undri",
-      "description": "Lundri Anna summons the power of the Rava Masala Dosa to recover his energy and spirit. Recovers 15% of total HP.",
-      "message": "Ayyo Baba!, Ay Lundri Anna is summoning the power of a Rava Masala Dosa ra. He looks ready to take (opp_name) to Maleshwaram Area and pop him with his gang. 15% HP Recovered!",
-      "recharge": false,
+      "description": "Lundri Anna summons the power of the Rava Masala Dosa to recover his energy and spirit. Heals 15% HP.",
+      "message": "AYYO BABA!! Lundri Anna summons the RAVA MASALA DOSA ra! Full Malleshwaram power!",
       "accuracy": 100,
       "heal": 15
     },
     {
       "name": "Sober Fren",
-      "description": "Lundri gets the opponent to drink, and stays with him as the sober support as the opponent breaks down over all of life's troubles. Opponent loses ATK and DEF by 1 Stage but also Restores 10%.",
-      "message": "Lundri pulls out a Bottle of Alcohol and pours a drink to (opp_name). (opp_name) drinks the alcohol, Recovers 10% HP. But what's this ? He is breaking down in front of Lundri. Alcohol truly brings out the true self of people. (opp_name) loses Attack and Defense by 1 Stage.",
-      "recharge": false,
+      "description": "Lundri gets the opponent drunk and stays on as sober support while they break down. Opponent heals 10% HP. Lowers opponent's ATK and DEF by 1.",
+      "message": "Lundri pours (opp_name) one drink. Then TEN. Out come ALL of life's troubles!!",
       "accuracy": 100,
       "opp_heal": 10,
-      "self_attack": 0,
-      "self_defense": 0,
       "opp_attack": -1,
       "opp_defense": -1
     },
     {
       "name": "RCBakch*d",
-      "description": "Lundri gathers his trauma of being an RCB fan into his tears and sprays the toxic drops onto the opponent. Deals damage, lowers ATK by 1 stage and poisons for two turns.",
-      "poison": 2,
-      "message": "Royally Challenged Lundri remembers all the trauma that RCB has put him through. (opp_name) hears faint sounds of \"Ee Sala Cup Namde\". Lundri throws his toxic tears onto (opp_name)! (value) damage dealt, and the second-hand heartbreak drops his Attack by 1!",
-      "recharge": false,
+      "description": "Lundri gathers his trauma as an RCB fan into tears and sprays the toxic drops. Light damage. Lowers opponent's ATK by 1. Poisons for 2 turns.",
+      "message": "\"EE SALA CUP NAMDE...\" Royally Challenged Lundri SPRAYS toxic tears at (opp_name)!",
       "accuracy": 100,
       "damage": 25,
-      "opp_attack": -1
+      "opp_attack": -1,
+      "poison": 2
     },
     {
       "name": "Proper All Rounder",
-      "description": "Lundri uses his superior prowess in every sport and combines them to attack the opponent with a random sport equipment. Deals good damage, has a 50% chance for a random effect (-1 ATK or -1 DEF or Flinch) but also has a 25% chance to just fail completely.",
-      "message": "Sporty Boy Lundri channels up his skills in various sports inside him. Suddenly he summons a... Basketball and slams it onto the opponent. (value) damage dealt!",
-      "miss_message": "Sporty Boy Lundri channels up his skills in various sports inside him. Suddenly he summons a... Kabaddi Mat! Lundri starts muttering Kabaddi and gets a sliver of touch on (opp_name). Good news for him is that he gets a point!!!, Bad news is that a touch doesn't really hurt (opp_name), 0 damage dealt",
-      "recharge": false,
+      "description": "Lundri combines his prowess in every sport and attacks with random equipment. Medium damage. Hits 75% of the time. Half the hits also lower opponent's ATK by 1, DEF by 1, or make them flinch.",
+      "message": "Sporty Boy Lundri conjures a BASKETBALL and SLAMS it into (opp_name)!",
+      "miss_message": "A... KABADDI MAT?! \"Kabaddi kabaddi...\" He gets a point. (opp_name) is FINE.",
       "accuracy": 75,
       "damage": 90,
-      "opp_defense": 0,
       "outcomes": [
         {
           "damage": 90,
@@ -54,7 +47,7 @@
           "opp_defense": -1,
           "flinch": 0,
           "weight": 17,
-          "message": "Sporty Boy Lundri channels up his skills in various sports inside him. Suddenly he summons a... Magical cricket bat and ball plays a chaotic short ball straight onto (opp_name)'s face. The magic of the bat has left a random debuff on (opp_name)!"
+          "message": "Sporty Boy Lundri pulls a CURSED cricket bat. SHORT BALL to (opp_name)'s face!!"
         },
         {
           "damage": 90,
@@ -64,7 +57,7 @@
           "opp_defense": 0,
           "flinch": 0,
           "weight": 17,
-          "message": "Sporty Boy Lundri channels up his skills in various sports inside him. Suddenly he summons a... Magical cricket bat and ball plays a chaotic short ball straight onto (opp_name)'s face. The magic of the bat has left a random debuff on (opp_name)!"
+          "message": "Sporty Boy Lundri pulls a CURSED cricket bat. SHORT BALL to (opp_name)'s face!!"
         },
         {
           "damage": 90,
@@ -74,7 +67,7 @@
           "opp_defense": 0,
           "flinch": 100,
           "weight": 17,
-          "message": "Sporty Boy Lundri channels up his skills in various sports inside him. Suddenly he summons a... Basketball and slams it onto the opponent. (value) damage dealt!"
+          "message": "Sporty Boy Lundri SLAM DUNKS a basketball right on (opp_name)'s head!! BONK!"
         },
         {
           "damage": 90,
@@ -84,15 +77,15 @@
           "opp_defense": 0,
           "flinch": 0,
           "weight": 48,
-          "message": "Sporty Boy Lundri channels up his skills in various sports inside him. Suddenly he summons a... Basketball and slams it onto the opponent. (value) damage dealt!"
+          "message": "Sporty Boy Lundri conjures a BASKETBALL and SLAMS it into (opp_name)!"
         }
       ]
     }
   ],
   "signature": {
     "name": "Ee Sala Cup Namde",
-    "description": "EE SALA CUP NAMDE! Every heartbreak, every collapse, every lost final boils over at once. The closer Lundri is to losing, the harder it hits. This time it really is our year.",
-    "message": "This is the year! Years of pain land on (opp_name) all at once. (value) damage!",
+    "description": "EE SALA CUP NAMDE! Every heartbreak, collapse and lost final boils over at once. This time it really is our year. Light damage that grows to massive as Lundri's HP drops.",
+    "message": "THIS IS THE YEAR!!! Every heartbreak, every collapse, ALL of it lands on (opp_name)!",
     "accuracy": 100,
     "damage": 50,
     "special": "comeback"

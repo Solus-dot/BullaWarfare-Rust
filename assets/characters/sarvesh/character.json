@@ -4,45 +4,39 @@
   "attack": 310,
   "defense": 270,
   "base_accuracy": 100,
-  "cooldown_message": "Sarvesh is getting off the high ground, he can't attack this turn!",
+  "cooldown_message": "Sarvesh is STILL climbing down and misses this turn!",
   "moves": [
     {
       "name": "Group Mom",
-      "description": "As the mom of the group, Sarvesh holds absolute authority over the opponent. Asks the opponent to lower their ATK and DEF by 1, and the opponent obediently agrees.",
-      "message": "The Group Mom has appeared on the battlefield. (opp_name) shudders. Sarvesh asks (opp_name) to lower his attack and defense, and he meekly obeys. (opp_name) loses Attack and Defense by 1 stage!",
-      "recharge": false,
+      "description": "As the mom of the group, Sarvesh holds absolute authority, and the opponent obediently agrees. Lowers opponent's ATK and DEF by 1.",
+      "message": "THE GROUP MOM HAS ARRIVED. (opp_name) shudders and does EXACTLY as told!",
       "accuracy": 100,
-      "self_attack": 0,
-      "self_defense": 0,
       "opp_attack": -1,
       "opp_defense": -1
     },
     {
       "name": "Veteran Climber",
-      "description": "Sarvesh uses his veteran climbing abilities and takes the high ground and rests, Sarvesh recovers 30% of total HP but is unable to attack the next turn.",
-      "message": "Sarvesh spots an unclaimed high land and quickly rushes to it and climbs it, (opp_name) watches in silence as Sarvesh takes a rest. 30% HP recovered, Sarvesh can't attack next turn!!",
+      "description": "Sarvesh uses his veteran climbing skills to take the high ground and rest. Heals 30% HP. Rests the next turn.",
+      "message": "HIGH GROUND!!! ZOOOOM! Sarvesh is up there and already SNORING.",
       "recharge": true,
       "accuracy": 100,
       "heal": 30
     },
     {
       "name": "WOOOOOW",
-      "description": "Sarvesh gathers up air in his chest and with full volume screams WOOOOOOW into the opponent's ear. Deals damage, 20% flinch chance.",
-      "message": "Sarvesh takes a huge breath and starts preparing a massive shout. (opp_name) raises his guard. Suddenly Sarvesh shouts WOOOOW with full power and deafens (opp_name). (value) damage dealt.",
-      "recharge": false,
+      "description": "Sarvesh fills his lungs and screams WOOOOOOW into the opponent's ear. Medium damage. 20% flinch chance.",
+      "message": "Sarvesh takes a HUUUGE breath... WOOOOOOOOOW!!! (opp_name)'s ears are GONE!",
       "accuracy": 100,
       "damage": 60,
       "flinch": 20
     },
     {
       "name": "Churan Heatwave",
-      "description": "Sarvesh ingests his special Churan passed onto him by his ancestors and releases a massive, foul heatwave. Deals good damage, poisons for two turns and has a 50% chance to lower enemy's DEF.",
-      "poison": 2,
-      "message": "Sarvesh ingests the special Churan bestowed to him by his ancestors. He feels the heat inside him bubbling up and in a moment, the heat releases in a huge blast! (opp_name) takes (value) damage!!",
-      "recharge": false,
+      "description": "Sarvesh eats his ancestral Churan and releases a massive, foul heatwave. Medium damage. Poisons for 2 turns. 50% chance to lower opponent's DEF by 1.",
+      "message": "The ancestral CHURAN bubbles... gurgles... PFFFRRRTTT!!! A FOUL heatwave erupts!",
       "accuracy": 100,
       "damage": 65,
-      "opp_defense": 0,
+      "poison": 2,
       "outcomes": [
         {
           "damage": 65,
@@ -52,7 +46,7 @@
           "opp_defense": -1,
           "flinch": 0,
           "weight": 50,
-          "message": "Sarvesh ingests the special Churan bestowed to him by his ancestors. He feels the heat inside him bubbling up and in a moment, the heat releases in a huge blast! (opp_name) takes (value) damage!! Defense dropped by 1!"
+          "message": "The ancestral CHURAN bubbles... gurgles... PFFFRRRTTT!!! A FOUL heatwave erupts!"
         },
         {
           "damage": 65,
@@ -62,15 +56,15 @@
           "opp_defense": 0,
           "flinch": 0,
           "weight": 49,
-          "message": "Sarvesh ingests the special Churan bestowed to him by his ancestors. He feels the heat inside him bubbling up and in a moment, the heat releases in a huge blast! (opp_name) takes (value) damage!!"
+          "message": "The ancestral CHURAN bubbles... gurgles... PFFFRRRTTT!!! A FOUL heatwave erupts!"
         }
       ]
     }
   ],
   "signature": {
     "name": "Summit Drop",
-    "description": "TO THE SUMMIT. Sarvesh climbs where no attack can follow, takes in the view for one turn, then lets go. What comes down on the opponent is a mother's full disappointment.",
-    "message": "(name) lets go of the summit and lands on (opp_name). (value) damage!",
+    "description": "TO THE SUMMIT. Sarvesh takes in the view, then drops a mother's full disappointment. Massive damage. Climbs out of reach for one turn first.",
+    "message": "(name) LETS GO of the summit. A mother's disappointment CRASHES onto (opp_name)!",
     "accuracy": 100,
     "damage": 260,
     "special": "summit"

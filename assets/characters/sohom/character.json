@@ -4,45 +4,36 @@
   "attack": 315,
   "defense": 260,
   "base_accuracy": 100,
-  "cooldown_message": "Sohom is taking pictures with the females, he can't move!!!",
+  "cooldown_message": "Sohom is busy taking pictures with the females and misses this turn!!!",
   "moves": [
     {
       "name": "Chokehold",
-      "description": "Comes up sneakily behind the opponent and chokes them for some damage, Causes the opponent to lose DEF.",
-      "message": "Sohom quickly sneaks behind (opp_name) and puts him in a chokehold. (opp_name) receives (value) damage. Defense dropped by 1!",
-      "recharge": false,
+      "description": "Sohom sneaks up behind the opponent and chokes them. Medium damage. Lowers opponent's DEF by 1.",
+      "message": "Sohom sneaks up... and CLAMPS ON the chokehold! (opp_name) is turning PURPLE!",
       "accuracy": 100,
       "damage": 60,
-      "self_attack": 0,
-      "self_defense": 0,
-      "opp_attack": 0,
       "opp_defense": -1
     },
     {
       "name": "MCDonel",
-      "description": "Orders Mcdonald's in the middle of the fight, Heals 15% of total HP.",
-      "message": "Sohom opens Zomato on his phone, Perhaps he's ordering something? Sohom's order has arrived, It was McDonel! Sohom completely devours his meal, leaving no trace of and recovers HP.",
-      "recharge": false,
+      "description": "Sohom orders McDonald's in the middle of the fight. Heals 15% HP.",
+      "message": "ZOMATO DING!!! McDonel has arrived! Sohom INHALES it. Not one fry survives.",
       "accuracy": 100,
       "heal": 15
     },
     {
       "name": "Brainrot Spew",
-      "description": "Spews insane brainrot phrases at the opponent. It rots their mind: poisoned for two turns, loses ATK by 1 stage and has a 10% chance to flinch.",
-      "poison": 2,
-      "message": "Erm what the sigma? Sohom has started to spew filthy brainrot words to his opponent! (opp_name) does not have the skibidi rizz to handle it, (opp_name) loses Attack by 1 stage.",
-      "recharge": false,
+      "description": "Sohom spews insane brainrot phrases that rot the opponent's mind. Lowers opponent's ATK by 1. Poisons for 2 turns. 10% flinch chance.",
+      "message": "ERM, WHAT THE SIGMA?! (opp_name) does NOT have the skibidi rizz for this!",
       "accuracy": 100,
-      "self_attack": 0,
-      "self_defense": 0,
       "opp_attack": -1,
-      "opp_defense": 0,
-      "flinch": 10
+      "flinch": 10,
+      "poison": 2
     },
     {
       "name": "Mr. Fresher Smash",
-      "description": "Uses his status as Mr. Fresher to summon hordes of fangirls to attack the opponent, Deals massive damage but needs to be recharged after used.",
-      "message": "Sohom unveils his Mr Fresher sash. All the girls around him get riled up and attack (opp_name) dealing (value) damage. Sohom starts taking pictures with the wild females to calm them down.",
+      "description": "Sohom uses his status as Mr. Fresher to summon hordes of fangirls. Heavy damage. Rests the next turn.",
+      "message": "The Mr Fresher sash comes OUT. A STAMPEDE of fangirls TRAMPLES (opp_name)!",
       "recharge": true,
       "accuracy": 100,
       "damage": 140
@@ -50,8 +41,8 @@
   ],
   "signature": {
     "name": "Brainrot Domain",
-    "description": "DOMAIN EXPANSION. Skibidi walls rise, Ohio gyatts rain down and nobody has any rizz left. Heavy damage, and the opponent's brain is so cooked that their next two moves are random.",
-    "message": "Skibidi walls close in around (opp_name). (value) damage dealt! (opp_name)'s next two moves will be random.",
+    "description": "DOMAIN EXPANSION. Skibidi walls rise, Ohio gyatts rain down and nobody has any rizz left. Heavy damage. The opponent's next 2 moves are random.",
+    "message": "DOMAIN EXPANSION!!! Skibidi walls SLAM shut around (opp_name). NO ESCAPE.",
     "accuracy": 100,
     "damage": 125,
     "special": "confuse"

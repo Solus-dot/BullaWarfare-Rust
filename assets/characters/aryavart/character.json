@@ -8,40 +8,31 @@
   "moves": [
     {
       "name": "Shudh Dudh",
-      "description": "Pulls out his 2 Litre bottle of pure buffallo milk and drinks it one gulp, ATK and DEF up by 1 stage.",
-      "message": "Aryavart pulls out his huge bottle of Shudh Desi Dudh and drinks it one gulp. (opp_name) is left ineffable. Aryavart's Attack and Defense go up by 1 stage!",
-      "recharge": false,
+      "description": "Aryavart pulls out his 2 litre bottle of pure buffalo milk and drinks it in one gulp. Raises own ATK and DEF by 1.",
+      "message": "GLUG GLUG GLUG!! Shudh Desi Dudh, ONE gulp. (opp_name) is left INEFFABLE!",
       "accuracy": 100,
       "self_attack": 1,
-      "self_defense": 1,
-      "opp_attack": 0,
-      "opp_defense": 0
+      "self_defense": 1
     },
     {
       "name": "Puppy Eyes",
-      "description": "Says \"Aisa karega mere saath\" in a very sweet voice, Lowers ATK of opponent by one stage.",
-      "message": "(opp_name) says a bad thing to Aryavart, Aryavart responds by \"Aisa krega mere saath\" and (opp_name) instantly feels regret. Attack dropped by 1 stage.",
-      "recharge": false,
+      "description": "Aryavart says \"Aisa karega mere saath\" in a very sweet voice. Lowers opponent's ATK by 1.",
+      "message": "\"Aisa karega mere saath?\" Those EYES. (opp_name) is DROWNING in regret!",
       "accuracy": 100,
-      "self_attack": 0,
-      "self_defense": 0,
-      "opp_attack": -1,
-      "opp_defense": 0
+      "opp_attack": -1
     },
     {
       "name": "Baddieminton",
-      "description": "Plays a quick badminton rally with the opponent's face as the target. Deals damage, and the workout heals Aryavart for 10% HP.",
-      "message": "Fresher's Inferno Champion Aryavart pulls out his badminton rackets and smashes (opp_name) in the face. (value) damage dealt! Nothing like a good workout, Aryavart recovers HP!",
-      "recharge": false,
+      "description": "A quick badminton rally with the opponent's face as the target, and a great workout too. Light damage. Heals 10% HP.",
+      "message": "SMAAAASH!!! Inferno Champion Aryavart drills the shuttle into (opp_name)'s face!",
       "accuracy": 100,
       "damage": 55,
       "heal": 10
     },
     {
       "name": "Feminine Jaat",
-      "description": " Calls upon the Jaat gang of IITK using his Feminine Jaat powers, Deals MASSSIVE damage, but causes 20% recoil damage to the user.",
-      "message": "Arya calls up his Jaats saying \"Matter Hogaya\". The Jaat Gang of IITK appears on the battlefield, and absolutely thrashes (opp_name). (value) damage dealt, Arya receives recoil due to the fray!",
-      "recharge": false,
+      "description": "Aryavart calls the Jaat gang of IITK with his Feminine Jaat powers. Massive damage. 20% recoil.",
+      "message": "\"MATTER HO GAYA!!!\" The Jaat Gang of IITK storms in and FLATTENS (opp_name)!",
       "accuracy": 100,
       "damage": 195,
       "recoil": 0.2
@@ -49,8 +40,8 @@
   ],
   "signature": {
     "name": "Full Bhains Mode",
-    "description": "ONE TANKER, ONE GULP. The campus buffaloes bow as Aryavart reaches his final form. ATK and DEF shoot up by 2, and his next attack hits TWICE as hard. Pure desi ghee power.",
-    "message": "(name) drinks the entire milk tanker. The campus buffaloes bow. (name) is enormous!",
+    "description": "ONE TANKER, ONE GULP. The campus buffaloes bow as Aryavart reaches his final form. Pure desi ghee power. Raises own ATK and DEF by 2. His next attack is doubled.",
+    "message": "(name) chugs the ENTIRE milk tanker. The buffaloes BOW. BEHOLD... BHAINS MODE!!!",
     "accuracy": 100,
     "self_attack": 2,
     "self_defense": 2,

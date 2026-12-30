@@ -8,30 +8,30 @@
   "moves": [
     {
       "name": "Saver Combo",
-      "description": "It's Wednesday, and nothing on earth comes between Nikhil and his KFC saver combo. He demolishes the chicken, guards the fries with his life and comes back a new man. Recovers 12% HP and raises ATK by 1.",
-      "message": "It is Wednesday, my dudes. Nikhil unboxes the KFC saver combo. \"Rey koi hume bhi treat de do!\" HP recovered, Attack rose by 1!",
+      "description": "It's Wednesday, and nothing comes between Nikhil and his KFC saver combo. He comes back a new man. Heals 12% HP. Raises own ATK by 1.",
+      "message": "IT IS WEDNESDAY, MY DUDES!!! \"Rey koi hume bhi treat de do!\" CRUNCH CRUNCH!",
       "accuracy": 100,
       "heal": 12,
       "self_attack": 1
     },
     {
       "name": "Vape Cloud",
-      "description": "Nikhil takes one long, dramatic pull and blows a thick mango cloud straight into the opponent's face. They cough, they wheeze. Poisons for two turns and lowers DEF by 1, with a 30% chance to flinch.",
-      "poison": 2,
-      "message": "Nikhil takes a long pull and (opp_name) vanishes into a mango-flavoured cloud. Cough, cough. Defense dropped by 1!",
+      "description": "Nikhil takes one long, dramatic pull and blows a thick mango cloud into the opponent's face. Poisons for 2 turns. Lowers opponent's DEF by 1. 30% flinch chance.",
+      "message": "FWOOOOOSH!! (opp_name) vanishes into a mango cloud. Cough! COUGH!!",
       "accuracy": 100,
       "opp_defense": -1,
-      "flinch": 30
+      "flinch": 30,
+      "poison": 2
     },
     {
       "name": "Mood Swing",
-      "description": "Nobody knows which Nikhil will show up, not even Nikhil. He might RAGE for huge damage, get HYPER and lower their DEF, SULK and lower their ATK, or suddenly CHILL and heal 15% HP. Pure emotional gambling.",
-      "message": "Nikhil's mood swings.",
+      "description": "Nobody knows which Nikhil will show up, not even Nikhil. RAGE: heavy damage. HYPER: medium damage, lowers opponent's DEF by 1. SULK: light damage, lowers opponent's ATK by 1. CHILL: heals 15% HP.",
+      "message": "Nikhil's mood SWINGS!",
       "accuracy": 100,
       "outcomes": [
         {
           "weight": 25,
-          "message": "MOOD: RAGE. Nikhil was fine a second ago. He is not fine now. (value) damage to (opp_name)!",
+          "message": "MOOD: RAGE!!! Nikhil was fine a second ago. He is NOT fine now!",
           "damage": 115,
           "heal": 0,
           "opp_heal": 0,
@@ -41,7 +41,7 @@
         },
         {
           "weight": 25,
-          "message": "MOOD: HYPER. Nikhil talks at (opp_name) at three times the speed. (value) damage, and Defense dropped by 1!",
+          "message": "MOOD: HYPER!!! Nikhil YAPS at (opp_name) at THREE TIMES the speed!",
           "damage": 65,
           "heal": 0,
           "opp_heal": 0,
@@ -51,7 +51,7 @@
         },
         {
           "weight": 25,
-          "message": "MOOD: SULK. \"Rey koi hume bhi mana lo.\" The guilt trip does (value) damage and (opp_name)'s Attack dropped by 1!",
+          "message": "MOOD: SULK... \"Rey koi hume bhi mana lo.\" The guilt trip hits HARD.",
           "damage": 40,
           "heal": 0,
           "opp_heal": 0,
@@ -61,7 +61,7 @@
         },
         {
           "weight": 25,
-          "message": "MOOD: CHILL. Suddenly life is beautiful. Nikhil smiles at (opp_name) and recovers 15% HP.",
+          "message": "MOOD: CHILL~ Suddenly life is BEAUTIFUL. Nikhil beams at (opp_name).",
           "damage": 0,
           "heal": 15,
           "opp_heal": 0,
@@ -73,17 +73,17 @@
     },
     {
       "name": "Zinger Slam",
-      "description": "Nikhil polishes off the last wing, then brings the whole family bucket, extra crispy, down on the opponent's head with all the force of a missed Wednesday. Big damage, but only lands 85% of the time.",
-      "message": "Extra crispy, straight to the face! Nikhil slams the bucket on (opp_name) for (value) damage.",
-      "miss_message": "The zinger misses (opp_name). Nikhil picks it up. Five second rule.",
+      "description": "Nikhil polishes off the last wing, then brings the whole bucket down with the force of a missed Wednesday. Medium damage. Hits 85% of the time.",
+      "message": "EXTRA CRISPY, STRAIGHT TO THE FACE!!! Nikhil SLAMS the bucket on (opp_name)!",
+      "miss_message": "The zinger MISSES!! Nikhil picks it up. Five second rule.",
       "accuracy": 85,
       "damage": 95
     }
   ],
   "signature": {
     "name": "Koi Pyaar Kardo",
-    "description": "REY KOI HUME BHI PYAAR KARDO! The violins start and the whole arena tears up. Heavy damage, Nikhil heals 15% on pure sympathy, and the opponent is too moved to fight: ATK drops by 1.",
-    "message": "\"Rey koi hume bhiii...\" The violins start. (opp_name) takes (value) damage straight to the heart and can't bring themselves to hit back.",
+    "description": "REY KOI HUME BHI PYAAR KARDO! The violins start and the whole arena tears up. Heavy damage. Heals 15% HP. Lowers opponent's ATK by 1.",
+    "message": "\"REY KOI HUME BHIIII...\" Cue the VIOLINS!",
     "accuracy": 100,
     "damage": 105,
     "heal": 15,

@@ -8,49 +8,39 @@
   "moves": [
     {
       "name": "Bhangra",
-      "description": "Ravi goes back to his Punjabi roots and begins dancing in front of the opponent like a true chad, Boosts ATK by 1.",
-      "message": "Ravi starts dancing to a Daler Mehendi song, (opp_name) is flabbergasted while Ravi's dance boosts up his confidence, Ravi's attack goes up 1 stage!",
-      "recharge": false,
+      "description": "Ravi goes back to his Punjabi roots and dances in front of the opponent like a true chad. Raises own ATK by 1.",
+      "message": "BALLE BALLE!!! Daler Mehndi drops and Ravi GOES OFF. (opp_name) is flabbergasted!",
       "accuracy": 100,
-      "self_attack": 1,
-      "self_defense": 0,
-      "opp_attack": 0,
-      "opp_defense": 0
+      "self_attack": 1
     },
     {
       "name": "Equity Promise",
-      "description": "Promises some %share of his future package to the opponent, In exchange for Opponent losing his ATK by 2 stages.",
-      "message": "Ravi pulls out his placement offers and shows it to (opp_name). Infatuated, begs Ravi for 5% of his offer. Ravi agrees and the opponent is left with a stable future in exchange for their ego. (opp_name) loses Attack by 2 stages!",
-      "recharge": false,
+      "description": "Ravi promises a share of his future package in exchange for the opponent's fighting spirit. Lowers opponent's ATK by 2.",
+      "message": "Ravi SLAPS down his placement offer. (opp_name) sells their SOUL for 5% of it!",
       "accuracy": 100,
-      "self_attack": 0,
-      "self_defense": 0,
-      "opp_attack": -2,
-      "opp_defense": 0
+      "opp_attack": -2
     },
     {
       "name": "Alt F4 IRL",
-      "description": "Uses an illegal shortcut from the depths of /dev/null to force quit the opponent's guard. Deals damage and lowers DEF by 1 stage.",
-      "message": "Ravi takes out his illegal Linux laptop and presses Alt F4 on (opp_name). His guard stops responding! (opp_name) receives (value) damage, Defense dropped by 1!",
-      "recharge": false,
+      "description": "An illegal shortcut from the depths of /dev/null that force quits the opponent. Light damage. Lowers opponent's DEF by 1.",
+      "message": "The ILLEGAL Linux laptop opens... ALT + F4!!! (opp_name) has stopped responding!",
       "accuracy": 100,
       "damage": 45,
       "opp_defense": -1
     },
     {
       "name": "Volleyball Smash",
-      "description": "Hits the opponent with a smashed volleyball, dealing insane damage, But because of his terrible accuracy can only hit it 50% of the time.",
-      "message": "Ravi whips out a volleyball, ready to perform a devastating jump serve. Sweat starts pouring out of (opp_name). Ravi jumps in the air and... Hits (opp_name) right in the face! (opp_name) receives (value) damage.",
-      "miss_message": "Ravi whips out a volleyball, ready to perform a devastating jump serve. Sweat starts pouring out of (opp_name). Ravi jumps in the air and... and completely MISSES it. (opp_name) laughs at Ravi's impotence.",
-      "recharge": false,
+      "description": "A smashed volleyball with terrible aim. Massive damage. Hits 50% of the time.",
+      "message": "Ravi LEAPS... (opp_name) is sweating... SMAAAAASH!!! Right in the face!",
+      "miss_message": "Ravi LEAPS for the jump serve... and completely WHIFFS. (opp_name) is HOWLING.",
       "accuracy": 50,
       "damage": 150
     }
   ],
   "signature": {
     "name": "Vesting Day",
-    "description": "THE CLIFF IS OVER. Every promised share lands at once. Massive damage, Ravi rips away every boost the opponent has for himself, then raises his ATK by 2. Should have read the fine print.",
-    "message": "The cliff is over and the shares are Ravi's. (opp_name) loses (value) HP and every boost.",
+    "description": "THE CLIFF IS OVER. Every promised share lands at once. Should have read the fine print. Massive damage. Raises own ATK by 2. Steals the opponent's raised ATK and DEF.",
+    "message": "THE CLIFF IS OVER!!! Every share lands at once. Read the fine print, (opp_name)!",
     "accuracy": 100,
     "damage": 170,
     "self_attack": 2,

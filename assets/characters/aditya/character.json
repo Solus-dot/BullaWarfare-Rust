@@ -8,53 +8,41 @@
   "moves": [
     {
       "name": "Shadow Step",
-      "description": "Aditya slips into the opponent's shadow and sends a chill down their spine. Lowers the opponent's ATK by 1 stage.",
-      "message": "Aditya melts into (opp_name)'s shadow. (opp_name) gets the chills. Attack lowered by 1!",
-      "recharge": false,
+      "description": "Aditya slips into the opponent's shadow and sends a chill down their spine. Lowers opponent's ATK by 1.",
+      "message": "Aditya melts into the shadows... and BREATHES down (opp_name)'s neck. CHILLS!!",
       "accuracy": 100,
-      "self_attack": 0,
-      "self_defense": 0,
-      "opp_attack": -1,
-      "opp_defense": 0
+      "opp_attack": -1
     },
     {
       "name": "Sakht Commando",
-      "description": "Mushkil waqt, commando sakht! Aditya goes into full drill-sergeant mode and rattles the opponent. Lowers DEF by 1 stage with a 30% chance to flinch.",
-      "message": "Mushkil waqt, commando sakht! In these hard times Aditya snaps into full drill-sergeant mode. (opp_name) looks visibly shaken. Defense dropped by 1!",
-      "recharge": false,
+      "description": "Mushkil waqt, commando sakht! Aditya goes full drill sergeant. Lowers opponent's DEF by 1. 30% flinch chance.",
+      "message": "MUSHKIL WAQT, COMMANDO SAKHT!!! Drill sergeant Aditya ROARS. (opp_name) is SHOOK!",
       "accuracy": 100,
-      "self_attack": 0,
-      "self_defense": 0,
-      "opp_attack": 0,
       "opp_defense": -1,
       "flinch": 30
     },
     {
       "name": "Ramehameha",
-      "description": "Aditya uses his belief in Shree Ram and deals damage with a Ram powered Kamehameha. Deals moderate damage and heals for 20% HP.",
-      "message": "Aditya holds his Bhagwad Gita close, he chants up a long lost Sanskrit verse and channels Lord Ram into him to attack (opp_name) with a Ramehameha! The holiness gives Aditya some energy ! (opp_name) takes (value) damage! Aditya recovers HP!",
-      "recharge": false,
+      "description": "Aditya's belief in Shree Ram powers up a Kamehameha. Light damage. Heals 20% HP.",
+      "message": "A long lost Sanskrit verse... the air GLOWS... RA-ME-HA-ME-HAAAA!!!",
       "accuracy": 100,
       "damage": 50,
       "heal": 20
     },
     {
       "name": "GKC BLAST",
-      "description": "Aditya uses his position as the GKC and uses all his brainpower to attack the opponent in a massive blast. Causes huge damage, but GKC loses both ATK and DEF.",
-      "message": "Aditya holds his head and starts channeling his Gyan. He starts screaming, (opp_name) looks terrified and Suddenly BOOOOM. (opp_name) takes (value) damage, Aditya loses Attack and Defense by 1 stage.",
-      "recharge": false,
+      "description": "As GKC, Aditya uses every last bit of brainpower in one huge blast. Heavy damage. Lowers own ATK and DEF by 1.",
+      "message": "Aditya clutches his head. The GYAN is OVERFLOWING. He SCREAMS... BOOOOOOM!!!",
       "accuracy": 100,
       "damage": 120,
       "self_attack": -1,
-      "self_defense": -1,
-      "opp_attack": 0,
-      "opp_defense": 0
+      "self_defense": -1
     }
   ],
   "signature": {
     "name": "Final Ramehameha",
-    "description": "JAI SHRI RAM! The ground shakes as Aditya gathers every last bit of power. He charges for one turn, then fires a blast that splits the arena. Raise your guard or be erased.",
-    "message": "Jai Shri Ram! The final Ramehameha tears across the arena for (value) damage!",
+    "description": "JAI SHRI RAM! The ground shakes as Aditya gathers every last bit of power. Raise your guard or be erased. Massive damage. Charges for one turn first.",
+    "message": "JAI SHRI RAAAAAM!!! The final Ramehameha SPLITS the arena in two!",
     "accuracy": 100,
     "damage": 240,
     "special": "charge"
