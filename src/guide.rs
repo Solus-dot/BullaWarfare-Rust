@@ -89,7 +89,7 @@ fn cards(page: usize) -> Vec<(Mark, &'static str)> {
             ),
             (
                 Tag("RECOIL 10%", BAD),
-                "Costs you that share of your full health.",
+                "Costs that share of your full HP. Locked if it would knock you out.",
             ),
         ],
         3 => vec![

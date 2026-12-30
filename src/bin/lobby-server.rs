@@ -367,8 +367,8 @@ impl Server {
                         if battle.turn != seat {
                             return Err("It is not your turn".into());
                         }
-                        if !battle.allowed(index) {
-                            return Err("You cannot guard twice in a row".into());
+                        if !battle.allowed(index, &self.roster) {
+                            return Err("You cannot use that right now".into());
                         }
                         battle.act(index, &self.roster, |max| rand::random_range(0..max));
                         room.view.round = room

@@ -176,6 +176,10 @@ impl Move {
             )
     }
 
+    fn recoil_damage(&self, max_hp: i32) -> i32 {
+        (max_hp as f32 * self.recoil).ceil() as i32
+    }
+
     fn hit_flashes(&self, actor: usize) -> [i8; 2] {
         let mut flashes = [0; 2];
         if self.damaging() {
@@ -373,9 +377,21 @@ impl Battle {
     }
 
     /// Whether the fighter whose turn it is may choose this.
-    pub fn allowed(&self, index: usize) -> bool {
-        self.winner.is_none()
-            && (index < GUARD || index == GUARD && !self.fighters[self.turn].guarded)
+    pub fn allowed(&self, index: usize, roster: &[Character]) -> bool {
+        let f = &self.fighters[self.turn];
+        if self.winner.is_some() || index > GUARD {
+            return false;
+        }
+        if index == GUARD {
+            return !f.guarded;
+        }
+        // A confused fighter's press only sets off a random move.
+        if f.confused > 0 || (index == 3 && f.hype >= FULL_HYPE) {
+            return true;
+        }
+        // Recoil may not knock its own user out.
+        let c = &roster[f.character];
+        c.moves[index].recoil_damage(c.max_hp) < f.hp
     }
 
     /// Plays the choice of whoever's turn it is, offline and online alike. The caller
@@ -386,7 +402,7 @@ impl Battle {
         roster: &[Character],
         mut roll: impl FnMut(u32) -> u32,
     ) {
-        if !self.allowed(index) {
+        if !self.allowed(index, roster) {
             return;
         }
         let actor = self.turn;
@@ -469,8 +485,8 @@ impl Battle {
             }
         }
         let m = chosen.resolved(roll);
-        let recoil = (c.max_hp as f32 * m.recoil).ceil() as i32;
-        // A move whose recoil would knock its user out is refused before any effect.
+        let recoil = m.recoil_damage(c.max_hp);
+        // Confusion can still pick a move whose recoil would knock its user out.
         if recoil > 0 && recoil >= self.fighters[actor].hp {
             message += &format!("{} is not healthy enough to use this move!", c.name);
             self.tell(message, [0; 2]);
@@ -748,7 +764,7 @@ mod tests {
         b.act(GUARD, &roster, steady);
         b.act(0, &roster, steady);
         assert_eq!(b.fighters[0].hp, 450);
-        assert!(!b.fighters[0].guarding && !b.allowed(GUARD));
+        assert!(!b.fighters[0].guarding && !b.allowed(GUARD, &roster));
         b.act(GUARD, &roster, steady);
         assert_eq!(b.turn, 0, "a refused guard keeps the turn");
     }

@@ -1121,7 +1121,7 @@ impl BattleScreen {
             GUARD_WIDTH,
             SPEECH.h,
         );
-        if guard_card(ui, guard, self.battle.allowed(GUARD)) {
+        if guard_card(ui, guard, self.battle.allowed(GUARD, roster)) {
             chosen = Some(GUARD);
         }
         for (i, m) in c.moves.iter().enumerate() {
@@ -1140,7 +1140,7 @@ impl BattleScreen {
             if unleashed {
                 glow(slot, 0.55 + 0.45 * (self.clock as f32 * 5.).sin().abs());
             }
-            if self.card(ui, m, i, slot) {
+            if self.card(ui, m, i, slot, self.battle.allowed(i, roster)) {
                 chosen = Some(i);
             }
             // A pointer reads a move by hovering over it, a finger by holding it.
@@ -1171,10 +1171,16 @@ impl BattleScreen {
         self.held.map(|(_, since)| self.clock - since)
     }
 
-    fn card(&mut self, ui: &Ui, m: &Move, index: usize, slot: Rect) -> bool {
+    fn card(&mut self, ui: &Ui, m: &Move, index: usize, slot: Rect, usable: bool) -> bool {
         let hovered = Ui::hovered(slot);
         let number = ["1", "2", "3", "4"][index];
-        move_card(ui, m, slot, Some(number), hovered);
+        move_card(ui, m, slot, Some(number), hovered && usable);
+        if !usable {
+            draw_rectangle(slot.x, slot.y, slot.w, slot.h, fade(INK, 0.7));
+            let x = slot.x + (slot.w - chip_width(ui, "NOT ENOUGH HP", TEXT)) / 2.;
+            chip(ui, "NOT ENOUGH HP", x.round(), slot.y + 32., TEXT, BAD);
+            return false;
+        }
         let pressed = hovered && is_mouse_button_pressed(MouseButton::Left);
         let clicked = if crate::touch() {
             if pressed {

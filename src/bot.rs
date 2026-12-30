@@ -41,7 +41,7 @@ pub fn choose(
         // Follow what is known, then add one position to it.
         while fight.winner.is_none() && turns < LIMIT {
             let seat = fight.turn;
-            let index = select(&nodes[node][seat], &fight, &mut roll);
+            let index = select(&nodes[node][seat], &fight, roster, &mut roll);
             path.push((node, seat, index));
             fight.act(index, roster, &mut roll);
             turns += 1;
@@ -77,12 +77,17 @@ pub fn choose(
 }
 
 /// The choice to look into next: each once, then the one with the best claim.
-fn select(arms: &[Arm; GUARD + 1], fight: &Battle, roll: &mut impl FnMut(u32) -> u32) -> usize {
+fn select(
+    arms: &[Arm; GUARD + 1],
+    fight: &Battle,
+    roster: &[Character],
+    roll: &mut impl FnMut(u32) -> u32,
+) -> usize {
     let total: u32 = arms.iter().map(|a| a.visits).sum();
     let spread = (total as f32).ln();
     let mut best = (f32::MIN, 0);
     for (index, arm) in arms.iter().enumerate() {
-        if !fight.allowed(index) {
+        if !fight.allowed(index, roster) {
             continue;
         }
         let claim = if arm.visits == 0 {
@@ -108,7 +113,15 @@ fn guess(fight: &Battle, roster: &[Character], roll: &mut impl FnMut(u32) -> u32
     if roll(2) == 0 {
         let moves = &roster[fighter.character].moves;
         let power = |i: usize| moves[i].damage + moves[i].true_damage;
-        return (0..GUARD).max_by_key(|&i| power(i)).unwrap_or(0);
+        return (0..GUARD)
+            .filter(|&i| fight.allowed(i, roster))
+            .max_by_key(|&i| power(i))
+            .unwrap_or(0);
     }
-    roll(GUARD as u32) as usize
+    let index = roll(GUARD as u32) as usize;
+    if fight.allowed(index, roster) {
+        index
+    } else {
+        (index + 1) % GUARD
+    }
 }
