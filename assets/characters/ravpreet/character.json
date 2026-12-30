@@ -1,0 +1,50 @@
+{
+  "name": "Ravpreet",
+  "max_hp": 500,
+  "attack": 265,
+  "defense": 240,
+  "base_accuracy": 100,
+  "cooldown_message": "",
+  "moves": [
+    {
+      "name": "Belly Slam",
+      "description": "Ravpreet launches his entire, very considerable self at the opponent. Massive damage. Hits 65% of the time.",
+      "message": "HEAVYWEIGHT INCOMING!!! Ravpreet takes off and lands right on (opp_name). THOOOM!",
+      "miss_message": "Ravpreet takes off... and lands next to (opp_name). The floor will never recover.",
+      "accuracy": 65,
+      "damage": 150
+    },
+    {
+      "name": "Gold Tier",
+      "description": "Nobody at home tracks a single rupee, so Ravpreet orders the whole Starbucks menu. Heals 15% HP. Raises own DEF by 1.",
+      "message": "\"Gold member, paaji.\" He swipes WITHOUT LOOKING. Parents? What parents?",
+      "accuracy": 100,
+      "heal": 15,
+      "self_defense": 1
+    },
+    {
+      "name": "Brown Munde",
+      "description": "Ravpreet blasts AP Dhillon at full volume and catches the vibe. Raises own ATK by 1. Lowers opponent's DEF by 1.",
+      "message": "BROWN MUNDE at FULL VOLUME!!! (opp_name)'s eardrums have left the chat.",
+      "accuracy": 100,
+      "self_attack": 1,
+      "opp_defense": -1
+    },
+    {
+      "name": "Paaji Di Jhappi",
+      "description": "A warm paaji hug that keeps squeezing and does not let go. Medium damage. 30% flinch chance.",
+      "message": "\"Aaja PAAJI!!\" The biggest jhappi in IITK. (opp_name)'s ribs file a complaint.",
+      "accuracy": 100,
+      "damage": 70,
+      "flinch": 30
+    }
+  ],
+  "signature": {
+    "name": "Twarper Mode",
+    "description": "Half LARP, half twerk. Ravpreet fully commits to the character and then throws it back. Nobody recovers. Medium damage. The opponent's next 2 moves are random.",
+    "message": "TWARPER MODE!!! Ravpreet is IN CHARACTER and THROWING IT BACK at (opp_name)!",
+    "accuracy": 100,
+    "damage": 90,
+    "special": "confuse"
+  }
+}
