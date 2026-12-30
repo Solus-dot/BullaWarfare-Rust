@@ -1,43 +1,46 @@
 {
   "name": "Aaryaman",
-  "max_hp": 460,
-  "attack": 300,
+  "max_hp": 500,
+  "attack": 325,
   "defense": 250,
   "base_accuracy": 100,
   "cooldown_message": "",
   "moves": [
     {
       "name": "Chill Like'At",
-      "description": "Aaryaman lands a perfect dap that fires up both sides. Raises own ATK by 1. Raises opponent's ATK by 1. Lowers opponent's DEF by 1.",
+      "description": "Aaryaman lands a dap so perfect the opponent forgets everything. Lowers opponent's DEF by 1. 50% flinch chance. Drains their hype by 30%.",
       "message": "Aaryaman strolls up, chill as ever... CLAP!! A dap so perfect the whole arena FEELS it!",
       "accuracy": 100,
-      "self_attack": 1,
-      "opp_attack": 1,
-      "opp_defense": -1
+      "opp_defense": -1,
+      "flinch": 50,
+      "opp_hype": 30
     },
     {
       "name": "Mr Worldwide",
-      "description": "Aaryaman draws on the knowledge of the planet he gathered globetrotting. Raises own ATK by 1.",
+      "description": "Aaryaman draws on the knowledge he gathered globetrotting. Raises own ATK by 1. Heals 20% HP. Fills own hype by 30%.",
       "message": "\"MR WORLDWIDEEE!!!\" Aaryaman screams mid-battle. Bro fr think he Pitbull. DALE!",
       "accuracy": 100,
-      "self_attack": 1
+      "self_attack": 1,
+      "heal": 20,
+      "hype": 30
     },
     {
       "name": "Poker Pro",
-      "description": "Aaryaman wagers 60 HP on a poker game, then uses economics and poker intuition to win every time. 60 true damage.",
+      "description": "Aaryaman uses economics and poker intuition to win every hand and take the pot. 80 true damage. Heals half the damage dealt.",
       "message": "A poker table SLAMS down. ALL IN! Economics + intuition = (opp_name) gets CLEANED OUT!",
       "accuracy": 100,
-      "true_damage": 60
+      "true_damage": 80,
+      "drain": 50
     },
     {
       "name": "Ankara Messi",
-      "description": "Aaryaman uses his chicken legs and soccer skills to hit the opponent with shot after shot. 2 to 6 shots, for light to massive damage.",
+      "description": "Aaryaman uses his chicken legs and soccer skills to hit the opponent with shot after shot. 2 to 6 shots, for light to heavy damage.",
       "message": "Skinny Legs Aaryaman flicks up a football and starts a VOLLEY!",
       "accuracy": 100,
       "damage": 30,
       "outcomes": [
         {
-          "damage": 50,
+          "damage": 40,
           "heal": 0,
           "opp_heal": 0,
           "opp_attack": 0,
@@ -47,7 +50,7 @@
           "message": "Skinny Legs volleys it into (opp_name) TWICE! THUD! THUD! Warming up!"
         },
         {
-          "damage": 75,
+          "damage": 60,
           "heal": 0,
           "opp_heal": 0,
           "opp_attack": 0,
@@ -57,7 +60,7 @@
           "message": "Skinny Legs volleys it into (opp_name) THRICE! THUD! THUD! THUD!"
         },
         {
-          "damage": 100,
+          "damage": 80,
           "heal": 0,
           "opp_heal": 0,
           "opp_attack": 0,
@@ -67,7 +70,7 @@
           "message": "FOUR screamers! Skinny Legs is COOKING and (opp_name) is the meal!"
         },
         {
-          "damage": 125,
+          "damage": 100,
           "heal": 0,
           "opp_heal": 0,
           "opp_attack": 0,
@@ -77,7 +80,7 @@
           "message": "FIVE screamers!! Somebody PLEASE stop those skinny chicken legs!"
         },
         {
-          "damage": 150,
+          "damage": 120,
           "heal": 0,
           "opp_heal": 0,
           "opp_attack": 0,

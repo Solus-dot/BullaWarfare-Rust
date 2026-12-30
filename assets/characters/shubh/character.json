@@ -1,18 +1,18 @@
 {
   "name": "Shubh",
   "max_hp": 400,
-  "attack": 310,
+  "attack": 290,
   "defense": 260,
   "base_accuracy": 100,
   "cooldown_message": "",
   "moves": [
     {
       "name": "Maggu Mode",
-      "description": "Shubh mugs up the whole syllabus all night and gets no sleep at all. Raises own ATK by 2. Lowers own DEF by 1.",
+      "description": "Shubh mugs up the whole syllabus in one sleepless night. His next attack is doubled. Raises own DEF by 1.",
       "message": "MAGGU MODE ON!!! Shubh inhales the ENTIRE syllabus. TWICE. Sleep is for the weak!",
       "accuracy": 100,
-      "self_attack": 2,
-      "self_defense": -1
+      "self_defense": 1,
+      "special": "bhains"
     },
     {
       "name": "Hisaab Kitaab",

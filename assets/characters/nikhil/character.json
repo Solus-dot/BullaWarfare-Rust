@@ -16,12 +16,11 @@
     },
     {
       "name": "Vape Cloud",
-      "description": "Nikhil blows a thick mango cloud into the opponent's face. Poisons for 2 turns. Lowers opponent's DEF by 1. 30% flinch chance.",
+      "description": "Nikhil blows a thick mango cloud into the opponent's face. Blinds for 2 attacks. Lowers opponent's DEF by 1.",
       "message": "FWOOOOOSH!! (opp_name) vanishes into a mango cloud. Cough! COUGH!!",
       "accuracy": 100,
       "opp_defense": -1,
-      "flinch": 30,
-      "poison": 2
+      "blind": 2
     },
     {
       "name": "Mood Swing",
@@ -73,11 +72,12 @@
     },
     {
       "name": "Zinger Slam",
-      "description": "Nikhil polishes off the last wing, then brings the whole bucket down with the force of a missed Wednesday. Medium damage. Hits 85% of the time.",
+      "description": "Nikhil polishes off the last wing, then brings the whole bucket down. Medium damage. Hits 85% of the time. Heals half the damage dealt.",
       "message": "EXTRA CRISPY, STRAIGHT TO THE FACE!!! Nikhil SLAMS the bucket on (opp_name)!",
       "miss_message": "The zinger MISSES!! Nikhil picks it up anyway. Five second rule.",
       "accuracy": 85,
-      "damage": 95
+      "damage": 95,
+      "drain": 50
     }
   ],
   "signature": {

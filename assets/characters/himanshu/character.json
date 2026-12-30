@@ -8,18 +8,19 @@
   "moves": [
     {
       "name": "Dangerous Drink",
-      "description": "Himanshu mixes Red Bull, a Frappe and Russian Vodka and gulps it in one go. His liver is not happy. Raises own ATK by 3. 10% recoil.",
+      "description": "Himanshu mixes Red Bull, a Frappe and Russian Vodka. His liver objects. Raises own ATK by 2. Fills own hype by 60%.",
       "message": "Red Bull + Frappe + 100% original Russian VODKA. ONE GULP. Himanshu is VIBRATING!",
       "accuracy": 100,
-      "self_attack": 3,
-      "recoil": 0.1
+      "self_attack": 2,
+      "hype": 60
     },
     {
       "name": "Memories, Bro!",
-      "description": "Himanshu reminds the opponent that their small, fleeting life has no memorable moments. Lowers opponent's ATK by 1.",
+      "description": "Himanshu reminds the opponent that their life has no memorable moments. Removes opponent's boosts. Lowers opponent's ATK by 1.",
       "message": "\"Yaar, matlab teri life mai koi memories hi nahi hai, bro.\" EMOTIONAL DAMAGE!!",
       "accuracy": 100,
-      "opp_attack": -1
+      "opp_attack": -1,
+      "strip": true
     },
     {
       "name": "Gambling is Fun",

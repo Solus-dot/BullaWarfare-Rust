@@ -1,18 +1,18 @@
 {
   "name": "Anirvan",
   "max_hp": 480,
-  "attack": 295,
+  "attack": 285,
   "defense": 260,
   "base_accuracy": 100,
   "cooldown_message": "",
   "moves": [
     {
       "name": "One Sip",
-      "description": "Anirvan has one sip and he is already gone. All courage, no balance. Raises own ATK by 2. Lowers own DEF by 1.",
+      "description": "Anirvan has one sip and he is already gone. All courage, no balance. Raises own ATK by 2. Heals 10% HP.",
       "message": "ONE SIP. Just ONE. Anirvan is already telling (opp_name) how much he loves them!",
       "accuracy": 100,
       "self_attack": 2,
-      "self_defense": -1
+      "heal": 10
     },
     {
       "name": "Kickflip",
@@ -25,18 +25,18 @@
     },
     {
       "name": "Kyrgyz Trek",
-      "description": "Anirvan disappears into the mountains of Kyrgyzstan and returns a new man. Heals 20% HP. Raises own DEF by 1.",
+      "description": "Anirvan disappears into the mountains of Kyrgyzstan and returns a new man. Heals 20% HP. Clears own debuffs and poison.",
       "message": "Back from KYRGYZSTAN with mountain air and 400 photos. REFRESHED!!",
       "accuracy": 100,
       "heal": 20,
-      "self_defense": 1
+      "cleanse": true
     },
     {
       "name": "GeoGuessr",
-      "description": "One look at the road markings and he has the opponent's exact location. Nowhere to hide. 65 true damage. Lowers opponent's DEF by 1.",
+      "description": "One look at the road markings and he has the opponent's exact location. Nowhere to hide. 95 true damage. Lowers opponent's DEF by 1.",
       "message": "\"Those bollards? Obviously.\" 5000 POINTS!!! He knows where (opp_name) lives!",
       "accuracy": 100,
-      "true_damage": 65,
+      "true_damage": 95,
       "opp_defense": -1
     }
   ],

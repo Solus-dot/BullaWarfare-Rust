@@ -1,17 +1,19 @@
 {
   "name": "Ravi",
   "max_hp": 505,
-  "attack": 270,
+  "attack": 285,
   "defense": 255,
   "base_accuracy": 100,
   "cooldown_message": "",
   "moves": [
     {
       "name": "Bhangra",
-      "description": "Ravi goes back to his Punjabi roots and dances in front of the opponent like a true chad. Raises own ATK by 1.",
+      "description": "Ravi goes back to his Punjabi roots and dances like a true chad. Raises own ATK and DEF by 1. Fills own hype by 25%.",
       "message": "BALLE BALLE!!! Daler Mehndi drops and Ravi GOES OFF. (opp_name) is flabbergasted!",
       "accuracy": 100,
-      "self_attack": 1
+      "self_attack": 1,
+      "self_defense": 1,
+      "hype": 25
     },
     {
       "name": "Equity Promise",

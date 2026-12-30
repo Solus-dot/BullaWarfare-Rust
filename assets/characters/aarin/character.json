@@ -1,7 +1,7 @@
 {
   "name": "Aarin",
   "max_hp": 440,
-  "attack": 270,
+  "attack": 290,
   "defense": 260,
   "base_accuracy": 100,
   "cooldown_message": "",
@@ -61,11 +61,10 @@
     },
     {
       "name": "Solo Militia",
-      "description": "Aarin plays Mini Militia all by himself. Yes, the multiplayer one. He comes out strangely at peace. Heals 20% HP. Raises own DEF by 1.",
+      "description": "Aarin plays Mini Militia all by himself. Yes, the multiplayer one. He comes out strangely at peace. Heals 20% HP.",
       "message": "MINI MILITIA... ALL ALONE!! Jetpack ON, zero friends, pure PEACE.",
       "accuracy": 100,
-      "heal": 20,
-      "self_defense": 1
+      "heal": 20
     }
   ],
   "signature": {

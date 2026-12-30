@@ -1,7 +1,7 @@
 {
   "name": "HVA",
   "max_hp": 520,
-  "attack": 280,
+  "attack": 300,
   "defense": 260,
   "base_accuracy": 100,
   "cooldown_message": "",

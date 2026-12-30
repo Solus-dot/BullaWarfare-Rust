@@ -1,17 +1,18 @@
 {
   "name": "Daksh",
   "max_hp": 490,
-  "attack": 320,
+  "attack": 300,
   "defense": 255,
   "base_accuracy": 100,
   "cooldown_message": "",
   "moves": [
     {
       "name": "Mogger",
-      "description": "Daksh whips out his killer jawline and flexes. It's so over for the opponent! Lowers opponent's ATK by 1.",
+      "description": "Daksh flexes a jawline so sharp it hurts to look at. It's so over! Blinds for 2 attacks. Lowers opponent's ATK by 1.",
       "message": "Daksh starts MEWING. That jawline could cut glass. BYE BYE (opp_name), it's SO over!",
       "accuracy": 100,
-      "opp_attack": -1
+      "opp_attack": -1,
+      "blind": 2
     },
     {
       "name": "Pandora's Laddu",

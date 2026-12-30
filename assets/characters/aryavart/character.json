@@ -1,25 +1,27 @@
 {
   "name": "Aryavart",
-  "max_hp": 500,
-  "attack": 280,
+  "max_hp": 475,
+  "attack": 265,
   "defense": 250,
   "base_accuracy": 100,
   "cooldown_message": "",
   "moves": [
     {
       "name": "Shudh Dudh",
-      "description": "Aryavart pulls out his 2 litre bottle of pure buffalo milk and drinks it in one gulp. Raises own ATK and DEF by 1.",
+      "description": "Aryavart drains his 2 litre bottle of pure buffalo milk in one gulp. Clears own debuffs and poison. Raises own ATK and DEF by 1.",
       "message": "GLUG GLUG GLUG!! Shudh Desi Dudh, ONE gulp. (opp_name) is left INEFFABLE!",
       "accuracy": 100,
       "self_attack": 1,
-      "self_defense": 1
+      "self_defense": 1,
+      "cleanse": true
     },
     {
       "name": "Puppy Eyes",
-      "description": "Aryavart says \"Aisa karega mere saath\" in the sweetest little voice. Lowers opponent's ATK by 1.",
+      "description": "Aryavart says \"Aisa karega mere saath\" in the sweetest voice. Lowers opponent's ATK by 1. The next hit taken bounces half back.",
       "message": "\"Aisa karega mere saath?\" Those EYES. (opp_name) is DROWNING in regret!",
       "accuracy": 100,
-      "opp_attack": -1
+      "opp_attack": -1,
+      "counter": true
     },
     {
       "name": "Baddieminton",

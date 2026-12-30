@@ -1,7 +1,7 @@
 {
   "name": "Aditya",
-  "max_hp": 420,
-  "attack": 270,
+  "max_hp": 480,
+  "attack": 305,
   "defense": 290,
   "base_accuracy": 100,
   "cooldown_message": "",
@@ -15,11 +15,12 @@
     },
     {
       "name": "Sakht Commando",
-      "description": "Mushkil waqt, commando sakht! Aditya goes full drill sergeant. Lowers opponent's DEF by 1. 30% flinch chance.",
+      "description": "Mushkil waqt, commando sakht! Aditya goes full drill sergeant. Removes opponent's boosts. Lowers opponent's DEF by 1. 30% flinch chance.",
       "message": "MUSHKIL WAQT, COMMANDO SAKHT!!! Drill sergeant Aditya ROARS. (opp_name) is SHOOK!",
       "accuracy": 100,
       "opp_defense": -1,
-      "flinch": 30
+      "flinch": 30,
+      "strip": true
     },
     {
       "name": "Ramehameha",
