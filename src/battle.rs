@@ -72,6 +72,9 @@ pub struct Move {
     pub recharge: bool,
     pub outcomes: Vec<Outcome>,
     pub special: Option<Special>,
+    /// Set for a fighter's signature, whatever rules it has.
+    #[serde(skip)]
+    pub signature: bool,
 }
 
 #[derive(Clone, Deserialize)]
@@ -103,6 +106,7 @@ pub fn load_characters() -> Result<Vec<Character>, String> {
             let mut c: Character =
                 serde_json::from_str(json).map_err(|e| format!("{folder}/character.json: {e}"))?;
             c.sprite = sprite.to_owned();
+            c.signature.signature = true;
             Ok(c)
         })
         .collect::<Result<Vec<_>, String>>()?;

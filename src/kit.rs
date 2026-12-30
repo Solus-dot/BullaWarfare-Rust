@@ -193,7 +193,7 @@ pub fn icon(rows: &Icon, x: f32, y: f32, pixel: f32, color: Color) {
 
 pub fn move_style(m: &Move) -> (Color, &'static Icon) {
     let random = !m.outcomes.is_empty();
-    let (color, symbol) = if m.special.is_some() {
+    let (color, symbol) = if m.signature {
         (ACCENT, &STAR)
     } else if m.damaging() {
         (ATTACK, &SWORD)
