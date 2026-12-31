@@ -41,21 +41,8 @@ const IMPACT: f64 = 0.22;
 const HOLD: f64 = 0.35;
 /// How long the computer seems to think, so that its turn can be followed.
 const THINK: f64 = 0.9;
-/// Shubh's hand, as it is thrown: thumb up, two fingers out, two curled.
-const HAND: [&str; 12] = [
-    "..........##........",
-    ".........###........",
-    "........###.........",
-    ".......####.........",
-    "###########.#######.",
-    "###################.",
-    "#############.......",
-    "################....",
-    "###########..######.",
-    "#############.......",
-    "##########.###......",
-    "#########...........",
-];
+/// Shubh's hand, as it is thrown, pixelated from a photo of it.
+const HAND: &str = "assets/ui/BattleScene/Hand.png";
 
 /// What the player asked for; the caller owns navigation and the network.
 #[derive(Clone, Copy)]
@@ -806,34 +793,22 @@ impl BattleScreen {
         }
         if let Some((seat, at)) = self.hand
             && self.clock - at < 0.9
+            && let Some(texture) = ui.textures.get(HAND)
         {
             // It flies from its owner at the other fighter, then hangs there.
             let flown = ease_out((self.clock - at) as f32 / 0.3);
-            const DOT: f32 = 10.;
-            // Snapped once: rounding each square by itself would leave seams.
             let x = snap(CENTRES[seat] + (CENTRES[1 - seat] - CENTRES[seat]) * flown * 0.75);
-            for (dx, dy, color) in [
-                (-DOT / 2., 0., INK),
-                (DOT / 2., 0., INK),
-                (0., -DOT / 2., INK),
-                (0., DOT / 2., INK),
-                (0., 0., Color::new(0.94, 0.68, 0.51, 1.)),
-            ] {
-                for (row, line) in HAND.iter().enumerate() {
-                    for (column, cell) in line.bytes().enumerate() {
-                        if cell == b'#' {
-                            let column = if seat == 0 { column } else { 19 - column };
-                            draw_rectangle(
-                                x - 100. + column as f32 * DOT + dx,
-                                FLOOR - 180. + row as f32 * DOT + dy,
-                                DOT,
-                                DOT,
-                                color,
-                            );
-                        }
-                    }
-                }
-            }
+            draw_texture_ex(
+                texture,
+                x - 128.,
+                FLOOR - 252.,
+                WHITE,
+                DrawTextureParams {
+                    dest_size: Some(vec2(256., 256.)),
+                    flip_x: seat == 1,
+                    ..Default::default()
+                },
+            );
         }
         for p in &self.particles {
             // Half-pixel grid, so sparks stay blocky without bunching up.

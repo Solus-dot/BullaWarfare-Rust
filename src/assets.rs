@@ -6,6 +6,10 @@ pub const TEXTURES: &[(&str, &[u8])] = &[
         include_bytes!("../assets/ui/BattleScene/BattleStation.png"),
     ),
     (
+        "assets/ui/BattleScene/Hand.png",
+        include_bytes!("../assets/ui/BattleScene/Hand.png"),
+    ),
+    (
         "assets/ui/CharacterSelect/CharacterSelectBG.png",
         include_bytes!("../assets/ui/CharacterSelect/CharacterSelectBG.png"),
     ),
