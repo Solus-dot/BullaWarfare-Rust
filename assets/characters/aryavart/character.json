@@ -7,43 +7,43 @@
   "cooldown_message": "",
   "moves": [
     {
-      "name": "Shudh Dudh",
-      "description": "Aryavart drains his 2 litre bottle of pure buffalo milk in one gulp. Clears own debuffs and poison. Raises own ATK and DEF by 1.",
-      "message": "GLUG GLUG GLUG!! Shudh Desi Dudh, ONE gulp. (opp_name) is left INEFFABLE!",
+      "name": "Desi Ghee",
+      "description": "Aryavart downs a whole katori of desi ghee like a true Jaat. Clears own debuffs and poison. Raises own ATK and DEF by 1.",
+      "message": "GHAPAAK!! A whole katori of desi ghee. (opp_name) feels WEAK just watching!",
       "accuracy": 100,
       "self_attack": 1,
       "self_defense": 1,
       "cleanse": true
     },
     {
-      "name": "Puppy Eyes",
-      "description": "Aryavart says \"Aisa karega mere saath\" in the sweetest voice. Lowers opponent's ATK by 1. The next hit taken bounces half back.",
-      "message": "\"Aisa karega mere saath?\" Those EYES. (opp_name) is DROWNING in regret!",
+      "name": "Calma Calma",
+      "description": "Aryavart pats the air like Ronaldo at the Camp Nou. Lowers opponent's ATK by 1. The next hit taken bounces half back.",
+      "message": "\"CALMA, CALMA!\" Aryavart is HERE. (opp_name) forgets how to be angry!",
       "accuracy": 100,
       "opp_attack": -1,
       "counter": true
     },
     {
-      "name": "Baddieminton",
-      "description": "A quick badminton rally with the opponent's face as the target, and a great workout too. Light damage. Heals 10% HP.",
+      "name": "Jump Smash",
+      "description": "Aryavart leaps off the court and smashes the shuttle at the opponent's face. Light damage. Heals 10% HP.",
       "message": "SMAAAASH!!! Inferno Champion Aryavart drills the shuttle into (opp_name)'s face!",
       "accuracy": 100,
       "damage": 55,
       "heal": 10
     },
     {
-      "name": "Feminine Jaat",
-      "description": "Aryavart calls the Jaat gang of IITK with his Feminine Jaat powers. Massive damage. 20% recoil.",
-      "message": "\"MATTER HO GAYA!!!\" The Jaat Gang of IITK storms in and FLATTENS (opp_name)!",
+      "name": "Lath Gaad Denge",
+      "description": "Aryavart rolls in with the whole Jaat gang, lathis up, no questions asked. Massive damage. 20% recoil.",
+      "message": "LATH GAAD DENGE!!! The Jaat gang of IITK storms in and FLATTENS (opp_name)!",
       "accuracy": 100,
       "damage": 195,
       "recoil": 0.2
     }
   ],
   "signature": {
-    "name": "Full Bhains Mode",
-    "description": "ONE TANKER, ONE GULP. The campus buffaloes bow to Aryavart's final form. Raises own ATK and DEF by 2. His next attack is doubled.",
-    "message": "(name) chugs the ENTIRE milk tanker. The buffaloes BOW. BEHOLD... BHAINS MODE!!!",
+    "name": "SIUUU",
+    "description": "Aryavart sprints to the corner, leaps, spins and lands it like the GOAT. Raises own ATK and DEF by 2. His next attack is doubled.",
+    "message": "(name) runs, leaps, SPINS... \"SIUUUUUU!!!\" The whole campus screams it back!",
     "accuracy": 100,
     "self_attack": 2,
     "self_defense": 2,
